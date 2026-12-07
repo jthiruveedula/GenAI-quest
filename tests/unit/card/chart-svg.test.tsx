@@ -73,6 +73,31 @@ describe("ChartSvg", () => {
     expect(html).toContain(model.coastlinePath.slice(0, 24));
   });
 
+  it("carries the full text alternative in its <desc> (a11y M-2)", () => {
+    const base = createFreshProgress(new Date("2026-11-20T10:00:00.000Z"));
+    const states: Record<string, LevelState> = {};
+    for (const level of levels.filter((l) => l.worldId === "world-01")) {
+      states[level.id] = passed(level.type === "boss" ? 0.8 : 1);
+    }
+    const progress: ProgressV1 = {
+      ...base,
+      xp: 780,
+      lifetimeXp: 780,
+      levels: states,
+      bossesPassed: ["world-01"],
+    };
+    const model = buildChartModel(progress, worlds, levels, "2026-12-06");
+    const html = ssr(createElement(ChartSvg, { model }));
+    expect(html).toContain("<desc>");
+    expect(html).toContain("World 1, The Token Coast");
+    expect(html).toContain("Gatekeeper passed");
+    expect(html).toContain("80% of the fault set");
+    // The printed seed line is the fingerprint, never the raw seed
+    // (which embeds the save's creation timestamp).
+    expect(html).not.toContain("gq-chart:");
+    expect(html).not.toContain("2026-11-20T10:00:00.000Z");
+  });
+
   it("a fresh chart invents nothing", () => {
     const fresh = createFreshProgress(new Date("2026-12-06T12:00:00Z"));
     const model = buildChartModel(fresh, worlds, levels, "2026-12-06");

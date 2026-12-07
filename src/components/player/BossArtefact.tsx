@@ -14,8 +14,17 @@
  * evidence survives, the performance doesn't. The cycle is skippable
  * by button at any point. Motion is transform/opacity only, on the
  * named vocabulary (SETTLE transitions); the staged readouts are
- * display state, sequenced in four beats inside the world's one
- * hero-moment budget class.
+ * display state, sequenced in THREE beats inside the 560 ms
+ * hero-moment budget (panel R3 A4: the earlier 5-beat × 160 ms cut
+ * both overran the budget and landed faster than a first-time viewer
+ * could name any single fault; the retry counter no longer ticks —
+ * it repeats in the brief — so the two staged gauges get the beats).
+ *
+ * Accessibility (review H-1/H-2): the artefact container is ordinary
+ * semantic markup — NO role="img". The gauges and pipeline tables
+ * are the diagnostic evidence the challenge is diagnosed from; a
+ * presentational wrapper would hide them (and the skip button) from
+ * assistive technology. The skip button is a plain sibling control.
  *
  * After the brief, the artefact carries the fault-selection surface:
  * one checkbox per planted fault, LABELS only — descriptions are
@@ -64,7 +73,9 @@ function readGauges(level: Level): Gauges {
   };
 }
 
-const CYCLE_BEAT_MS = 160;
+/** Three beats × 180 ms = 540 ms — inside the 560 ms hero budget (R3 A4). */
+const CYCLE_BEAT_MS = 180;
+const CYCLE_BEATS = 3;
 
 export function BossArtefact({
   level,
@@ -100,7 +111,7 @@ export function BossArtefact({
       }
       return;
     }
-    if (beat >= 4) {
+    if (beat >= CYCLE_BEATS) {
       const t = setTimeout(finishCycle, CYCLE_BEAT_MS);
       return () => clearTimeout(t);
     }
@@ -110,12 +121,14 @@ export function BossArtefact({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, beat, skipCycle]);
 
-  // Faulty-cycle readout values: the dials misbehave in stages, then
-  // settle on the artefact's real (mis-set) state.
+  // Faulty-cycle readout values: the two staged gauges misbehave in
+  // three beats, then settle on the artefact's real (mis-set) state.
+  // The retry counter does NOT tick (R3 A4) — it stands at its real
+  // value from the first frame; the brief repeats it in words.
   const cycleTemp =
     phase === "brief" || gauges.temperature === undefined
       ? gauges.temperature
-      : [0.4, 1.1, 1.6, gauges.temperature][Math.min(beat, 3)];
+      : [1.1, 1.6, gauges.temperature][Math.min(beat, CYCLE_BEATS - 1)];
   const benchRatio =
     gauges.stuffedTokens !== undefined && gauges.windowTokens
       ? gauges.stuffedTokens / gauges.windowTokens
@@ -123,23 +136,12 @@ export function BossArtefact({
   const cycleBench =
     phase === "brief" || benchRatio === null
       ? benchRatio
-      : [0.4, 0.72, 0.98, benchRatio][Math.min(beat, 3)];
-  const cycleRetries =
-    phase === "brief" || gauges.maxRetries === undefined
-      ? gauges.maxRetries
-      : [0, 1, 3, gauges.maxRetries][Math.min(beat, 3)];
+      : [0.72, 0.98, benchRatio][Math.min(beat, CYCLE_BEATS - 1)];
+  const cycleRetries = gauges.maxRetries;
 
   return (
     <div>
-      <div
-        role="img"
-        aria-label={
-          phase === "cycle"
-            ? "The Gatekeeper's machine is running a faulty cycle"
-            : "The Gatekeeper's machine, shown in its mis-set state"
-        }
-        className="rounded-[var(--radius-instrument)] border border-[var(--border)] bg-[var(--bg)] p-3"
-      >
+      <div className="rounded-[var(--radius-instrument)] border border-[var(--border)] bg-[var(--bg)] p-3">
         <p className="font-mono text-[0.7rem] uppercase tracking-[0.06em] text-inkmuted">
           {phase === "cycle" ? "The machine is running…" : "The machine, as found"}
         </p>
@@ -208,16 +210,19 @@ export function BossArtefact({
           ))}
         </div>
 
-        {phase === "cycle" && (
-          <button
-            type="button"
-            onClick={finishCycle}
-            className="mt-3 rounded-[var(--radius-instrument)] border border-[var(--border)] px-3 py-1.5 font-mono text-[0.8rem]"
-          >
-            Skip the cold open →
-          </button>
-        )}
       </div>
+
+      {/* The skip control is a sibling AFTER the artefact display —
+          never inside a labelled region (a11y H-2). */}
+      {phase === "cycle" && (
+        <button
+          type="button"
+          onClick={finishCycle}
+          className="mt-3 rounded-[var(--radius-instrument)] border border-[var(--border)] px-3 py-1.5 font-mono text-[0.8rem]"
+        >
+          Skip the cold open →
+        </button>
+      )}
 
       {phase === "brief" && (
         <p role="status" aria-live="polite" className="sr-only">
@@ -233,6 +238,10 @@ export function BossArtefact({
             <span className="font-mono text-[0.8rem] font-normal text-inkmuted">
               · {selected.length} selected
             </span>
+            {/* The legend carries the actual challenge prompt (a11y
+                M-3): a screen-reader learner entering this group hears
+                the question it answers, not just its name. */}
+            <span className="sr-only"> — {level.challenge.prompt}</span>
           </legend>
           <div className="mt-2 space-y-2">
             {faults.map((fault) => (

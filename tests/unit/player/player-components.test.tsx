@@ -9,6 +9,7 @@
 
 import { createElement, type ReactElement } from "react";
 import { renderToString } from "react-dom/server";
+import { readFileSync } from "node:fs";
 
 /** SSR html with React's text-boundary comment nodes stripped, so
  * assertions match the text a learner reads, not the wire format. */
@@ -53,6 +54,26 @@ describe("PressYourSeal (M1-9)", () => {
     expect(html).toContain('data-seal-state="unpressed"');
     expect(html).toContain('aria-pressed="false"');
     expect(html).toContain("already saved");
+  });
+
+  it("demotes the tap to a footnote — the hold is the path (R3 B3)", () => {
+    const html = ssr(
+      createElement(PressYourSeal, { worldOrder: 1, face: "W1·2", reducedMotion: false }),
+    );
+    expect(html).toContain("Press and hold to stamp the survey onto your chart.");
+    expect(html).toContain("A tap works too — it lands as a shorter press.");
+    expect(html).not.toContain("or just tap");
+  });
+
+  it("never sets the seal instantly: no handler binds the raw completion (R3 B3)", () => {
+    const source = readFileSync(
+      new URL("../../../src/components/player/PressYourSeal.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(source).toContain("SEAL_TAP_MS = 150");
+    expect(source).not.toContain("onPointerUp={complete}");
+    expect(source).not.toContain("onClick={complete}");
+    expect(source).toContain("onPointerUp={finishAsTap}");
   });
 
   it("renders the already-set form statically on a return visit", () => {
@@ -175,6 +196,26 @@ describe("AnswerSurface — sequence-match", () => {
 });
 
 describe("ChallengePanel", () => {
+  it("carries the actual prompt in the answer group's legend (a11y M-3)", () => {
+    const html = ssr(
+      createElement(ChallengePanel, {
+        seedKey: "w1-l7",
+        prompt: "Which stage comes first?",
+        spec: {
+          kind: "multiple-choice",
+          options: ["Pretraining", "Alignment"],
+          correctIndex: 0,
+          explanation: "Pretraining comes first.",
+        },
+        artefactLabel: "Stage order",
+        passXp: 50,
+        reducedMotion: false,
+        onGraded: noop,
+      }),
+    );
+    expect(html).toContain("Which stage comes first? — choose one answer");
+  });
+
   it("renders the prompt, artefact line and a disabled-until-ready submit", () => {
     const html = ssr(
       createElement(ChallengePanel, {
@@ -196,6 +237,7 @@ describe("ChallengePanel", () => {
 describe("BossArtefact (Cinematic F3 cold open, as-found state)", () => {
   const boss = {
     id: "w1-boss",
+    challenge: { prompt: "Name every fault planted in this machine." },
     lab: {
       labType: "tokenizer",
       title: "Gatekeeper Survey — Inspect the Broken Chatbot",
@@ -245,6 +287,47 @@ describe("BossArtefact (Cinematic F3 cold open, as-found state)", () => {
     expect(html).toContain("Sampling temperature too high");
     expect(html).toContain("Fault report");
     expect(html).not.toContain("Temperature is set to 1.8 for factual policy answers.");
+  });
+
+  it("exposes the evidence as ordinary semantics — no role=\"img\" wrapper (a11y H-1)", () => {
+    const html = ssr(
+      createElement(BossArtefact, {
+        level: boss,
+        reducedMotion: true,
+        selected: [],
+        onToggle: noop,
+        revealed: false,
+        interactive: true,
+        onColdOpenDone: noop,
+      }),
+    );
+    // role="img" would make every child presentational, hiding the
+    // gauges and pipeline tables — the diagnostic evidence itself —
+    // from assistive technology.
+    expect(html).not.toContain('role="img"');
+    expect(html).toContain("Sampling dial");
+    expect(html).toContain("Retry wrapper");
+  });
+
+  it("renders the cold-open skip as a sibling after the artefact, never inside a labelled region (a11y H-2)", () => {
+    const html = ssr(
+      createElement(BossArtefact, {
+        level: boss,
+        reducedMotion: false,
+        selected: [],
+        onToggle: noop,
+        revealed: false,
+        interactive: true,
+        onColdOpenDone: noop,
+      }),
+    );
+    expect(html).not.toContain('role="img"');
+    expect(html).toContain("Skip the cold open");
+    // The button follows the machine's evidence in the document: it
+    // is a sibling after the artefact display, not a child of it.
+    expect(html.indexOf("Skip the cold open")).toBeGreaterThan(
+      html.indexOf("9,640 / 8,192 tokens"),
+    );
   });
 
   it("reveals fault descriptions only when told the survey passed", () => {

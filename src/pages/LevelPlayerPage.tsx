@@ -24,7 +24,6 @@ import {
   getWorld,
   levelsForWorld,
   loadWorldLevelsAsync,
-  loadWorlds,
 } from "../content/loader";
 import type { Level, WorldInfo } from "../content/types";
 import {
@@ -42,11 +41,11 @@ import {
   recordOpenerOutcome,
   seedLeitnerConcepts,
   shouldPresentOpener,
-  type QuestStructure,
 } from "../engine";
 import type { GradeResult } from "../graders/types";
 import { LazyLab } from "../labs/registry";
 import { labStatesEqual } from "../labs/shared/emit-guard";
+import { parsePrediction } from "../labs/shared/prediction";
 import { playFaultAnnotated, playWaypointCharted } from "../sound/sound";
 import type { ProgressV1 } from "../storage/progress";
 import { ChallengePanel } from "../components/player/ChallengePanel";
@@ -63,18 +62,11 @@ import {
   parseOpener,
   parseShortcut,
 } from "../components/player/player-lib";
-import { buildStructureFrom } from "../routes/structure";
+import { buildStructure } from "../routes/structure";
 
 export default function LevelPlayerPage() {
   const { worldId, levelId } = useParams();
   return <LevelSession key={`${worldId ?? ""}:${levelId ?? ""}`} worldId={worldId} levelId={levelId} />;
-}
-
-function currentStructure(): QuestStructure {
-  const worlds = loadWorlds();
-  const byWorld: Record<string, Level[]> = {};
-  for (const w of worlds) byWorld[w.id] = levelsForWorld(w.id);
-  return buildStructureFrom(worlds, byWorld);
 }
 
 function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string }) {
@@ -146,7 +138,7 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
 
   const world: WorldInfo | undefined = worldId ? getWorld(worldId) : undefined;
   const level: Level | undefined = levelId ? getLevel(levelId) : undefined;
-  const structure = currentStructure();
+  const structure = buildStructure();
 
   if (!world) return <Navigate to="/404" replace />;
 
@@ -352,6 +344,15 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
         <PlateFrame
           worldOrder={world.order}
           coordinate={`W${world.order} · ${(world.territoryName ?? world.title).toUpperCase()} · WAYPOINT ${level.order}`}
+          caption={(() => {
+            // Cinematic F7 / panel R3 A3: the prediction is the
+            // frame's lower-third — the question asked OVER the
+            // machine, in the frame's bottom band, not a form above
+            // the picture. The gate itself still lives in the lab
+            // shell; the caption carries its question onto the plate.
+            const prediction = parsePrediction(level.lab);
+            return prediction ? `Your call first — ${prediction.prompt}` : undefined;
+          })()}
         >
           <LazyLab lab={level.lab} onStateChange={handleLabState} />
         </PlateFrame>

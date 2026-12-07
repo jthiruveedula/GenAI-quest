@@ -30,6 +30,7 @@ export function OpenerSlot({ opener, sourceTitle, onAnswer }: OpenerSlotProps) {
   const [answer, setAnswer] = useState<unknown>(() => initialAnswer(opener.grader, opener.id));
   const [outcome, setOutcome] = useState<{ correct: boolean; xpAwarded: number } | null>(null);
   const recordedRef = useRef(false);
+  const outcomeRef = useRef<HTMLDivElement | null>(null);
 
   const ready = answerReady(opener.grader, answer, undefined);
 
@@ -39,6 +40,10 @@ export function OpenerSlot({ opener, sourceTitle, onAnswer }: OpenerSlotProps) {
     const result = grade(opener.grader, toSubmission(opener.grader, answer, undefined));
     const xpAwarded = onAnswer(result.pass);
     setOutcome({ correct: result.pass, xpAwarded });
+    // The submit button unmounts with the outcome (a11y M-4): land
+    // focus on the outcome block, the ChallengePanel verdict pattern,
+    // instead of dropping it to <body>.
+    requestAnimationFrame(() => outcomeRef.current?.focus({ preventScroll: false }));
   };
 
   return (
@@ -64,6 +69,7 @@ export function OpenerSlot({ opener, sourceTitle, onAnswer }: OpenerSlotProps) {
               value={answer}
               onChange={setAnswer}
               idPrefix={opener.id}
+              prompt={opener.prompt}
             />
           </div>
           <button
@@ -76,7 +82,7 @@ export function OpenerSlot({ opener, sourceTitle, onAnswer }: OpenerSlotProps) {
           </button>
         </>
       ) : (
-        <div role="status" aria-live="polite" className="mt-3">
+        <div ref={outcomeRef} tabIndex={-1} role="status" aria-live="polite" className="mt-3">
           <p className="font-display font-bold">
             {outcome.correct
               ? `Retrieved. ${outcome.xpAwarded > 0 ? `+${outcome.xpAwarded} XP review bonus banked.` : "Bonus already banked for this concept today — the retrieval still counts."}`

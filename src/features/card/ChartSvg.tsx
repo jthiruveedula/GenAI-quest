@@ -19,6 +19,8 @@ import {
   CHART_PAPER,
   CHART_SURFACE,
   CHART_XP,
+  chartSeedFingerprint,
+  chartTextSummary,
   worldAccent,
   type ChartModel,
 } from "./chart-model";
@@ -46,6 +48,13 @@ export function ChartSvg({
   const shape = model.artefacts.samplingShape;
   const recall = model.artefacts.bossRecall;
   const coastAccent = worldAccent("world-01");
+  // The printed seed line is the display fingerprint (L-04): a local
+  // model carries the raw seed, a shared snapshot already carries the
+  // fingerprint — normalise so the same save prints the same line in
+  // both, and the raw seed is never rendered into a shareable image.
+  const seedDisplay = /^[0-9A-F]{12}$/.test(model.seed)
+    ? model.seed
+    : chartSeedFingerprint(model.seed);
 
   // Token chips: widths proportional to piece length, scaled to fit
   // the artefact row (912 px of usable width inside the frame).
@@ -67,6 +76,11 @@ export function ChartSvg({
       aria-label={`Your Chart of Latent Space — rank ${model.rankName}, ${model.lifetimeXp} lifetime XP, ${model.levelsCharted} of ${model.levelsTotal} waypoints charted`}
       style={{ width: "100%", height: "auto", display: "block" }}
     >
+      {/* Full text alternative (a11y M-2): every datum the chart draws,
+          in prose — per-world status, the token split, the sampling
+          percentages, the boss recall, the log. CardPage renders the
+          same lines as a visually-hidden summary beside the SVG. */}
+      <desc>{chartTextSummary(model).join(" ")}</desc>
       <rect x="0" y="0" width="1080" height="1350" fill={CHART_PAPER} />
       {/* Atlas Plate Frame (M1-12): double rule, coordinate ticks, compass. */}
       <rect x="28" y="28" width="1024" height="1294" fill="none" stroke={CHART_INK} strokeWidth="3" />
@@ -280,7 +294,7 @@ export function ChartSvg({
         />
       ))}
       <text x="84" y="1216" fontFamily={MONO} fontSize="17" fill={CHART_MUTED}>
-        COASTLINE GENERATED FROM YOUR TOKEN SPLIT + WHEEL — SEED {fit(model.seed, 44)}
+        COASTLINE GENERATED FROM YOUR TOKEN SPLIT + WHEEL — SEED {seedDisplay}
       </text>
 
       <text x="84" y="1278" fontFamily={MONO} fontSize="18" letterSpacing="2" fill={CHART_MUTED}>

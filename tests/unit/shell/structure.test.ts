@@ -187,7 +187,13 @@ describe("map + world page migration (source pins)", () => {
       "src/pages/BossPlayerPage.tsx",
     ]) {
       const page = read(rel);
-      expect(page).toContain("buildStructureFrom");
+      // Code-review fix (M-2): the pages call the shared
+      // buildStructure() directly — the byte-identical local
+      // currentStructure() wrappers that re-implemented it over
+      // buildStructureFrom are deleted, and the player-lib delegate
+      // is not used either.
+      expect(page).toContain("buildStructure()");
+      expect(page).not.toContain("currentStructure");
       expect(page).not.toContain("buildPlayerStructure");
     }
   });

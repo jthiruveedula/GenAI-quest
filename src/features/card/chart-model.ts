@@ -381,61 +381,221 @@ function decodeBase64Url(encoded: string): string | null {
   }
 }
 
-/** Encode a chart model as the `?s=` share-link payload. */
+/**
+ * A short display fingerprint of the seed (security review L-04).
+ * The raw seed encodes the save's exact creation timestamp plus every
+ * level's score and attempt count — more than the visible chart
+ * shows, and more than a share link should carry. The snapshot
+ * therefore travels with this 12-hex-char fingerprint instead: the
+ * chart prints it exactly where it printed the seed, and the
+ * coastline/contours are already rendered into the snapshot, so
+ * nothing about the picture changes. Two FNV-1a passes (forward and
+ * reversed) — a display fingerprint, not a security hash.
+ */
+export function chartSeedFingerprint(seed: string): string {
+  const step = (h: number, ch: number) => Math.imul(h ^ ch, 0x01000193);
+  let forward = 0x811c9dc5;
+  for (let i = 0; i < seed.length; i++) forward = step(forward, seed.charCodeAt(i));
+  let reverse = 0x811c9dc5 ^ 0x9e3779b9;
+  for (let i = seed.length - 1; i >= 0; i--) reverse = step(reverse, seed.charCodeAt(i));
+  const hex = (n: number) => (n >>> 0).toString(16).padStart(8, "0");
+  return (hex(forward) + hex(reverse)).slice(0, 12).toUpperCase();
+}
+
+/**
+ * Encode a chart model as the `?s=` share-link payload. The snapshot
+ * is minimised (L-04): the raw seed never leaves the device — only
+ * its display fingerprint (see chartSeedFingerprint).
+ */
 export function encodeChartSnapshot(model: ChartModel): string {
-  return encodeBase64Url(JSON.stringify({ v: SNAPSHOT_VERSION, model }));
+  const snapshot: ChartModel = { ...model, seed: chartSeedFingerprint(model.seed) };
+  return encodeBase64Url(JSON.stringify({ v: SNAPSHOT_VERSION, model: snapshot }));
 }
 
 function isFiniteNumber(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
 }
 
+/* ------------------------------------------------------------------ */
+/* Snapshot validation (security review M-01). The `?s=` payload is   */
+/* attacker-controllable: anyone can hand a victim a crafted link.    */
+/* saneModel therefore DEEP-validates — every nested artefact, every  */
+/* element type, hard caps on every length and count — and rebuilds   */
+/* a clean model from the validated fields only. Anything out of      */
+/* bounds returns null; decode never throws and never passes a        */
+/* half-trusted shape to the renderer.                                */
+/* ------------------------------------------------------------------ */
+
+const MAX_ENCODED_CHARS = 45_000; // ≈32 KiB of JSON, base64url-inflated
+const MAX_DECODED_CHARS = 32_768;
+const MAX_STRING = 256;
+const MAX_SEED_CHARS = 512;
+const MAX_PATH_CHARS = 8_192;
+const MAX_WORLDS = 6;
+const MAX_TOKENS = 256;
+const MAX_SHAPE_ENTRIES = 64;
+const MAX_CONTOURS = 4;
+const MAX_COUNT = 1_000_000;
+
+function boundedString(v: unknown, max: number): v is string {
+  return typeof v === "string" && v.length <= max;
+}
+
+function boundedCount(v: unknown): v is number {
+  return isFiniteNumber(v) && v >= 0 && v <= MAX_COUNT;
+}
+
+function unitInterval(v: unknown): v is number {
+  return isFiniteNumber(v) && v >= 0 && v <= 1;
+}
+
+function saneTokenSplit(raw: unknown): TokenSplitArtefact | null | undefined {
+  if (raw === null) return null;
+  if (!isRecord(raw)) return undefined;
+  if (
+    !boundedString(raw.text, MAX_STRING) ||
+    !boundedString(raw.sourceLabel, MAX_STRING) ||
+    !boundedString(raw.levelTitle, MAX_STRING) ||
+    !Array.isArray(raw.tokens) ||
+    raw.tokens.length > MAX_TOKENS
+  ) {
+    return undefined;
+  }
+  for (const t of raw.tokens) {
+    if (!boundedString(t, MAX_STRING)) return undefined;
+  }
+  return {
+    text: raw.text,
+    tokens: [...(raw.tokens as string[])],
+    sourceLabel: raw.sourceLabel,
+    levelTitle: raw.levelTitle,
+  };
+}
+
+function saneSamplingShape(raw: unknown): SamplingShapeArtefact | null | undefined {
+  if (raw === null) return null;
+  if (!isRecord(raw)) return undefined;
+  if (
+    !boundedString(raw.prompt, MAX_STRING) ||
+    !boundedString(raw.levelTitle, MAX_STRING) ||
+    !Array.isArray(raw.entries) ||
+    raw.entries.length > MAX_SHAPE_ENTRIES
+  ) {
+    return undefined;
+  }
+  const entries: { token: string; probability: number }[] = [];
+  for (const e of raw.entries) {
+    if (!isRecord(e) || !boundedString(e.token, MAX_STRING) || !unitInterval(e.probability)) {
+      return undefined;
+    }
+    entries.push({ token: e.token, probability: e.probability });
+  }
+  return { prompt: raw.prompt, entries, levelTitle: raw.levelTitle };
+}
+
+const GRADE_LITERALS: readonly string[] = ["C", "B", "A", "S"];
+
+function saneBossRecall(raw: unknown): BossRecallArtefact | null | undefined {
+  if (raw === null) return null;
+  if (!isRecord(raw)) return undefined;
+  if (
+    !boundedString(raw.worldTitle, MAX_STRING) ||
+    !boundedString(raw.territoryName, MAX_STRING) ||
+    !unitInterval(raw.score01) ||
+    !(raw.grade === null || (typeof raw.grade === "string" && GRADE_LITERALS.includes(raw.grade)))
+  ) {
+    return undefined;
+  }
+  return {
+    worldTitle: raw.worldTitle,
+    territoryName: raw.territoryName,
+    score01: raw.score01,
+    grade: raw.grade as MasteryGrade | null,
+  };
+}
+
 function saneModel(raw: unknown): ChartModel | null {
   if (!isRecord(raw)) return null;
   const m = raw as Record<string, unknown>;
   if (
-    typeof m.rankName !== "string" ||
-    !isFiniteNumber(m.lifetimeXp) ||
-    typeof m.date !== "string" ||
-    !isFiniteNumber(m.expeditionDays) ||
-    !isFiniteNumber(m.currentStreak) ||
+    !boundedString(m.rankName, MAX_STRING) ||
+    !boundedCount(m.lifetimeXp) ||
+    !boundedString(m.date, MAX_STRING) ||
+    !boundedCount(m.expeditionDays) ||
+    !boundedCount(m.currentStreak) ||
     !Array.isArray(m.worlds) ||
-    !isFiniteNumber(m.levelsCharted) ||
-    !isFiniteNumber(m.levelsTotal) ||
-    typeof m.seed !== "string" ||
-    typeof m.coastlinePath !== "string" ||
+    m.worlds.length > MAX_WORLDS ||
+    !boundedCount(m.levelsCharted) ||
+    !boundedCount(m.levelsTotal) ||
+    !boundedString(m.seed, MAX_SEED_CHARS) ||
+    !boundedString(m.coastlinePath, MAX_PATH_CHARS) ||
     !Array.isArray(m.contourPaths) ||
-    !isFiniteNumber(m.routeInk) ||
+    m.contourPaths.length > MAX_CONTOURS ||
+    !unitInterval(m.routeInk) ||
     !isRecord(m.artefacts)
   ) {
     return null;
   }
+  const worlds: ChartWorldRow[] = [];
   for (const w of m.worlds) {
     if (
       !isRecord(w) ||
-      typeof w.worldId !== "string" ||
-      typeof w.title !== "string" ||
-      typeof w.territoryName !== "string" ||
+      !boundedString(w.worldId, MAX_STRING) ||
+      !boundedString(w.title, MAX_STRING) ||
+      !boundedString(w.territoryName, MAX_STRING) ||
       typeof w.passed !== "boolean" ||
-      !isFiniteNumber(w.levelsCharted) ||
-      !isFiniteNumber(w.levelsTotal) ||
-      !isFiniteNumber(w.order)
+      !boundedCount(w.levelsCharted) ||
+      !boundedCount(w.levelsTotal) ||
+      !boundedCount(w.order)
     ) {
       return null;
     }
+    worlds.push({
+      worldId: w.worldId,
+      order: w.order,
+      title: w.title,
+      territoryName: w.territoryName,
+      passed: w.passed,
+      levelsCharted: w.levelsCharted,
+      levelsTotal: w.levelsTotal,
+    });
   }
-  return raw as unknown as ChartModel;
+  for (const d of m.contourPaths) {
+    if (!boundedString(d, MAX_PATH_CHARS)) return null;
+  }
+  const tokenSplit = saneTokenSplit(m.artefacts.tokenSplit);
+  const samplingShape = saneSamplingShape(m.artefacts.samplingShape);
+  const bossRecall = saneBossRecall(m.artefacts.bossRecall);
+  if (tokenSplit === undefined || samplingShape === undefined || bossRecall === undefined) {
+    return null;
+  }
+  return {
+    rankName: m.rankName,
+    lifetimeXp: m.lifetimeXp,
+    date: m.date,
+    expeditionDays: m.expeditionDays,
+    currentStreak: m.currentStreak,
+    worlds,
+    levelsCharted: m.levelsCharted,
+    levelsTotal: m.levelsTotal,
+    artefacts: { tokenSplit, samplingShape, bossRecall },
+    seed: m.seed,
+    coastlinePath: m.coastlinePath,
+    contourPaths: [...(m.contourPaths as string[])],
+    routeInk: m.routeInk,
+  };
 }
 
 /**
- * Decode a share-link payload. Anything malformed, foreign, or from a
- * newer snapshot version returns null — the card page then shows the
- * visitor's own chart with an honest note, never a crash or a
- * half-rendered stranger's chart.
+ * Decode a share-link payload. Anything malformed, foreign, oversized,
+ * or from a newer snapshot version returns null — the card page then
+ * shows the visitor's own chart with an honest note, never a crash or
+ * a half-rendered stranger's chart.
  */
 export function decodeChartSnapshot(encoded: string): ChartModel | null {
+  if (encoded.length > MAX_ENCODED_CHARS) return null;
   const text = decodeBase64Url(encoded);
-  if (text === null) return null;
+  if (text === null || text.length > MAX_DECODED_CHARS) return null;
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -444,4 +604,55 @@ export function decodeChartSnapshot(encoded: string): ChartModel | null {
   }
   if (!isRecord(parsed) || parsed.v !== SNAPSHOT_VERSION) return null;
   return saneModel(parsed.model);
+}
+
+/* ------------------------------------------------------------------ */
+/* Text alternative (accessibility review M-2). The Chart is a        */
+/* picture of data; everything it draws is also said here, in lines   */
+/* built from the same model — per-world status, the token split,     */
+/* the sampling percentages, the boss recall, the expedition log.     */
+/* ChartSvg carries this as its <desc>; CardPage renders it as a      */
+/* visually-hidden summary beside the SVG.                           */
+/* ------------------------------------------------------------------ */
+
+export function chartTextSummary(model: ChartModel): string[] {
+  const lines: string[] = [
+    `Rank ${model.rankName}, ${model.lifetimeXp} lifetime XP.`,
+    `${model.levelsCharted} of ${model.levelsTotal} waypoints charted; the route is ${Math.round(model.routeInk * 100)}% inked.`,
+    `Expedition log: longest streak ${model.expeditionDays} days, current streak ${model.currentStreak} days.`,
+  ];
+  for (const w of model.worlds) {
+    lines.push(
+      `World ${w.order}, ${w.territoryName} (${w.title}): ${w.passed ? "Gatekeeper passed" : "not charted"} — ${w.levelsCharted} of ${w.levelsTotal} waypoints charted.`,
+    );
+  }
+  const split = model.artefacts.tokenSplit;
+  if (split) {
+    lines.push(
+      `Token split, from “${split.levelTitle}”: the sentence “${split.text}” split into ${split.tokens.length} pieces — ${split.tokens.join(" · ")}.`,
+    );
+  } else {
+    lines.push("Token split: not yet surveyed.");
+  }
+  const shape = model.artefacts.samplingShape;
+  if (shape) {
+    const top = shape.entries
+      .slice(0, 5)
+      .map((e) => `${e.token} ${(e.probability * 100).toFixed(1)}%`)
+      .join(", ");
+    lines.push(
+      `Sampling wheel, from “${shape.levelTitle}”, for the prompt “${shape.prompt}”: top candidates — ${top}.`,
+    );
+  } else {
+    lines.push("Sampling wheel: not yet surveyed.");
+  }
+  const recall = model.artefacts.bossRecall;
+  if (recall) {
+    lines.push(
+      `Gatekeeper recall, ${recall.territoryName} (${recall.worldTitle}): ${(recall.score01 * 100).toFixed(0)}% of the fault set${recall.grade ? `, survey grade ${recall.grade}` : ""}.`,
+    );
+  } else {
+    lines.push("Gatekeeper recall: no Gatekeeper faced yet.");
+  }
+  return lines;
 }

@@ -35,6 +35,7 @@ import {
   gradeHasExtras,
   isBossAttemptable,
   markWorldSkipped,
+  nextRank,
   passBoss,
   placementChallengeWorld,
   purchaseHint,
@@ -43,7 +44,6 @@ import {
   seedLeitnerConcepts,
   shouldPresentOpener,
   worldPartition,
-  type QuestStructure,
 } from "../engine";
 import type { GradeResult } from "../graders/types";
 import { grade } from "../graders/grade";
@@ -63,18 +63,11 @@ import {
   parseMastery,
   parseOpener,
 } from "../components/player/player-lib";
-import { buildStructureFrom } from "../routes/structure";
+import { buildStructure } from "../routes/structure";
 
 export default function BossPlayerPage() {
   const { worldId } = useParams();
   return <BossSession key={worldId ?? ""} worldId={worldId} />;
-}
-
-function currentStructure(): QuestStructure {
-  const worlds = loadWorlds();
-  const byWorld: Record<string, Level[]> = {};
-  for (const w of worlds) byWorld[w.id] = levelsForWorld(w.id);
-  return buildStructureFrom(worlds, byWorld);
 }
 
 function BossSession({ worldId }: { worldId?: string }) {
@@ -164,7 +157,7 @@ function BossSession({ worldId }: { worldId?: string }) {
   }
 
   const boss = getLevel(world.bossId);
-  const structure = currentStructure();
+  const structure = buildStructure();
   const passed = progress.bossesPassed.includes(world.id);
   // The placement proof challenge (§7.6, panel M1-15): a learner whose
   // recorded placement recommends the NEXT world may attempt THIS
@@ -331,6 +324,20 @@ function BossSession({ worldId }: { worldId?: string }) {
   const hook = nextAfterBoss(worlds, world, nextLevels);
   const showBrief = briefShown || passed;
 
+  // Panel R3 B1: the minimum-route finisher (spine + any 2 of the 3
+  // fork branches) passes the Gatekeeper BELOW the next rank, with
+  // the uncharted side survey(s) as the missing piece. When — and
+  // only when — that is exactly where this learner stands, the
+  // boss-pass surface says so, from real progress: the pull back
+  // into the territory is spoken, not a silent dead end.
+  const upcomingRank = nextRank(progress.lifetimeXp);
+  const bossEntry = structure.find((w) => w.worldId === world.id);
+  const bossPartition = bossEntry ? worldPartition(bossEntry) : null;
+  const unchartedFork = bossPartition
+    ? bossPartition.fork.filter((id) => !getLevelState(progress, id).challengePassed)
+    : [];
+  const showRankPull = passed && upcomingRank !== null && unchartedFork.length > 0;
+
   /* ----------------------------- render ----------------------------- */
 
   return (
@@ -471,6 +478,15 @@ function BossSession({ worldId }: { worldId?: string }) {
               : "Passed on an earlier expedition"}
             {bossGrade ? ` · Survey grade ${bossGrade}` : ""}
           </p>
+          {showRankPull && upcomingRank && (
+            <p className="mt-2 text-center font-mono text-[0.8rem]">
+              {upcomingRank.name}: {progress.lifetimeXp} / {upcomingRank.minLifetimeXp} —{" "}
+              {unchartedFork.length === 1
+                ? "one side survey remains"
+                : `${unchartedFork.length} side surveys remain`}{" "}
+              uncharted in this territory.
+            </p>
+          )}
           {boss.epilogue && (
             <p className="mx-auto mt-3 max-w-[560px] leading-relaxed">{boss.epilogue}</p>
           )}

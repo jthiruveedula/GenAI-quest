@@ -19,7 +19,7 @@
  * learner cannot afford the next tier: the note is given anyway.
  */
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { Hint } from "../../content/types";
 import { hintCostForTier, nextHintTier, purchasedHintTiers } from "../../engine/hints";
 import type { ProgressV1 } from "../../storage/progress";
@@ -62,6 +62,21 @@ export function HintSheet({ levelId, hints, isBoss, progress, onBuy }: HintSheet
   const nextCost = nextTier !== null ? hintCostForTier(nextTier, isBoss) : null;
   const nextHint = nextTier !== null ? hints.find((h) => h.tier === nextTier) : undefined;
   const waived = nextCost !== null && progress.xp < nextCost;
+
+  // Focus (a11y M-4): buying the FINAL tier unmounts the buy button.
+  // When the sheet transitions from "a tier remains" to "every note
+  // read" during this mount, land focus on that closing line instead
+  // of dropping it to <body>. A sheet that mounts already-complete
+  // never steals focus (the previous-tier ref starts at the mounted
+  // value).
+  const allReadRef = useRef<HTMLParagraphElement | null>(null);
+  const prevNextTierRef = useRef<number | null>(nextTier);
+  useEffect(() => {
+    if (prevNextTierRef.current !== null && nextTier === null && owned.length > 0) {
+      allReadRef.current?.focus({ preventScroll: false });
+    }
+    prevNextTierRef.current = nextTier;
+  }, [nextTier, owned.length]);
 
   return (
     <section
@@ -115,7 +130,7 @@ export function HintSheet({ levelId, hints, isBoss, progress, onBuy }: HintSheet
         </div>
       )}
       {nextTier === null && owned.length > 0 && (
-        <p className="mt-3 font-mono text-[0.8rem] text-inkmuted">
+        <p ref={allReadRef} tabIndex={-1} className="mt-3 font-mono text-[0.8rem] text-inkmuted">
           Every note on this route has been read.
         </p>
       )}

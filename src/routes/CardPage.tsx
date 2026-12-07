@@ -6,10 +6,12 @@ import { useProgress } from "../components/progress-context";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
 import {
   buildChartModel,
+  chartTextSummary,
   decodeChartSnapshot,
   type ChartModel,
 } from "../features/card/chart-model";
 import { ChartSvg } from "../features/card/ChartSvg";
+import { ChartErrorBoundary } from "../features/card/ChartErrorBoundary";
 import {
   chartShareUrl,
   copyText,
@@ -140,11 +142,37 @@ export default function CardPage() {
         </p>
       ) : model ? (
         <>
-          <section
-            aria-label="Your chart"
-            className="mt-6 overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] shadow-[0_8px_28px_rgb(0_0_0/0.18)]"
+          <ChartErrorBoundary
+            fallback={
+              <p
+                role="status"
+                className="mt-6 rounded-[var(--radius-card)] border border-dashed border-[var(--border)] p-3 text-sm text-inkmuted"
+              >
+                This chart could not be drawn — the snapshot was damaged in
+                a way the reader could not repair. Nothing was changed.{" "}
+                <ViewTransitionLink to="/card" className="text-[var(--brand)] underline">
+                  See your own chart
+                </ViewTransitionLink>
+              </p>
+            }
           >
-            <ChartSvg model={model} elementId={CHART_SVG_ID} />
+            <section
+              aria-label="Your chart"
+              className="mt-6 overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] shadow-[0_8px_28px_rgb(0_0_0/0.18)]"
+            >
+              <ChartSvg model={model} elementId={CHART_SVG_ID} />
+            </section>
+          </ChartErrorBoundary>
+
+          {/* The chart in text (a11y M-2): every datum the SVG draws,
+              as a visually-hidden summary for non-visual readers. */}
+          <section aria-label="Your chart in text" className="sr-only">
+            <h2>Your chart in text</h2>
+            <ul>
+              {chartTextSummary(model).map((line, i) => (
+                <li key={i}>{line}</li>
+              ))}
+            </ul>
           </section>
 
           {!isShared && (

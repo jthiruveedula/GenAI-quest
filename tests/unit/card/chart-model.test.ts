@@ -23,6 +23,8 @@ import {
 import {
   buildChartModel,
   chartSeed,
+  chartSeedFingerprint,
+  chartTextSummary,
   decodeChartSnapshot,
   encodeChartSnapshot,
   type ChartModel,
@@ -157,10 +159,10 @@ describe("generative coastline (M1-11 acceptance)", () => {
 });
 
 describe("share snapshot", () => {
-  it("round-trips through the link encoding", () => {
+  it("round-trips through the link encoding (seed travels as its fingerprint, L-04)", () => {
     const model = w1Model();
     const decoded = decodeChartSnapshot(encodeChartSnapshot(model));
-    expect(decoded).toEqual(model);
+    expect(decoded).toEqual({ ...model, seed: chartSeedFingerprint(model.seed) });
   });
 
   it("rejects garbage, foreign JSON, and newer snapshot versions", () => {
@@ -174,5 +176,117 @@ describe("share snapshot", () => {
       "utf8",
     ).toString("base64url");
     expect(decodeChartSnapshot(v2)).toBeNull();
+  });
+
+  it("never carries the raw seed in the snapshot (L-04 minimisation)", () => {
+    const model = w1Model();
+    const decoded = decodeChartSnapshot(encodeChartSnapshot(model));
+    expect(decoded).not.toBeNull();
+    // The raw seed embeds the save's exact creation timestamp and
+    // per-level scores/attempts; the snapshot holds only the short
+    // display fingerprint.
+    expect(decoded!.seed).toBe(chartSeedFingerprint(model.seed));
+    expect(decoded!.seed).toHaveLength(12);
+    expect(decoded!.seed).not.toContain("2026-11-20");
+    expect(decoded!.seed).not.toContain("gq-chart");
+    expect(model.seed).toContain("2026-11-20T10:00:00.000Z");
+  });
+});
+
+describe("hostile share payloads (security M-01)", () => {
+  const encodeRaw = (value: unknown): string =>
+    Buffer.from(JSON.stringify(value), "utf8").toString("base64url");
+  const wrap = (model: unknown) => encodeRaw({ v: 1, model });
+  const valid = (): Record<string, unknown> =>
+    JSON.parse(JSON.stringify(w1Model())) as Record<string, unknown>;
+  const artefactsOf = (m: Record<string, unknown>) =>
+    m.artefacts as Record<string, unknown>;
+
+  it("rejects a tokenSplit whose tokens are not an array of strings", () => {
+    const m = valid();
+    artefactsOf(m).tokenSplit = {
+      text: "hello world",
+      tokens: "hello world",
+      sourceLabel: "x",
+      levelTitle: "y",
+    };
+    expect(decodeChartSnapshot(wrap(m))).toBeNull();
+    const m2 = valid();
+    (artefactsOf(m2).tokenSplit as Record<string, unknown>).tokens = ["ok", 42];
+    expect(decodeChartSnapshot(wrap(m2))).toBeNull();
+  });
+
+  it("rejects a samplingShape whose entries are malformed or out of range", () => {
+    const m = valid();
+    artefactsOf(m).samplingShape = { prompt: "p", levelTitle: "t", entries: "nope" };
+    expect(decodeChartSnapshot(wrap(m))).toBeNull();
+    const m2 = valid();
+    (artefactsOf(m2).samplingShape as Record<string, unknown>).entries = [
+      { token: " the", probability: 1.5 },
+    ];
+    expect(decodeChartSnapshot(wrap(m2))).toBeNull();
+    const m3 = valid();
+    (artefactsOf(m3).samplingShape as Record<string, unknown>).entries = [
+      { token: " the", probability: "0.5" },
+    ];
+    expect(decodeChartSnapshot(wrap(m3))).toBeNull();
+  });
+
+  it("rejects a bossRecall with a string score or an unknown grade", () => {
+    const m = valid();
+    (artefactsOf(m).bossRecall as Record<string, unknown>).score01 = "0.8";
+    expect(decodeChartSnapshot(wrap(m))).toBeNull();
+    const m2 = valid();
+    (artefactsOf(m2).bossRecall as Record<string, unknown>).grade = "Z";
+    expect(decodeChartSnapshot(wrap(m2))).toBeNull();
+  });
+
+  it("rejects non-string contour entries and an out-of-range routeInk", () => {
+    const m = valid();
+    m.contourPaths = ["M0,0", 12345];
+    expect(decodeChartSnapshot(wrap(m))).toBeNull();
+    const m2 = valid();
+    m2.routeInk = 2;
+    expect(decodeChartSnapshot(wrap(m2))).toBeNull();
+  });
+
+  it("rejects thousands of world rows and oversized payloads without throwing", () => {
+    const m = valid();
+    const row = (m.worlds as unknown[])[0];
+    m.worlds = Array.from({ length: 5000 }, () => row);
+    expect(decodeChartSnapshot(wrap(m))).toBeNull();
+    expect(decodeChartSnapshot("A".repeat(60_000))).toBeNull();
+    const big = valid();
+    big.coastlinePath = "M" + "1,1 ".repeat(20_000);
+    expect(decodeChartSnapshot(wrap(big))).toBeNull();
+  });
+
+  it("still accepts a well-formed snapshot with null artefacts", () => {
+    const fresh = createFreshProgress(new Date("2026-12-06T12:00:00Z"));
+    const model = buildChartModel(fresh, worlds, levels, "2026-12-06");
+    const decoded = decodeChartSnapshot(encodeChartSnapshot(model));
+    expect(decoded).toEqual({ ...model, seed: chartSeedFingerprint(model.seed) });
+    expect(decoded!.artefacts.tokenSplit).toBeNull();
+  });
+});
+
+describe("chart text alternative (a11y M-2)", () => {
+  it("says everything the chart draws, from the same model", () => {
+    const text = chartTextSummary(w1Model()).join("\n");
+    expect(text).toContain("Rank Surveyor, 780 lifetime XP.");
+    expect(text).toContain("World 1, The Token Coast");
+    expect(text).toContain("Gatekeeper passed");
+    expect(text).toContain("def tokenize(text): return text.split()");
+    expect(text).toContain("11 pieces");
+    expect(text).toContain("%");
+    expect(text).toContain("80% of the fault set");
+    expect(text).toContain("survey grade");
+  });
+
+  it("is honest for a fresh chart", () => {
+    const fresh = createFreshProgress(new Date("2026-12-06T12:00:00Z"));
+    const text = chartTextSummary(buildChartModel(fresh, worlds, levels, "2026-12-06")).join("\n");
+    expect(text).toContain("Token split: not yet surveyed.");
+    expect(text).toContain("Gatekeeper recall: no Gatekeeper faced yet.");
   });
 });
