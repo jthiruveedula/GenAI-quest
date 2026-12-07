@@ -13,6 +13,7 @@
  */
 
 import type { ConceptBlock } from "../../content/types";
+import { LatexMath } from "./Latex";
 
 const CALLOUT_LABEL: Record<"key" | "warning" | "myth", string> = {
   key: "Key survey note",
@@ -46,7 +47,9 @@ export function ConceptBlocks({ blocks }: { blocks: ConceptBlock[] }) {
           case "formula":
             return (
               <figure key={i} className="rounded-[var(--radius-instrument)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
-                <p className="overflow-x-auto font-mono text-[0.95rem]">{block.latex}</p>
+                <p className="overflow-x-auto">
+                  <LatexMath latex={block.latex} />
+                </p>
                 <figcaption className="mt-1 text-sm text-inkmuted">{block.caption}</figcaption>
               </figure>
             );
