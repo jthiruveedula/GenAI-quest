@@ -1,0 +1,174 @@
+{
+  "challenge": {
+    "artefactLabel": "Request priced \u2014 per-thousand cost computed",
+    "grader": {
+      "kind": "numeric",
+      "target": 9,
+      "tolerancePct": 1,
+      "unit": "USD per 1k requests"
+    },
+    "passXp": 50,
+    "prompt": "On the workhorse rate card ($2.00 input / $10.00 output per million tokens), a typical request uses 2,000 input tokens and 500 output tokens. What do 1,000 such requests cost, in USD?"
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Side survey. The Cost Ledger hangs beside the Golden one, and its arithmetic is the plainest on the plateau: a request costs (input tokens \u00d7 input rate) + (output tokens \u00d7 output rate), with rates quoted per million tokens. The rates on this bench are the bureau's provider rates verified on 7 December 2026 \u2014 the workhorse model at $2.00 in / $10.00 out per million, the flagship at $8.00 / $40.00 \u2014 and they are date-stamped because prices are weather, not geography: re-verify before you budget a real system. The method below outlives any particular numbers."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "cost-ledger"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Three levers move the total, in the order surveyors reach for them. Model choice: the flagship costs four times the workhorse per token on this bench, and most production traffic \u2014 classification, extraction, routine drafting \u2014 does not need it; route by difficulty, not by habit. Prompt caching: a repeated prefix (system prompt, retrieved boilerplate) billed at the cached rate \u2014 $0.10 per million here against $2.00 uncached, a 95% discount on the repeated part \u2014 rewards keeping the stable text stable and first. Output length: output tokens are the expensive direction on every rate card here, so caps, concise formats, and stopping rules pay for themselves. Notice what is not a lever: hoping. Volume multiplies whatever per-request figure you ship."
+      },
+      {
+        "kind": "paragraph",
+        "text": "The bench's worked shape: a request of 2,000 input and 500 output tokens on the workhorse costs 2,000 \u00d7 $2.00/1M + 500 \u00d7 $10.00/1M = $0.004 + $0.005 = $0.009 \u2014 nine-tenths of a cent, invisible. At a million requests a month it is $9,000, which is a salary. Cost engineering is the discipline of doing the per-request arithmetic before the volume arrives, with the eval scores from the Golden Ledger open beside you \u2014 the cheapest model that holds the bar is the correct model, and 'holds the bar' is a measurement, not a vibe."
+      },
+      {
+        "kind": "callout",
+        "text": "Side survey \u2014 one of three branches off the main road (with Observability and Reliability). The Gatekeeper opens on the spine plus any two of the three; the uncharted third stays open after the boss and still pays its XP.",
+        "variant": "key"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "cost-engineering",
+    "token-pricing",
+    "prompt-caching"
+  ],
+  "contentVersion": 1,
+  "departureLine": "Side survey complete. The plateau road is still there \u2014 the chart is wider now.",
+  "difficulty": "advanced",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": "2026-12-07",
+    "reviewer": "W456 fact-check (overnight wave)",
+    "status": "signed-off"
+  },
+  "forkGroup": "w5-fork-a",
+  "goDeeper": [
+    {
+      "authorsOrOrg": "OpenAI",
+      "note": "Rates verified on this chart's survey date, 7 December 2026: the bureau's workhorse model at $2.00 input / $10.00 output per million tokens, cached input $0.10; the flagship at $8.00 / $40.00, cached input $0.40; web search tool calls at $10.00 per thousand. Prices move \u2014 the level teaches the arithmetic, and date-stamps the numbers it uses.",
+      "status": "verified",
+      "title": "OpenAI API Pricing",
+      "type": "official-doc",
+      "url": "https://platform.openai.com/docs/pricing",
+      "verifiedOn": "2026-12-07",
+      "year": 2026
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Price one request first: input tokens \u00d7 input rate + output tokens \u00d7 output rate, with rates per million \u2014 so divide token counts by a million. Then multiply by 1,000.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example on the flagship card: 1,000 in / 250 out \u2192 1,000 \u00d7 $8/1M + 250 \u00d7 $40/1M = $0.008 + $0.010 = $0.018 per request. Your workhorse request: 2,000 \u00d7 $2/1M = $0.004 in; 500 \u00d7 $10/1M = \u27e6 ______ \u27e7 out.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your ledger, nearly balanced: input $0.004 + output $0.005 = $0.009 per request. Per thousand: $0.009 \u00d7 1,000 = \u27e6 _ \u27e7 dollars. The flagship version of the same traffic costs four times that \u2014 routing is the lever.",
+      "tier": 3
+    }
+  ],
+  "id": "w5-l5",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "mastery": {
+        "metric": "score01 = the per-thousand-request computation in the challenge, graded numerically.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "cost-ledger",
+      "opener": {
+        "grader": {
+          "kind": "numeric",
+          "target": 0.65,
+          "tolerancePct": 1,
+          "unit": "pass rate"
+        },
+        "id": "w5-l5-opener",
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level.",
+        "prompt": "Retrieval opener (from The Golden Ledger): a candidate system passes 26 of 40 golden cases. What is its pass rate?",
+        "sourceLevel": "w5-l1",
+        "xpBonus": 5
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine.",
+        "grader": {
+          "kind": "numeric",
+          "target": 36,
+          "tolerancePct": 1,
+          "unit": "USD per 1k requests"
+        },
+        "id": "w5-l5-prediction",
+        "prompt": "Before you price anything: the same request \u2014 2,000 input tokens, 500 output \u2014 runs on the flagship instead of the workhorse. What does a thousand such requests cost?",
+        "reveal": "The flagship line computes beside your committed number: 2,000 \u00d7 $8/1M + 500 \u00d7 $40/1M = $0.036 per request \u2014 four times the workhorse, token for token."
+      },
+      "referenceModels": [
+        {
+          "cachedInputPerMillion": 0.1,
+          "id": "workhorse",
+          "inputPerMillion": 2.0,
+          "label": "Workhorse model (gpt-6.2-sol class)",
+          "outputPerMillion": 10.0
+        },
+        {
+          "cachedInputPerMillion": 0.4,
+          "id": "flagship",
+          "inputPerMillion": 8.0,
+          "label": "Flagship model (gpt-6.2-astra class)",
+          "outputPerMillion": 40.0
+        }
+      ],
+      "runs": [
+        {
+          "inputTokens": 2000,
+          "label": "Harbour assistant, typical request",
+          "outputTokens": 500
+        },
+        {
+          "inputTokens": 6000,
+          "label": "Harbour assistant, long-document request",
+          "outputTokens": 800
+        }
+      ],
+      "simulatedDataLabel": "Rate card verified 7 December 2026 from the provider's published pricing page \u2014 re-verify before budgeting a real system"
+    },
+    "instructions": "Price the bureau's harbour assistant on the bench's dated rate card: the workhorse and flagship models, cached and uncached input. The bench computes any request shape you enter; the challenge fixes one shape and asks for its price per thousand requests.",
+    "labType": "cost-calculator",
+    "title": "The Cost Ledger \u2014 Price a Request"
+  },
+  "learningObjectives": [
+    "Compute per-request and per-thousand-request cost from token counts and dated per-million rates",
+    "Name the three big cost levers \u2014 model choice, prompt caching, output length \u2014 and when each applies"
+  ],
+  "order": 5,
+  "prerequisites": [
+    "w5-l1",
+    "w5-l2"
+  ],
+  "role": "fork",
+  "schemaVersion": 1,
+  "slug": "cost-engineering",
+  "status": "published",
+  "subtitle": "Every token is a coin \u2014 the Ledger counts those too",
+  "title": "Cost Engineering",
+  "type": "level",
+  "worldId": "world-05",
+  "xpReward": 70
+}

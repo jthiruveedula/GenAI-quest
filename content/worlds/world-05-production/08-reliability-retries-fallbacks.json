@@ -1,0 +1,191 @@
+{
+  "challenge": {
+    "artefactLabel": "Fallback ladder set \u2014 retries, backoff, kill switch",
+    "grader": {
+      "checks": [
+        {
+          "message": "Only idempotent operations may be retried \u2014 a repeated payment is a second charge",
+          "op": "eq",
+          "path": "retryOnlyIdempotent",
+          "value": true
+        },
+        {
+          "message": "Backoff must be exponential (with jitter) \u2014 immediate retries build storms",
+          "op": "eq",
+          "path": "backoff",
+          "value": "exponential"
+        },
+        {
+          "message": "A human-reachable kill switch hangs above the ladder",
+          "op": "eq",
+          "path": "killSwitchPresent",
+          "value": true
+        }
+      ],
+      "kind": "state-predicate"
+    },
+    "passXp": 55,
+    "prompt": "Leave the ladder set: retries restricted to idempotent operations, backoff exponential, and a kill switch present."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Side survey. The Fallback Ladder is the plateau's least glamorous instrument and the one users feel most. Providers time out, rate-limit, and occasionally fall over; models return malformed output; a retrieval index goes stale. Reliability engineering is deciding, in advance and in writing, what the system does at each failure \u2014 because at 3 a.m. the system will do whatever the design says, and 'retry immediately, forever, all at once' is a design too, the kind that turns a provider's bad minute into your outage and a retry storm."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "fallback-ladder"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Retries first, with their three laws. Retry only what is safe to repeat \u2014 an idempotent read, never a payment or a send whose first attempt may have succeeded invisibly; a duplicated charge is a reliability feature misfiring. Back off exponentially with jitter \u2014 wait, wait longer, wait longer still, each wait randomised so a thousand clients don't return in lockstep. And bound the attempts \u2014 a retry budget, after which the failure is admitted and the ladder takes over. The ladder itself descends in dignity: a cached or slightly stale answer, a smaller or alternate provider's model (with the eval bar re-checked for the substitute), a narrowed answer that says what it couldn't do, and finally an honest refusal. Above the whole ladder hangs the kill switch: one control that stops the system entirely, reachable by a human, tested before it is needed."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Incidents are where the plateau's instruments convene: the Trace Scope says what happened, the Golden Ledger says whether quality moved, the Cost Ledger says what the failure cost, and the post-incident review adds the failure to the golden set and the ladder gets a new rung where the old one broke. NIST's framework calls this the Manage function operating over time \u2014 risk work is a loop, not a launch checklist. The surveyor's summary: reliability is not the absence of failure. It is failure, rehearsed."
+      },
+      {
+        "kind": "callout",
+        "text": "Side survey \u2014 one of three branches off the main road (with Cost Engineering and Observability). The Gatekeeper opens on the spine plus any two of the three; the uncharted third stays open after the boss and still pays its XP.",
+        "variant": "key"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "reliability",
+    "retries",
+    "fallbacks",
+    "incident-response"
+  ],
+  "contentVersion": 1,
+  "departureLine": "Side survey complete. The plateau road is still there \u2014 the chart is wider now.",
+  "difficulty": "advanced",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": "2026-12-07",
+    "reviewer": "W456 fact-check (overnight wave)",
+    "status": "signed-off"
+  },
+  "forkGroup": "w5-fork-a",
+  "goDeeper": [
+    {
+      "authorsOrOrg": "National Institute of Standards and Technology (NIST)",
+      "note": "Govern, Map, Measure, Manage \u2014 the voluntary US framework for AI risk, released January 2023 and under revision as of this chart's December 2026 verification. The Observatory borrows its shape: measure before you manage.",
+      "status": "verified",
+      "title": "AI Risk Management Framework (AI RMF 1.0)",
+      "type": "official-doc",
+      "url": "https://www.nist.gov/itl/ai-risk-management-framework",
+      "verifiedOn": "2026-12-07",
+      "year": 2023
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Three settings: which calls may repeat, how the waits grow, and what stops everything. The payment on the bench's second step is the test case for the first setting.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example: a weather lookup that times out may be retried freely \u2014 asking twice changes nothing. A payment whose first attempt timed out may already have \u27e6 succeeded invisibly / been refunded \u27e7, which is why its retry setting differs. Classify the bench's calls the same way.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your ladder, nearly set: retries idempotent-only \u2713; kill switch fitted \u2713. Final rung: the waits between attempts grow \u27e6 __________ \u27e7 \u2014 doubling, with jitter \u2014 never immediate, never fixed.",
+      "tier": 3
+    }
+  ],
+  "id": "w5-l8",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "mastery": {
+        "metric": "score01 = fraction of state checks satisfied: idempotent-only retries, exponential backoff, kill switch fitted.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "fallback-ladder",
+      "opener": {
+        "grader": {
+          "kind": "numeric",
+          "target": 4,
+          "tolerancePct": 0,
+          "unit": "cases"
+        },
+        "id": "w5-l8-opener",
+        "note": "60-second micro-challenge on new surface data: 41/45 = 91.1% passes; 40/45 = 88.9% fails \u2014 so at most 4 failures. Correct banks 5 XP review bonus; a miss never blocks the level.",
+        "prompt": "Retrieval opener (from The Golden Ledger): the team's pass bar is 90%. The golden set grows to 45 cases. What is the largest number of failures that still passes the bar?",
+        "sourceLevel": "w5-l1",
+        "xpBonus": 5
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine.",
+        "grader": {
+          "correctIndex": 0,
+          "explanation": "Immediate unbounded retries make retry storms; retrying a non-idempotent call can double-charge a customer. The other pairs are the surveyed good practice.",
+          "kind": "multiple-choice",
+          "options": [
+            "Retries with no backoff, and retrying a non-idempotent payment call whose first attempt may have succeeded",
+            "Using a cached answer, and having a kill switch",
+            "Logging the failures, and paging a human",
+            "Falling back to a smaller model, and refusing honestly"
+          ]
+        },
+        "id": "w5-l8-prediction",
+        "prompt": "Before you set the rungs: the incident review lands. Two faults are circled in the old policy \u2014 name the pair.",
+        "reveal": "The set ladder appears beside your committed call."
+      },
+      "simulatedDataLabel": "Simulated failure-policy bench \u2014 no live provider is called",
+      "steps": [
+        {
+          "n": 1,
+          "phase": "failure",
+          "text": "Provider returns 503 on a timetable lookup (idempotent read). Policy question: retry?"
+        },
+        {
+          "n": 2,
+          "phase": "failure",
+          "text": "Provider times out on a booking payment (non-idempotent). Policy question: retry?"
+        },
+        {
+          "n": 3,
+          "phase": "failure",
+          "text": "Third consecutive failure window: the ladder descends \u2014 cached timetable, smaller model, honest refusal."
+        }
+      ],
+      "targetState": {
+        "backoff": "exponential",
+        "killSwitchPresent": true,
+        "retryOnlyIdempotent": true
+      }
+    },
+    "instructions": "Set the harbour assistant's failure policy to its surveyed state: retries bounded to idempotent calls, backoff exponential, and the kill switch fitted above the ladder.",
+    "labType": "pipeline-debug",
+    "title": "The Fallback Ladder \u2014 Set the Rungs"
+  },
+  "learningObjectives": [
+    "Set retry policy correctly: idempotent operations only, exponential backoff with jitter, bounded attempts",
+    "Design the fallback ladder \u2014 cached answer, smaller model, graceful refusal \u2014 and the kill switch above it"
+  ],
+  "order": 8,
+  "prerequisites": [
+    "w5-l1",
+    "w5-l2"
+  ],
+  "role": "fork",
+  "schemaVersion": 1,
+  "slug": "reliability-retries-fallbacks",
+  "status": "published",
+  "subtitle": "Things fail at 3 a.m. \u2014 the design decides whether anyone has to know",
+  "title": "Reliability: Retries, Fallbacks, Routing, Incidents",
+  "type": "level",
+  "worldId": "world-05",
+  "xpReward": 75
+}

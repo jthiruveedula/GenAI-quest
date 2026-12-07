@@ -1,0 +1,166 @@
+{
+  "challenge": {
+    "artefactLabel": "Soft targets computed \u2014 the Still's first run",
+    "grader": {
+      "kind": "numeric",
+      "target": 0.5315,
+      "tolerancePct": 2,
+      "unit": "probability"
+    },
+    "passXp": 50,
+    "prompt": "The teacher's logits for three classes are [3, 1, 0]. At temperature T = 3, what probability does the softened distribution assign to the first class?"
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Side survey. The Still takes a large teacher model and distils a small student from it \u2014 not on hard labels ('the answer is class 1') but on the teacher's soft distribution over all classes, softened further by temperature: divide the logits by T before the softmax, and the teacher's near-misses become visible. Hinton, Vinyals & Dean (2015) called this the dark knowledge: the teacher's belief that this handwritten 2 is a little like a 7 and nothing like a 5 is information a hard label throws away, and a student trained on the full distribution learns the teacher's similarity structure, not just its verdicts. On the bench: logits [3, 1, 0] at T = 1 give [0.844, 0.114, 0.042]; at T = 3 they soften to [0.532, 0.273, 0.196] \u2014 the ranking survives, the certainty drains, and the relationships become teachable."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "still-and-draft"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Beside the Still sits the draft table, working a different economy. Speculative decoding (Leviathan et al., 2023) pairs a small, fast draft model with the large target: the draft proposes \u03b3 tokens cheaply, the target verifies them in one parallel pass, accepting each token with a probability that keeps the final distribution exactly the target's own \u2014 outputs identical in distribution to the target decoding alone, at a reported 2\u20133\u00d7 speedup on T5-XXL. The arithmetic of the gain: with per-token acceptance \u03b1 and draft length \u03b3, expected tokens per target pass are (1 \u2212 \u03b1^(\u03b3+1)) / (1 \u2212 \u03b1). At \u03b1 = 0.7 and \u03b3 = 4, that is 2.77 tokens per pass instead of 1 \u2014 the saving is real precisely because verification is parallel and rejection is cheap."
+      },
+      {
+        "kind": "paragraph",
+        "text": "The two machines share a creed the Deep respects: neither cheats the target. Distillation trains a genuinely smaller model and says so; speculative decoding changes nothing about what the large model would say, only how fast it says it. Confuse either with its counterfeit \u2014 a student marketed as the teacher, a draft's unverified output shipped as the target's \u2014 and you have left engineering for theatre. The Gatekeeper's design review, ahead, contains a claim of exactly this family."
+      },
+      {
+        "kind": "callout",
+        "text": "Side survey \u2014 one of three branches off the main road (with Multimodal Models and Architecture Trade-Offs & What's Next, by way of the Smuggler's Gate). The Gatekeeper opens on the spine plus any two of the three; the uncharted third stays open after the boss and still pays its XP.",
+        "variant": "key"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "distillation",
+    "soft-targets",
+    "speculative-decoding"
+  ],
+  "contentVersion": 1,
+  "departureLine": "Side survey complete. The Deep's road is still there \u2014 the chart is wider now.",
+  "difficulty": "expert",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": "2026-12-07",
+    "reviewer": "W456 fact-check (overnight wave)",
+    "status": "signed-off"
+  },
+  "forkGroup": "w6-fork-a",
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Geoffrey Hinton, Oriol Vinyals, Jeff Dean",
+      "note": "The distillation paper: train the small model on the teacher's soft probability distribution at temperature T, and the dark knowledge \u2014 which wrong answers are nearly right \u2014 transfers with it.",
+      "status": "verified",
+      "title": "Distilling the Knowledge in a Neural Network",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/1503.02531",
+      "verifiedOn": "2026-12-07",
+      "year": 2015
+    },
+    {
+      "authorsOrOrg": "Yaniv Leviathan, Matan Kalman, Yossi Matias",
+      "note": "A small draft model proposes tokens; the target model verifies them in parallel. Reported 2\u20133\u00d7 speedups on T5-XXL with outputs identical to the target's own \u2014 the verification step is what makes the trick exact.",
+      "status": "verified",
+      "title": "Fast Inference from Transformers via Speculative Decoding",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2211.17192",
+      "verifiedOn": "2026-12-07",
+      "year": 2023
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Temperature divides the logits before the softmax: work with [3/3, 1/3, 0/3] = [1, 0.333, 0], exponentiate, normalise.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example at T = 2 on logits [2, 0]: scaled [1, 0] \u2192 e\u00b9 = 2.718, e\u2070 = 1 \u2192 first class 2.718 / 3.718 \u2248 0.731. Your Still: e\u00b9 = 2.718, e^0.333 \u2248 1.395, e\u2070 = 1 \u2014 first class = 2.718 / \u27e6 ____ \u27e7.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your Still, nearly run: denominator 2.718 + 1.395 + 1 = 5.114; first class = 2.718 \u00f7 5.114 \u2248 \u27e6 ______ \u27e7. Compare T = 1's 0.844 \u2014 same ranking, teachable doubt.",
+      "tier": 3
+    }
+  ],
+  "id": "w6-l5",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "benchmark": {
+        "draftAcceptance": 0.7,
+        "draftLength": 4,
+        "teacherLogits": [
+          3,
+          1,
+          0
+        ],
+        "temperature": 3
+      },
+      "mastery": {
+        "metric": "score01 = the temperature-softened probability in the challenge, graded numerically.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "still-and-draft",
+      "opener": {
+        "grader": {
+          "kind": "numeric",
+          "target": 10000,
+          "tolerancePct": 1,
+          "unit": "\u00d7 fewer parameters"
+        },
+        "id": "w6-l5-opener",
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level.",
+        "prompt": "Retrieval opener (from The Adapter Loom): the LoRA paper reports trainable parameters reduced by up to what factor on GPT-3 175B, versus full fine-tuning?",
+        "sourceLevel": "w6-l2",
+        "xpBonus": 5
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine.",
+        "grader": {
+          "kind": "numeric",
+          "target": 2.77,
+          "tolerancePct": 2,
+          "unit": "tokens per pass"
+        },
+        "id": "w6-l5-prediction",
+        "prompt": "Before you work the table: draft length \u03b3 = 4, per-token acceptance \u03b1 = 0.7. Expected tokens produced per target-model pass?",
+        "reveal": "The expectation computes beside your committed number: (1 \u2212 0.7\u2075) / (1 \u2212 0.7) = 0.8319 / 0.3 \u2248 2.77 \u2014 nearly three tokens for the price of one pass."
+      },
+      "simulatedDataLabel": "Arithmetic bench \u2014 distributions and expectations are exact from the stated figures"
+    },
+    "instructions": "Work both machines on the bench's fixed figures: the teacher's logits and temperature for the Still, the acceptance rate and draft length for the table. The challenge takes the Still's arithmetic; the prediction took the table's.",
+    "labType": "pipeline-debug",
+    "title": "The Still & the Draft Table \u2014 Soften, Then Verify"
+  },
+  "learningObjectives": [
+    "Compute a teacher's softened distribution at temperature T and state what the soft targets carry that hard labels cannot",
+    "Compute expected tokens per target pass under speculative decoding from acceptance rate and draft length"
+  ],
+  "order": 5,
+  "prerequisites": [
+    "w6-l1",
+    "w6-l2"
+  ],
+  "role": "fork",
+  "schemaVersion": 1,
+  "slug": "distillation-speculative-decoding",
+  "status": "published",
+  "subtitle": "The Still and the draft: smaller, faster \u2014 and both exact about what they keep",
+  "title": "Knowledge Distillation & Speculative Decoding",
+  "type": "level",
+  "worldId": "world-06",
+  "xpReward": 70
+}

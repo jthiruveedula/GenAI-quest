@@ -1,0 +1,168 @@
+{
+  "challenge": {
+    "artefactLabel": "Compounded handover reliability, computed",
+    "grader": {
+      "kind": "numeric",
+      "target": 0.6561,
+      "tolerancePct": 1,
+      "unit": "probability"
+    },
+    "passXp": 50,
+    "prompt": "A crew passes work across 4 handovers. Each handover preserves correctness with probability 0.9, independently. What is the probability the work arrives correct at the end of the chain?"
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Side survey. The Crew Table seats specialists: a researcher, a drafter, a checker, each an agent with its own prompt, tools, and context, passing work along a handoff protocol. The appeal is real \u2014 separation of concerns, parallel work, a checker that isn't the author. So is the arithmetic on the bench in front of you. Every handoff is a lossy re-description: agent A's rich context is compressed into the message agent B receives, and B's into C's. If each pass preserves correctness with probability 0.95, six passes deliver the work intact only about 74% of the time \u2014 the crew didn't get dumber; the telephone game got longer."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "crew-table"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The failure modes have names. Error compounding: a small misreading early becomes the premise every later agent builds on, and unlike a single loop, no one agent holds the whole trace to notice. Coordination cost: agents spend tokens negotiating, duplicating each other's searches, and waiting \u2014 the crew's payroll is per-token, per-agent, per-message. Debugging difficulty: when the final answer is wrong, the fault may live in any agent's context or in the seams between them, and the seams are where your logs are thinnest. Frameworks \u2014 AutoGen, CrewAI, LangGraph \u2014 offer conventions for these handoffs; they are conventions, not standards, and none of them repeals the arithmetic."
+      },
+      {
+        "kind": "paragraph",
+        "text": "The surveyor's verdict, and it is the curriculum's as much as this chart's: a single agent with good tools, a clean trace, and enough context is the design to beat, and it often wins. Reach for a crew when the task genuinely decomposes \u2014 independent subtasks that parallelise, a checker with truly separate evidence, contexts too large for one desk. Split by the work's natural joints, give every handoff an explicit protocol (what is passed, in what shape, with what evidence attached), and keep one owner answerable for the whole trace."
+      },
+      {
+        "kind": "callout",
+        "text": "Side survey \u2014 one of three branches off the main road (with MCP: Hosts, Clients, Servers and Human-in-the-Loop, Permissions & Sandboxing). The Gatekeeper opens on the spine plus any two of the three; the uncharted third stays open after the boss and still pays its XP.",
+        "variant": "key"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "multi-agent",
+    "handoffs",
+    "error-compounding"
+  ],
+  "contentVersion": 1,
+  "departureLine": "Side survey complete. The highland road is still there \u2014 the chart is wider now.",
+  "difficulty": "advanced",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": "2026-12-07",
+    "reviewer": "W456 fact-check (overnight wave)",
+    "status": "signed-off"
+  },
+  "forkGroup": "w4-fork-a",
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Wu et al.",
+      "note": "AutoGen: an open-source framework for building applications from multiple conversable agents \u2014 a framework's conventions for handoffs, not a standard, and not evidence multi-agent beats a single agent.",
+      "status": "verified",
+      "title": "AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2308.08155",
+      "verifiedOn": "2026-12-07",
+      "year": 2023
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Independent passes multiply. Four handovers at 0.9 is not 0.9 minus a bit \u2014 it is 0.9 raised to the fourth power.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example on a shorter chain: 2 handovers at 0.9 \u2192 0.9 \u00d7 0.9 = 0.81. Three handovers \u2192 0.81 \u00d7 0.9 = \u27e6 _____ \u27e7. Keep multiplying to four.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your chain, nearly counted: 0.9\u00b2 = 0.81; 0.9\u00b3 = 0.729; one more pass: 0.729 \u00d7 0.9 = \u27e6 ______ \u27e7. That number \u2014 barely two in three \u2014 is the crew tax in one figure.",
+      "tier": 3
+    }
+  ],
+  "id": "w4-l7",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "mastery": {
+        "metric": "score01",
+        "note": "score01 = the handoff protocol and single-owner rules set on the crew table. The compounded-reliability arithmetic is graded by the challenge.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "crew-table",
+      "opener": {
+        "grader": {
+          "kind": "numeric",
+          "target": 20,
+          "tolerancePct": 0,
+          "unit": "functions"
+        },
+        "id": "w4-l7-opener",
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level.",
+        "prompt": "Retrieval opener (from The Tool Bench): the provider's function-calling guidance suggests keeping the number of functions available at the start of a turn below roughly what count?",
+        "sourceLevel": "w4-l2",
+        "xpBonus": 5
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction \u2014 most learners are most wrong exactly when most confident.",
+        "grader": {
+          "kind": "numeric",
+          "target": 0.7351,
+          "tolerancePct": 2,
+          "unit": "probability"
+        },
+        "id": "w4-l7-prediction",
+        "prompt": "Before you seat the crew: each handover preserves correctness with probability 0.95, independently. Across 6 handovers, what is the probability the work arrives intact?",
+        "reveal": "The ledger computes 0.95^6 beside your committed number \u2014 compounding is multiplication, not addition."
+      },
+      "simulatedDataLabel": "Scripted crew simulation \u2014 reliability figures are the bench's own arithmetic",
+      "steps": [
+        {
+          "n": 1,
+          "phase": "handoff",
+          "text": "Researcher \u2192 Drafter: 'Bridge opened 1932 (archive).' Context passed: the claim, its source, and the query that found it."
+        },
+        {
+          "n": 2,
+          "phase": "handoff",
+          "text": "Drafter \u2192 Checker: the drafted paragraph plus the claim list. The checker's desk never sees the researcher's dead ends."
+        },
+        {
+          "n": 3,
+          "phase": "audit",
+          "text": "Ledger: 2 handovers this run; each is a re-description, and re-descriptions are where claims quietly change shape."
+        }
+      ],
+      "targetState": {
+        "handoffProtocolSet": true,
+        "singleOwnerPerStep": true
+      }
+    },
+    "instructions": "Seat a three-agent crew \u2014 researcher, drafter, checker \u2014 on the harbour report, then read the handover ledger: each pass between agents is a place correctness can leak. The bench computes the compounded reliability of the chain you built.",
+    "labType": "agent-stepper",
+    "title": "The Crew Table \u2014 Count the Handovers"
+  },
+  "learningObjectives": [
+    "Compute how per-handoff reliability compounds across a multi-agent chain",
+    "Name what multi-agent designs add \u2014 coordination cost, error compounding, debugging difficulty \u2014 and when a single agent wins"
+  ],
+  "order": 7,
+  "prerequisites": [
+    "w4-l1",
+    "w4-l2"
+  ],
+  "role": "fork",
+  "schemaVersion": 1,
+  "slug": "multi-agent-systems",
+  "status": "published",
+  "subtitle": "More machines, more handovers \u2014 and the errors compound at every pass",
+  "title": "Multi-Agent Systems & Their Failure Modes",
+  "type": "level",
+  "worldId": "world-04",
+  "xpReward": 70
+}

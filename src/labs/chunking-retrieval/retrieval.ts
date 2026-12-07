@@ -369,3 +369,54 @@ export function parseEntailment(config: Record<string, unknown>): EntailmentConf
 export function entailedClaimIds(cfg: EntailmentConfig): string[] {
   return cfg.claims.filter((c) => c.entailed).map((c) => c.id);
 }
+
+/* ------------------------------------------------------------------ */
+/* eval-split (w5-l3)                                                  */
+/* ------------------------------------------------------------------ */
+
+export interface EvalSplitConfig {
+  firstRelevantRanks: number[];
+  queries: number | null;
+  generationCard: string;
+  documentTokens: number | null;
+  targetState: Record<string, unknown> | null;
+}
+
+export function parseEvalSplit(config: Record<string, unknown>): EvalSplitConfig {
+  const t = isRecord(config.testSet) ? config.testSet : {};
+  return {
+    firstRelevantRanks: Array.isArray(t.firstRelevantRanks)
+      ? t.firstRelevantRanks.filter((x): x is number => typeof x === "number" && Number.isFinite(x))
+      : [],
+    queries: num(t.queries),
+    generationCard: str(t.generationCard) ?? "",
+    documentTokens: num(config.documentTokens),
+    targetState: isRecord(config.targetState) ? config.targetState : null,
+  };
+}
+
+/**
+ * Mean reciprocal rank over the recorded first-relevant ranks:
+ * [2, 1, 4] → (½ + 1 + ¼) / 3 ≈ 0.5833 — the split bench's graded
+ * retrieval figure.
+ */
+export function meanReciprocalRank(ranks: readonly number[]): number {
+  if (ranks.length === 0) return 0;
+  return ranks.reduce((a, r) => a + 1 / r, 0) / ranks.length;
+}
+
+export interface EvalSplitChoices {
+  retrievalScoredSeparately: boolean;
+  generationScoredSeparately: boolean;
+}
+
+export function evalSplitState(
+  choices: EvalSplitChoices,
+  mrr: number,
+): Record<string, unknown> {
+  return {
+    retrievalScoredSeparately: choices.retrievalScoredSeparately,
+    generationScoredSeparately: choices.generationScoredSeparately,
+    mrr,
+  };
+}

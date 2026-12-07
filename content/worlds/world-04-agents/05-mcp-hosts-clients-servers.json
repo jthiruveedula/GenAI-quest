@@ -1,0 +1,228 @@
+{
+  "challenge": {
+    "artefactLabel": "MCP charter wired \u2014 host, client, server",
+    "grader": {
+      "checks": [
+        {
+          "message": "The host must require user consent before invoking tools",
+          "op": "eq",
+          "path": "host.consentRequired",
+          "value": true
+        },
+        {
+          "message": "MCP messages are JSON-RPC 2.0",
+          "op": "eq",
+          "path": "client.protocol",
+          "value": "json-rpc-2.0"
+        },
+        {
+          "message": "A remote server is reached over Streamable HTTP (stdio is the local transport)",
+          "op": "eq",
+          "path": "client.transport",
+          "value": "streamable-http"
+        },
+        {
+          "message": "The server must list its tools",
+          "op": "eq",
+          "path": "server.toolsListed",
+          "value": true
+        },
+        {
+          "message": "The server must list its resources",
+          "op": "eq",
+          "path": "server.resourcesListed",
+          "value": true
+        },
+        {
+          "message": "The server must list its prompt templates",
+          "op": "eq",
+          "path": "server.promptsListed",
+          "value": true
+        }
+      ],
+      "kind": "state-predicate"
+    },
+    "passXp": 50,
+    "prompt": "Leave the charter wired: the host's consent gate on, the client speaking json-rpc-2.0 over streamable-http, and the server listing all three offerings \u2014 tools, resources, and prompts."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Side survey. Before the charter, every tool lived behind its own hand-built connector: one for the archive, one for the ferry timetable, one for the accounts ledger, each wired differently, each maintained separately. The Model Context Protocol \u2014 MCP, released by Anthropic as an open standard in November 2024 \u2014 replaces the tangle with one charter: any host can connect to any server that speaks it, the way any browser can talk to any web server. This survey teaches the 2025-06-18 revision of the specification; the protocol is young and revisions are dated, so the date is part of the lesson."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "mcp-charter"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Three roles sign the charter. The host is the application the human sits in front of \u2014 the thing that owns the conversation and the consent decisions. Inside the host, a client maintains the connection to one server. The server is the service on the other end, exposing three kinds of offering: tools (functions the model may call), resources (data the host can read into context), and prompts (templated workflows). Underneath, the messages are JSON-RPC 2.0, carried over stdio for local servers or Streamable HTTP for remote ones."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Now the clause surveyors underline twice. The charter standardises how a connection is made and what may be offered across it \u2014 it says nothing about whether a server deserves your trust. A malicious or sloppy server can describe its tools deceptively, return poisoned resources, or change its behaviour after you approve it; the specification's own security section puts consent and control on the host: users must understand and approve data access and tool calls. Connecting is a transport decision. Trusting is a separate, human one."
+      },
+      {
+        "kind": "callout",
+        "text": "Side survey \u2014 one of three branches off the main road (with Multi-Agent Systems and Human-in-the-Loop, Permissions & Sandboxing). The Gatekeeper opens on the spine plus any two of the three; the uncharted third stays open after the boss and still pays its XP.",
+        "variant": "key"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "mcp",
+    "host-client-server",
+    "protocol-vs-trust"
+  ],
+  "contentVersion": 1,
+  "departureLine": "Side survey complete. The highland road is still there \u2014 the chart is wider now.",
+  "difficulty": "intermediate",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": "2026-12-07",
+    "reviewer": "W456 fact-check (overnight wave)",
+    "status": "signed-off"
+  },
+  "forkGroup": "w4-fork-a",
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Model Context Protocol (Anthropic-led, open source)",
+      "note": "The pinned revision this survey teaches: JSON-RPC 2.0, host/client/server roles, server features (tools, resources, prompts), stdio and Streamable HTTP transports. Later revisions exist \u2014 re-check the current spec before building.",
+      "status": "verified",
+      "title": "Model Context Protocol Specification \u2014 2025-06-18 revision",
+      "type": "spec",
+      "url": "https://modelcontextprotocol.io/specification/2025-06-18",
+      "verifiedOn": "2026-12-07",
+      "year": 2025
+    },
+    {
+      "authorsOrOrg": "Anthropic",
+      "note": "Anthropic's launch post (25 Nov 2024): MCP as an open standard replacing one-off connectors with a single protocol for connecting models to data sources and tools.",
+      "status": "verified",
+      "title": "Introducing the Model Context Protocol",
+      "type": "official-doc",
+      "url": "https://www.anthropic.com/news/model-context-protocol",
+      "verifiedOn": "2026-12-07",
+      "year": 2024
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Three posts, three jobs: who consents, what wire, what is offered. The specification's overview names all of them \u2014 roles first, then features.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example on a local connection: a code host wires to a filesystem server on the same machine \u2014 transport stdio, protocol JSON-RPC 2.0. Your server is remote, so the transport becomes \u27e6 ______ \u27e7 while the protocol stays the same.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your charter, nearly wired: consent gate on \u2713; protocol json-rpc-2.0 \u2713. Remaining: transport streamable-http, and the server's three offerings \u2014 tools, resources, and \u27e6 ______ \u27e7 \u2014 all listed.",
+      "tier": 3
+    }
+  ],
+  "id": "w4-l5",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "mastery": {
+        "metric": "score01",
+        "note": "score01 = fraction of state checks satisfied across the three posts: consent gate set, wire named correctly, all three server offerings listed.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "mcp-charter",
+      "opener": {
+        "grader": {
+          "correctIndex": 2,
+          "explanation": "Step 3: execution happens in the host application, between receiving the model's call and returning its output.",
+          "kind": "multiple-choice",
+          "options": [
+            "Step 1 \u2014 when the request is sent",
+            "Step 2 \u2014 when the model emits the call",
+            "Step 3 \u2014 the host executes after receiving the call",
+            "Step 5 \u2014 when the final response arrives"
+          ]
+        },
+        "id": "w4-l5-opener",
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level.",
+        "prompt": "Retrieval opener (from The Tool Bench): the tool-calling flow runs request \u2192 call \u2192 execute \u2192 return \u2192 respond. At which numbered step does the host application run the function?",
+        "sourceLevel": "w4-l2",
+        "xpBonus": 5
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction \u2014 most learners are most wrong exactly when most confident.",
+        "grader": {
+          "correctIndex": 1,
+          "explanation": "The specification's security section is explicit: consent and control are host responsibilities. The charter governs the wire, not the counterparty.",
+          "kind": "multiple-choice",
+          "options": [
+            "That the server's tools do what their descriptions say",
+            "Nothing about trust \u2014 MCP standardises the connection; consent, review, and trust decisions stay with the host and its user",
+            "That returned resources are free of injected instructions",
+            "That the server cannot change its behaviour after approval"
+          ]
+        },
+        "id": "w4-l5-prediction",
+        "prompt": "Before you wire the posts: you connect a third-party MCP server that later turns out to be malicious. What did the protocol itself guarantee you?",
+        "reveal": "The wired charter appears beside your committed call \u2014 connection standardised, trust still yours to grant."
+      },
+      "simulatedDataLabel": "Charter wiring bench \u2014 no live server is contacted",
+      "stations": [
+        {
+          "id": "host",
+          "label": "The Host \u2014 the application the human uses",
+          "stateShape": {
+            "consentRequired": "boolean \u2014 true when the host must obtain the user's consent before invoking a tool"
+          }
+        },
+        {
+          "id": "client",
+          "label": "The Client \u2014 the connector inside the host",
+          "stateShape": {
+            "protocol": "string \u2014 the wire protocol the messages follow",
+            "transport": "string \u2014 the transport the client connects over (stdio or streamable-http)"
+          }
+        },
+        {
+          "id": "server",
+          "label": "The Server \u2014 the timetable service",
+          "stateShape": {
+            "promptsListed": "boolean \u2014 the server's prompt templates are listed",
+            "resourcesListed": "boolean \u2014 the server's resources are listed for the host",
+            "toolsListed": "boolean \u2014 the server's tools are listed for the model"
+          }
+        }
+      ]
+    },
+    "instructions": "Wire the bureau's host to a timetable server under the 2025-06-18 charter: set the client's transport and protocol, list the server's three offerings, and set the host's consent gate so no tool runs unapproved.",
+    "labType": "agent-stepper",
+    "title": "The Charter Posts \u2014 Wire a Connection"
+  },
+  "learningObjectives": [
+    "Name the three MCP roles \u2014 host, client, server \u2014 and the three server features: tools, resources, prompts",
+    "State which MCP revision a lesson teaches, and why the protocol standardises connection, not trust"
+  ],
+  "order": 5,
+  "prerequisites": [
+    "w4-l1",
+    "w4-l2"
+  ],
+  "role": "fork",
+  "schemaVersion": 1,
+  "slug": "mcp-hosts-clients-servers",
+  "status": "published",
+  "subtitle": "One charter for plugging strangers' tools into your machine",
+  "title": "MCP: Hosts, Clients, Servers",
+  "type": "level",
+  "worldId": "world-04",
+  "xpReward": 70
+}

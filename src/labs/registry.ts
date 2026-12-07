@@ -60,6 +60,26 @@ const REGISTRY: Partial<Record<LabType, LabRegistration>> = {
     hasRealPath: false,
     load: () => import("./pipeline-debug/PipelineDebugLab"),
   },
+  "agent-stepper": {
+    labType: "agent-stepper",
+    hasRealPath: false,
+    load: () => import("./agent-stepper/AgentStepperLab"),
+  },
+  "attention-heatmap": {
+    labType: "attention-heatmap",
+    hasRealPath: false,
+    load: () => import("./attention-heatmap/AttentionHeatmapLab"),
+  },
+  "injection-game": {
+    labType: "injection-game",
+    hasRealPath: false,
+    load: () => import("./injection-game/InjectionGameLab"),
+  },
+  "cost-calculator": {
+    labType: "cost-calculator",
+    hasRealPath: false,
+    load: () => import("./cost-calculator/CostCalculatorLab"),
+  },
 };
 
 /** All labTypes with a registered component (validator + diagnostics). */

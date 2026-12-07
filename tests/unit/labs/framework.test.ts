@@ -53,10 +53,14 @@ describe("tier resolution (tiers change the source of numbers, never the pass co
 });
 
 describe("registry", () => {
-  it("registers exactly the M1 + M2 labs, keyed by the schema labType strings", () => {
+  it("registers exactly the M1 + M2 + W456 labs, keyed by the schema labType strings", () => {
     expect([...REGISTERED_LAB_TYPES].sort()).toEqual([
+      "agent-stepper",
+      "attention-heatmap",
       "chunking-retrieval",
+      "cost-calculator",
       "embedding-map",
+      "injection-game",
       "pipeline-debug",
       "prompt-builder",
       "sampling-visualizer",
@@ -69,7 +73,12 @@ describe("registry", () => {
     expect(hasLab("embedding-map")).toBe(true);
     expect(hasLab("chunking-retrieval")).toBe(true);
     expect(hasLab("pipeline-debug")).toBe(true);
-    expect(hasLab("attention-heatmap")).toBe(false); // later milestone — honest fallback, not a crash
+    // W456 (v1.2.0): the Worlds 4–6 labs are built and registered.
+    expect(hasLab("agent-stepper")).toBe(true);
+    expect(hasLab("attention-heatmap")).toBe(true);
+    expect(hasLab("injection-game")).toBe(true);
+    expect(hasLab("cost-calculator")).toBe(true);
+    expect(hasLab("generic-quiz")).toBe(false); // not a lab bench — honest fallback, not a crash
   });
 
   it("every registration lazy-loads a component (dynamic import)", async () => {

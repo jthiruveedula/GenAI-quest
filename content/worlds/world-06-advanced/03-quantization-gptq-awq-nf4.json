@@ -1,0 +1,177 @@
+{
+  "challenge": {
+    "artefactLabel": "Model weighed at INT4 \u2014 memory computed",
+    "grader": {
+      "kind": "numeric",
+      "target": 35,
+      "tolerancePct": 2,
+      "unit": "GB"
+    },
+    "passXp": 50,
+    "prompt": "The 70B reference model is pressed to INT4 \u2014 4 bits per weight. How many gigabytes of weights must the serving machine hold?"
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "A weight stored in FP16 costs two bytes; a 70B model therefore carries 140 GB of weights before it answers a single token \u2014 more than any single commodity GPU holds. The Press's proposition: most weights survive being stored in fewer bits, because what matters is the function the network computes, not the sixteenth decimal of any one parameter. INT8 halves the bill to 70 GB; INT4 quarters it to 35 GB. The arithmetic is exact \u2014 parameters \u00d7 bits \u00f7 8 \u2014 and the Gatekeeper of this world has a design document that bills a 70B INT4 model at the FP16 figure. The craft is in what the compression costs in quality, and each method on this bench buys that quality back a different way."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "compression-press"
+      },
+      {
+        "kind": "paragraph",
+        "text": "GPTQ (Frantar et al., 2022) quantises one-shot, layer by layer, using a small calibration set to measure how each weight's rounding error propagates, and compensating the still-unquantised weights as it goes \u2014 a 175B model pressed to 3\u20134 bits in about four GPU hours, runnable on a single GPU at negligible accuracy loss. AWQ (Lin et al., 2023) starts from a measurement: roughly 1% of weights are salient \u2014 the ones the activations say matter \u2014 and protects them by scaling, informed by activation statistics rather than weight magnitude alone. NF4, inside QLoRA (Dettmers et al., 2023), takes a third road: weights are approximately normally distributed, so its 4-bit levels are placed at the normal distribution's quantiles \u2014 equal information per level \u2014 and with double quantization and paged optimizers, QLoRA fine-tuned a 65B model on one 48GB GPU."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Surveyor's cautions, pressed into the margin. Quantization error is not uniform: it concentrates where the model was least certain, and perplexity deltas of 'negligible' size can hide task-specific damage \u2014 the Observatory's rule applies unchanged down here: measure on your golden set, not the paper's benchmark. And the memory arithmetic has a second term the design documents forget: activations and the KV cache are not weights, and at long contexts they can exceed the pressed weights entirely. The next survey opens that cache up."
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "quantization",
+    "gptq",
+    "awq",
+    "nf4",
+    "qlora"
+  ],
+  "contentVersion": 1,
+  "departureLine": "The Press has done its work \u2014 the model fits, and the quality ledger says by how much. Deeper: the attention engine itself.",
+  "difficulty": "expert",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": "2026-12-07",
+    "reviewer": "W456 fact-check (overnight wave)",
+    "status": "signed-off"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Tim Dettmers et al.",
+      "note": "4-bit NormalFloat (NF4), double quantization, and paged optimizers: a 65B model fine-tuned on a single 48GB GPU, with the Guanaco family reaching 99.3% of ChatGPT's score on the Vicuna benchmark. Compression and adaptation in one machine.",
+      "status": "verified",
+      "title": "QLoRA: Efficient Finetuning of Quantized LLMs",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2305.14314",
+      "verifiedOn": "2026-12-07",
+      "year": 2023
+    },
+    {
+      "authorsOrOrg": "Elias Frantar et al.",
+      "note": "One-shot weight quantisation: a 175B model compressed to 3\u20134 bits per weight in about four GPU hours, running on a single GPU with negligible accuracy loss. The Press's reference method.",
+      "status": "verified",
+      "title": "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2210.17323",
+      "verifiedOn": "2026-12-07",
+      "year": 2022
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Bytes = parameters \u00d7 bits \u00f7 8. Work in billions throughout: the answer falls out in GB directly.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example: 13B at INT8 \u2192 13 \u00d7 8 \u00f7 8 = 13 GB. Your press: 70 \u00d7 4 \u00f7 \u27e6 _ \u27e7.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your Press, nearly weighed: 70 \u00d7 4 = 280 billion bits; \u00f7 8 = \u27e6 __ \u27e7 GB \u2014 exactly a quarter of the 140 GB FP16 figure. A design that budgets 140 GB for this model has pressed nothing.",
+      "tier": 3
+    }
+  ],
+  "id": "w6-l3",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "mastery": {
+        "metric": "score01 = the INT4 memory computation in the challenge, graded numerically.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "compression-press",
+      "opener": {
+        "grader": {
+          "kind": "numeric",
+          "target": 8192,
+          "tolerancePct": 1,
+          "unit": "trainable parameters"
+        },
+        "id": "w6-l3-opener",
+        "note": "60-second micro-challenge on new surface data: 4 \u00d7 (1024 + 1024) = 8,192. Correct banks 5 XP review bonus; a miss never blocks the level.",
+        "prompt": "Retrieval opener (from The Adapter Loom): a 1024\u00d71024 matrix takes a LoRA adapter at rank 4. How many trainable parameters?",
+        "sourceLevel": "w6-l2",
+        "xpBonus": 5
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine.",
+        "grader": {
+          "kind": "numeric",
+          "target": 14,
+          "tolerancePct": 2,
+          "unit": "GB"
+        },
+        "id": "w6-l3-prediction",
+        "prompt": "Before you work the Press: a 7B model stored in FP16. How many gigabytes of weights?",
+        "reveal": "The scale reads beside your committed number: 7 \u00d7 10\u2079 \u00d7 16 bits \u00f7 8 = 14 GB. Every precision on the card is this one computation."
+      },
+      "referenceModels": [
+        {
+          "bitsPerWeight": 16,
+          "id": "7b",
+          "label": "7B model",
+          "paramsBillions": 7
+        },
+        {
+          "bitsPerWeight": 16,
+          "id": "13b",
+          "label": "13B model",
+          "paramsBillions": 13
+        },
+        {
+          "bitsPerWeight": 16,
+          "id": "65b",
+          "label": "65B model",
+          "paramsBillions": 65
+        },
+        {
+          "bitsPerWeight": 16,
+          "id": "70b",
+          "label": "70B model",
+          "paramsBillions": 70
+        }
+      ],
+      "simulatedDataLabel": "Arithmetic bench \u2014 memory figures are exact from parameter counts; quality deltas are method claims, measured per-system in production"
+    },
+    "instructions": "Weigh the bench's models at each precision on the reference card: parameters times bits per weight. The challenge fixes the largest card and the tightest press \u2014 the arithmetic is the artefact.",
+    "labType": "cost-calculator",
+    "title": "The Compression Press \u2014 Weigh the Model"
+  },
+  "learningObjectives": [
+    "Compute weight memory from parameter count and bits per weight, for FP16, INT8, and INT4",
+    "Distinguish the methods: GPTQ's one-shot calibration, AWQ's activation-aware protection, NF4's distribution-matched levels inside QLoRA"
+  ],
+  "order": 3,
+  "prerequisites": [
+    "w6-l2"
+  ],
+  "role": "spine",
+  "schemaVersion": 1,
+  "slug": "quantization-gptq-awq-nf4",
+  "status": "published",
+  "subtitle": "Seventy billion weights do not need sixteen bits each to remember their jobs",
+  "title": "Quantization: GPTQ, AWQ, NF4 / QLoRA",
+  "type": "level",
+  "worldId": "world-06",
+  "xpReward": 70
+}

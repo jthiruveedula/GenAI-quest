@@ -1,0 +1,232 @@
+{
+  "challenge": {
+    "artefactLabel": "Fault report \u2014 five planted faults",
+    "grader": {
+      "allowExtras": false,
+      "expected": [
+        "fault-flagship-everything",
+        "fault-cache-disabled",
+        "fault-streaming-disabled",
+        "fault-budget-blowout",
+        "fault-silent-model-swap"
+      ],
+      "kind": "set-match",
+      "labels": {
+        "fault-budget-blowout": "Budget blowout: flagship rates \u00d7 uncached prefix",
+        "fault-cache-disabled": "Prompt cache disabled on a repeated prefix",
+        "fault-flagship-everything": "All traffic routed to the flagship",
+        "fault-silent-model-swap": "Silent model swap, unlogged",
+        "fault-streaming-disabled": "Streaming disabled \u2014 14 s of blank screen"
+      },
+      "minRecall": 0.8
+    },
+    "passXp": 180,
+    "prompt": "Find the planted faults in the launch. Four of the five opens the gate; all five earns the top grade. Select only faults you can stand behind \u2014 a false selection fails the report."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Launch week at the bureau's harbour assistant, by the numbers the Observatory keeps. Cost per request: $0.080 against a $0.010 budget \u2014 eight times over. p95 latency: 14 seconds, arriving all at once. Eval score: 0.86 last month, 0.78 this month, on the same Golden Ledger. And the status page, throughout: green. Five faults are planted in this launch. One exists only where two others meet. One shows itself only as a symptom \u2014 a cheerful provider banner and a green dashboard, over a change nobody logged. Audit it with every instrument on the plateau: the Ledger, the judge, the split bench, the wall, both clocks, the Scope."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "incident-inspection"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Work the audit in the plateau's order: price it (what does one request cost, and why?), time it (which clock is lying about the wait?), trace it (what does the record show \u2014 and what hole is in it?). Rates for the audit are the dated bench card: workhorse $2.00/$10.00 per million in/out, cached input $0.10; flagship $8.00/$40.00, cached $0.40. The Gatekeeper opens on the spine plus any two fork branches; this survey passes on four of the five faults with a clean report \u2014 no false selections \u2014 and grades the full five."
+      }
+    ],
+    "minutes": 3
+  },
+  "concepts": [
+    "production-diagnosis",
+    "cost-routing",
+    "caching",
+    "silent-changes"
+  ],
+  "contentVersion": 1,
+  "departureLine": "The Observatory Plateau is charted \u2014 measured, priced, traced, and rehearsed. The road descends now, into the Deep Latent.",
+  "difficulty": "advanced",
+  "epilogue": "The launch, re-run on the surveyed design. Routine traffic routes to the workhorse; the repeated 4,000-token prefix rides the cache at a twentieth of the uncached rate; answers stream from the first token; and the ledger reads $0.0084 per request \u2014 under the $0.010 budget with the eval bar holding, because the router was re-graded on the Golden Ledger before it carried a single user. The model version is on every trace now. When the provider next improves something quietly, the Observatory will know by breakfast.",
+  "estimatedMinutes": 12,
+  "factCheck": {
+    "date": "2026-12-07",
+    "reviewer": "W456 fact-check (overnight wave)",
+    "status": "signed-off"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "OpenAI",
+      "note": "Rates verified on this chart's survey date, 7 December 2026: the bureau's workhorse model at $2.00 input / $10.00 output per million tokens, cached input $0.10; the flagship at $8.00 / $40.00, cached input $0.40; web search tool calls at $10.00 per thousand. Prices move \u2014 the level teaches the arithmetic, and date-stamps the numbers it uses.",
+      "status": "verified",
+      "title": "OpenAI API Pricing",
+      "type": "official-doc",
+      "url": "https://platform.openai.com/docs/pricing",
+      "verifiedOn": "2026-12-07",
+      "year": 2026
+    },
+    {
+      "authorsOrOrg": "National Institute of Standards and Technology (NIST)",
+      "note": "Govern, Map, Measure, Manage \u2014 the voluntary US framework for AI risk, released January 2023 and under revision as of this chart's December 2026 verification. The Observatory borrows its shape: measure before you manage.",
+      "status": "verified",
+      "title": "AI Risk Management Framework (AI RMF 1.0)",
+      "type": "official-doc",
+      "url": "https://www.nist.gov/itl/ai-risk-management-framework",
+      "verifiedOn": "2026-12-07",
+      "year": 2023
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Five faults, three instruments: price it, time it, trace it. One fault exists only where pricing's two faults meet; one hides behind a green dashboard. Run each instrument once before re-running any.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example \u2014 a different launch, the Tide Line: it routed everything to the flagship too, but its prefix was cached, so its request priced at $0.0496 \u2014 over budget, not blown. This launch's extra multiplier is the cache state: 4,000 repeated tokens billed \u27e6 cached / uncached \u27e7. Price both halves before judging the total.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your report, nearly complete: (1) all traffic on the flagship \u2713; (2) cache off under a 4,000-token repeated prefix \u2713; (3) streaming off \u2014 14 s delivered whole \u2713; (4) the $0.080 request itself, eight times budget, which exists only because (1) and (2) compounded \u2713. One fault remains, in the record: evals fell 0.86 \u2192 0.78 in the month the provider changed the served model \u2014 ask what field the traces never \u27e6 logged / styled \u27e7.",
+      "tier": 3
+    },
+    {
+      "costXp": 75,
+      "text": "Faults (1)\u2013(4) stand as in the previous hint. For the fifth: the dashboard is green because uptime is not quality, and the banner is marketing, not a changelog. The fault is the model change that was never recorded \u2014 the traces lack the \u27e6 model version / user's name \u27e7 on every call. Select all five faults.",
+      "tier": 4
+    }
+  ],
+  "id": "w5-boss",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "artefactNovelty": "This launch record is authored fresh for the boss \u2014 no level artefact (ledger, bench, wall, or ladder) is reused.",
+      "faults": [
+        {
+          "description": "Every request \u2014 timetable lookups and routine extraction included \u2014 is served by the flagship at $8.00/$40.00 per million, four times the workhorse rate, with no routing by difficulty and no eval evidence that the traffic needs it. Route by difficulty against the Golden Ledger's bar. Taught in Cost Engineering.",
+          "id": "fault-flagship-everything",
+          "kind": "direct",
+          "label": "All traffic routed to the flagship",
+          "sourceLevel": "w5-l5"
+        },
+        {
+          "description": "Four thousand of the 6,000 prompt tokens are the same system prompt and boilerplate on every request, billed at the full uncached rate because caching is off \u2014 while the cached rate for that prefix is a twentieth of the uncached price. Keep the stable text stable, first, and cached. Taught in Cost Engineering.",
+          "id": "fault-cache-disabled",
+          "kind": "direct",
+          "label": "Prompt cache disabled on a repeated prefix",
+          "sourceLevel": "w5-l5"
+        },
+        {
+          "description": "Answers are generated token by token but delivered only when complete, so users wait the full p95 of 14 seconds staring at nothing. Streaming would start reading at time-to-first-token; the total time is unchanged and the experience is a different product. Taught in Latency: TTFT, Throughput, Streaming.",
+          "id": "fault-streaming-disabled",
+          "kind": "direct",
+          "label": "Streaming disabled \u2014 14 s of blank screen",
+          "sourceLevel": "w5-l6"
+        },
+        {
+          "description": "COMBINATION FAULT \u2014 the $0.080 request (6,000 \u00d7 $8/1M + 800 \u00d7 $40/1M) is eight times the $0.010 budget, and neither fault alone breaks the bank this way: the workhorse uncached prices the same request at $0.020, and the flagship with the prefix cached at $0.0496. Together \u2014 flagship rates on an uncached 6,000-token prompt \u2014 they blow the budget eightfold. The surveyed redesign (workhorse, prefix cached, output capped at 400) prices at $0.0084. Taught in Cost Engineering.",
+          "id": "fault-budget-blowout",
+          "interactsWith": [
+            "fault-flagship-everything",
+            "fault-cache-disabled"
+          ],
+          "kind": "combination",
+          "label": "Budget blowout: flagship rates \u00d7 uncached prefix",
+          "sourceLevel": "w5-l5"
+        },
+        {
+          "description": "SYMPTOM-ONLY FAULT \u2014 the surface evidence is a provider banner ('our newest model \u2014 better at everything') and a green uptime dashboard. Underneath, the served model changed during the month, eval scores slid 0.86 \u2192 0.78 on the same golden set, and because traces never logged the model version, the regression cannot be attributed \u2014 the hole in the record is the fault. Taught in Observability: Traces, Logs, Feedback Loops.",
+          "id": "fault-silent-model-swap",
+          "kind": "symptom-only",
+          "label": "Silent model swap, unlogged",
+          "misleadingCue": "Provider banner 'Newest model \u2014 better at everything \u2713' beside a green all-systems dashboard: uptime measures availability, not quality, and the banner is marketing, not a changelog.",
+          "sourceLevel": "w5-l7"
+        }
+      ],
+      "gateNote": "Engine gate per the decisions.md fork rule and the M1-16 route for world-05: spine waypoints (role=spine: w5-l1, w5-l2, w5-l3, w5-l4, w5-l6) complete + any 2 of the 3 fork waypoints (role=fork, forkGroup w5-fork-a: w5-l5, w5-l7, w5-l8) charted. prerequisites[] lists the spine only \u2014 fork waypoints are gated by the route quota, never by prerequisites (validator rule boss-fork-prereq).",
+      "mastery": {
+        "metric": "score01 (set-match recall over the five faults)",
+        "note": "B = 4 of 5 faults found (the pass bar \u2014 minRecall 0.8, zero extras), A = all 5. S = all 5 with no false selections banked across attempts (extrasBanked stays false). There is no C band at the Gatekeeper: below 4 of 5 the survey has not passed. Grades never gate the spine.",
+        "thresholds": {
+          "A": 1.0,
+          "B": 0.8,
+          "S": 1.0
+        }
+      },
+      "mode": "incident-inspection",
+      "opener": {
+        "grader": {
+          "kind": "numeric",
+          "target": 0.6111,
+          "tolerancePct": 2,
+          "unit": "MRR"
+        },
+        "id": "w5-boss-opener",
+        "note": "60-second micro-challenge on new surface data: (1 + 1/3 + 1/2) / 3 = 1.8333 / 3 \u2248 0.6111. Correct banks 5 XP review bonus; a miss never blocks the boss.",
+        "prompt": "Retrieval opener (from The Split Bench): three queries return their first relevant passage at ranks 1, 3, and 2. Compute the mean reciprocal rank.",
+        "sourceLevel": "w5-l3",
+        "xpBonus": 5
+      },
+      "pipelineState": {
+        "budgetPerRequestUsd": 0.01,
+        "cacheEnabled": false,
+        "costPerRequestUsd": 0.08,
+        "evalScoreAfter": 0.78,
+        "evalScoreBefore": 0.86,
+        "modelVersionLogged": false,
+        "outputTokensPerRequest": 800,
+        "p95LatencySeconds": 14,
+        "promptTokensPerRequest": 6000,
+        "repeatedPrefixTokens": 4000,
+        "routing": "all traffic to the flagship model",
+        "streamingEnabled": false
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine.",
+        "grader": {
+          "correctIndex": 0,
+          "explanation": "Model choice reprices the whole request; routing the simple majority to the workhorse (with the prefix cached) brings the design to $0.0084 per request \u2014 under budget. Tone and names are rounding errors.",
+          "kind": "multiple-choice",
+          "options": [
+            "Routing the routine majority to the workhorse model \u2014 it reprices every token those requests use",
+            "Shortening the harbour master's name in the prompt",
+            "Adding a second region for redundancy",
+            "Rewriting the answers in a terser tone of voice"
+          ]
+        },
+        "id": "w5-boss-prediction",
+        "prompt": "Before you inspect anything: the launch is 8\u00d7 over budget. Which single change recovers the most money?",
+        "reveal": "Your committed call stays on your calibration record; the inspection now tests it."
+      },
+      "simulatedDataLabel": "Simulated launch record \u2014 rates are the bench card verified 7 December 2026"
+    },
+    "instructions": "Inspect the launch record: the routing table, the cache configuration, the delivery settings, the cost ledger, and the trace sample. Select every fault you find \u2014 there are five. The fault descriptions are revealed after you pass.",
+    "labType": "pipeline-debug",
+    "title": "Gatekeeper Survey \u2014 Audit the Launch"
+  },
+  "learningObjectives": [
+    "Diagnose five planted faults \u2014 flagship-everything routing, a disabled cache, disabled streaming, their budget-blowing combination, and a symptom-only silent model swap \u2014 in one production launch",
+    "Verify the fix arithmetically: the redesigned request must price under the $0.010 budget on the dated rate card"
+  ],
+  "nextWorldTeaser": "The bureau's systems behave \u2014 measured, priced, traced. But the machines themselves are still rented strangers. Below the plateau lies the Deep Latent, where surveyors open the model itself: adapters, compression, attention \u2014 and learn to change what the machine is.",
+  "order": 9,
+  "prerequisites": [
+    "w5-l1",
+    "w5-l2",
+    "w5-l3",
+    "w5-l4",
+    "w5-l6"
+  ],
+  "schemaVersion": 1,
+  "slug": "ship-it-under-budget",
+  "status": "published",
+  "subtitle": "Launch week: eight times over budget, fourteen seconds of silence, and a quieter model",
+  "title": "Ship It Under Budget",
+  "type": "boss",
+  "worldId": "world-05",
+  "xpReward": 200
+}

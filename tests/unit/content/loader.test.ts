@@ -70,51 +70,61 @@ describe("real content tree", () => {
     expect(levels[levels.length - 1].id).toBe("w1-boss");
   });
 
-  it("loadWorldLevelsAsync returns [] for a world with no content yet", async () => {
-    // World 4 is forthcoming AND its folder does not exist yet, so
-    // its glob is empty and the load resolves to [].
-    expect(await loadWorldLevelsAsync("world-04")).toEqual([]);
-  });
-
-  it("worlds.json declares the release scope: Worlds 1–3 published, Worlds 4–6 forthcoming", () => {
+  it("worlds.json declares the release scope: all six worlds published", () => {
     const worlds = loadWorlds();
     expect(worlds.map((w) => [w.id, w.releaseStatus])).toEqual([
       ["world-01", "published"],
       ["world-02", "published"],
       ["world-03", "published"],
-      ["world-04", "forthcoming"],
-      ["world-05", "forthcoming"],
-      ["world-06", "forthcoming"],
+      ["world-04", "published"],
+      ["world-05", "published"],
+      ["world-06", "published"],
     ]);
     expect(isPublishedWorld("world-01")).toBe(true);
     expect(isPublishedWorld("world-02")).toBe(true);
     expect(isPublishedWorld("world-03")).toBe(true);
-    expect(isPublishedWorld("world-04")).toBe(false);
+    expect(isPublishedWorld("world-04")).toBe(true);
+    expect(isPublishedWorld("world-05")).toBe(true);
+    expect(isPublishedWorld("world-06")).toBe(true);
   });
 
-  it("published Worlds 2–3 load their full chunks (9 files each)", async () => {
-    // Worlds 2–3 are fully written: 9 files each (8 levels + boss) sit
+  it("published Worlds 2–6 load their full chunks (9 files each)", async () => {
+    // Every world is fully written: 9 files each (8 levels + boss) sit
     // in their content folders…
-    for (const folder of ["world-02-prompting", "world-03-rag"]) {
+    for (const folder of [
+      "world-02-prompting",
+      "world-03-rag",
+      "world-04-agents",
+      "world-05-production",
+      "world-06-advanced",
+    ]) {
       const files = readdirSync(join(ROOT, "content", "worlds", folder)).filter((f) => f.endsWith(".json"));
       expect(files).toHaveLength(9);
     }
-    // …and since v1.1.0 they are published, so the loader serves them.
+    // …and since v1.2.0 they are all published, so the loader serves them.
     expect(await loadWorldLevelsAsync("world-02")).toHaveLength(9);
     expect(await loadWorldLevelsAsync("world-03")).toHaveLength(9);
+    expect(await loadWorldLevelsAsync("world-04")).toHaveLength(9);
+    expect(await loadWorldLevelsAsync("world-05")).toHaveLength(9);
+    expect(await loadWorldLevelsAsync("world-06")).toHaveLength(9);
     expect(levelsForWorld("world-02")).toHaveLength(9);
     expect(getLevel("w2-l1")?.worldId).toBe("world-02");
     expect(getLevel("w3-boss")?.type).toBe("boss");
+    expect(getLevel("w4-l1")?.worldId).toBe("world-04");
+    expect(getLevel("w6-boss")?.type).toBe("boss");
   });
 
   it("loadLevelsAsync loads every published world; the sync accessors then read the cache", async () => {
     const levels = await loadLevelsAsync();
-    // Worlds 1–3 are published in v1.1.0: 9 files each (8 levels + boss).
-    expect(levels).toHaveLength(27);
-    expect(loadLevels()).toHaveLength(27);
+    // All six worlds are published in v1.2.0: 9 files each (8 levels + boss).
+    expect(levels).toHaveLength(54);
+    expect(loadLevels()).toHaveLength(54);
     expect(levelsForWorld("world-01")).toHaveLength(9);
     expect(levelsForWorld("world-02")).toHaveLength(9);
     expect(levelsForWorld("world-03")).toHaveLength(9);
+    expect(levelsForWorld("world-04")).toHaveLength(9);
+    expect(levelsForWorld("world-05")).toHaveLength(9);
+    expect(levelsForWorld("world-06")).toHaveLength(9);
     expect(getLevel("w1-boss")?.type).toBe("boss");
   });
 
@@ -137,9 +147,9 @@ describe("real content tree", () => {
   it("the real content tree passes the release gate (all published worlds gated)", () => {
     // Mirror the CLI exactly (scripts/validate-content.mjs): every
     // level file on disk, the real lab registry, release mode on.
-    // Since v1.1.0 Worlds 2–3 are published with registered labs and
-    // signed-off fact-checks, so the release gate applies to them in
-    // full — and produces no lab or fact-check findings at all.
+    // Since v1.2.0 all six worlds are published with registered labs
+    // and signed-off fact-checks, so the release gate applies to them
+    // in full — and produces no lab or fact-check findings at all.
     const worlds = JSON.parse(readFileSync(join(ROOT, "content", "worlds.json"), "utf8"));
     const prices = JSON.parse(readFileSync(join(ROOT, "content", "prices.json"), "utf8"));
     const placement = JSON.parse(readFileSync(join(ROOT, "content", "placement.json"), "utf8"));
@@ -155,7 +165,7 @@ describe("real content tree", () => {
         });
       }
     }
-    expect(levels).toHaveLength(27); // 9 per world × Worlds 1–3 on disk
+    expect(levels).toHaveLength(54); // 9 per world × all six worlds on disk
     const registeredLabs = parseRegisteredLabs(readFileSync(join(ROOT, "src", "labs", "registry.ts"), "utf8"));
     const result = validateAll(
       { worlds, prices, placement, levels },
@@ -168,5 +178,7 @@ describe("real content tree", () => {
     expect(labWarnings).toHaveLength(0);
     const factWarnings = result.warnings.filter((w) => w.rule === "factcheck-gate");
     expect(factWarnings).toHaveLength(0);
-  });
+    // Validating the full 54-file tree takes longer than the default
+    // 5 s test timeout on this machine — the gate itself is unchanged.
+  }, 30_000);
 });

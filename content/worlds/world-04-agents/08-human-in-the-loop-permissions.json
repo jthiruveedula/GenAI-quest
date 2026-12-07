@@ -1,0 +1,181 @@
+{
+  "challenge": {
+    "artefactLabel": "Gatehouse permissions \u2014 reads free, writes gated, code pitted",
+    "grader": {
+      "checks": [
+        {
+          "message": "Read tools flow without a gate \u2014 they change nothing",
+          "op": "eq",
+          "path": "readTool",
+          "value": "auto"
+        },
+        {
+          "message": "Payments are irreversible \u2014 a human approves the artefact first",
+          "op": "eq",
+          "path": "paymentTool",
+          "value": "approval-required"
+        },
+        {
+          "message": "Deletion is irreversible \u2014 a human approves the artefact first",
+          "op": "eq",
+          "path": "deleteTool",
+          "value": "approval-required"
+        },
+        {
+          "message": "Model-written code executes in a sandbox, never with the host's full privileges",
+          "op": "eq",
+          "path": "codeExecution",
+          "value": "sandboxed"
+        }
+      ],
+      "kind": "state-predicate"
+    },
+    "passXp": 55,
+    "prompt": "Leave the Gatehouse set: the read tool on auto, the payment and delete tools approval-required, and code execution sandboxed."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Side survey. The Gatehouse stands where the Highlands' road meets the town, and its rule is written over the door: the machine may look at anything its keeper could look at \u2014 but the moment it wants to change the world, a human reads the order first. That is the whole architecture of trust for agents that act: read tools and write tools are different species. A search can be wrong harmlessly a hundred times; a sent email, a payment, a deletion happens exactly once and cannot be un-happened. Gate by reversibility, not by convenience."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "gatehouse"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Least privilege is the gate's second rule. Each tool gets the narrowest authority that lets it work: the forecast tool reads weather data and holds no credentials for anything else; the email tool can draft for anyone but send for no one without approval; the code tool \u2014 the most dangerous seat in the Highlands, because the model writes the very program that runs \u2014 executes in a sandbox: no network it doesn't need, no filesystem beyond its pit, no keys. When a tool is compromised or the model is steered by injected text, the blast radius is the privilege you granted, so grant as if the steering has already happened."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Approvals must be designed, not sprinkled. A gate that asks a human to approve forty calls a run teaches the human to approve without reading \u2014 the approval becomes a rubber stamp and the gate a fiction. So gate the irreversible and the expensive, let the reversible and cheap flow, and make the approval show the actual artefact \u2014 the email text, the payment amount, the file to be deleted \u2014 not a summary of it. OWASP's risk list for LLM applications carries an entry for exactly this failure, 'Excessive Agency': systems granted more functionality, permission, or autonomy than the task needs. The Gatehouse exists so this bureau never files that report \u2014 the boss will check."
+      },
+      {
+        "kind": "callout",
+        "text": "Side survey \u2014 one of three branches off the main road (with MCP: Hosts, Clients, Servers and Multi-Agent Systems & Their Failure Modes). The Gatekeeper opens on the spine plus any two of the three; the uncharted third stays open after the boss and still pays its XP.",
+        "variant": "key"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "human-in-the-loop",
+    "least-privilege",
+    "sandboxing"
+  ],
+  "contentVersion": 1,
+  "departureLine": "Side survey complete. The highland road is still there \u2014 the chart is wider now.",
+  "difficulty": "advanced",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": "2026-12-07",
+    "reviewer": "W456 fact-check (overnight wave)",
+    "status": "signed-off"
+  },
+  "forkGroup": "w4-fork-a",
+  "goDeeper": [
+    {
+      "authorsOrOrg": "OWASP GenAI Security Project",
+      "note": "OWASP's risk list for LLM applications. The 'Excessive Agency' entry is this level's subject: systems granted too much functionality, permission, or autonomy. Read the current edition \u2014 the list is revised.",
+      "status": "verified",
+      "title": "OWASP Top 10 for LLM Applications",
+      "type": "official-doc",
+      "url": "https://genai.owasp.org/llm-top-10/",
+      "verifiedOn": "2026-12-07",
+      "year": 2025
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Sort by one question: if this call is wrong or steered, can it be undone? What cannot be undone waits at the gate.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example on a different tool: a 'publish post' tool can put words in the bureau's name in front of the town, permanently screenshotted. It belongs at \u27e6 auto / approval-required \u27e7. Set the payment tool by the same test.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your gate, nearly set: reads on auto \u2713; payment and delete tools at approval-required \u2713. Final step: model-written code runs in the \u27e6 ________ \u27e7 \u2014 the pit with no keys and no network it doesn't need.",
+      "tier": 3
+    }
+  ],
+  "id": "w4-l8",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "mastery": {
+        "metric": "score01",
+        "note": "score01 = fraction of state checks satisfied: reads flowing, writes gated, code in the pit.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "gatehouse",
+      "opener": {
+        "grader": {
+          "kind": "numeric",
+          "target": 25,
+          "tolerancePct": 0,
+          "unit": "steps"
+        },
+        "id": "w4-l8-opener",
+        "note": "60-second micro-challenge on new surface data: $0.15 \u00f7 $0.006 = 25 steps \u2014 the budget brake binds before the step cap. Correct banks 5 XP review bonus; a miss never blocks the level.",
+        "prompt": "Retrieval opener (from The Loop): a loop may run at most 30 steps, and a spend watchdog caps the run at $0.15 with each step costing $0.006. Which brake stops the run, and after how many steps?",
+        "sourceLevel": "w4-l1",
+        "xpBonus": 5
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction \u2014 most learners are most wrong exactly when most confident.",
+        "grader": {
+          "correctIndex": 2,
+          "explanation": "Reads are reversible and cheap to redo; deleting backups is irreversible. Gate by reversibility and blast radius, not by how routine the call feels.",
+          "kind": "multiple-choice",
+          "options": [
+            "Looking up tomorrow's forecast for the harbour",
+            "Reading the ferry timetable from the archive",
+            "Deleting the production database's backup set",
+            "Searching the bureau's own notes"
+          ]
+        },
+        "id": "w4-l8-prediction",
+        "prompt": "Before you set the gate: which of these tool calls should never execute without a human approving the actual artefact first?",
+        "reveal": "The gate settings appear beside your committed call."
+      },
+      "simulatedDataLabel": "Permission-setting bench \u2014 no real tools are granted or run",
+      "targetState": {
+        "codeExecution": "sandboxed",
+        "deleteTool": "approval-required",
+        "paymentTool": "approval-required",
+        "readTool": "auto"
+      }
+    },
+    "instructions": "Set the bureau's tool permissions to the surveyed state: lookups flow automatically, the send and delete tools wait for a human at the gate, and model-written code runs in the sandbox pit.",
+    "labType": "agent-stepper",
+    "title": "The Gatehouse \u2014 Set the Permissions"
+  },
+  "learningObjectives": [
+    "Separate read tools from write tools and gate irreversible actions behind human approval",
+    "State the least-privilege rule for agent tools and why model-written code runs sandboxed"
+  ],
+  "order": 8,
+  "prerequisites": [
+    "w4-l1",
+    "w4-l2"
+  ],
+  "role": "fork",
+  "schemaVersion": 1,
+  "slug": "human-in-the-loop-permissions",
+  "status": "published",
+  "subtitle": "Reads flow free; writes wait at the gate; strangers' code runs in a pit",
+  "title": "Human-in-the-Loop, Permissions & Sandboxing",
+  "type": "level",
+  "worldId": "world-04",
+  "xpReward": 75
+}

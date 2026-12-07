@@ -1,0 +1,168 @@
+{
+  "challenge": {
+    "artefactLabel": "Both clocks read \u2014 total latency computed",
+    "grader": {
+      "kind": "numeric",
+      "target": 6.8,
+      "tolerancePct": 2,
+      "unit": "seconds"
+    },
+    "passXp": 55,
+    "prompt": "A harbour answer has a TTFT of 0.8 seconds and generates 450 tokens at 75 tokens per second. What is the total latency, in seconds?"
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Every answer runs on two clocks. The first is time-to-first-token \u2014 TTFT: how long the user stares at a blank screen while the system reads the prompt, runs the prefill pass, and produces token one. The second is decode: the steady drip of tokens after that, at some tokens-per-second the serving stack sustains. Total latency is TTFT plus output tokens divided by decode rate, and the two terms have different causes and different cures \u2014 prefill is compute over your input, decode is a memory-bandwidth walk through the model's weights and the growing KV cache, one token at a time."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "latency-clock"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Throughput is the second clock's other face: how many tokens per second the whole system serves across all its users. The two fight \u2014 batching more requests together raises total throughput and worsens each user's latency \u2014 and serving systems like vLLM exist to manage exactly this trade: its PagedAttention borrows operating-system paging for the KV cache and reported 2\u20134\u00d7 the throughput of prior systems at comparable latency. When a provider quotes you one number, ask which clock, at what load: a decode rate measured alone on an empty machine is a fair-weather figure."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Streaming is the user-experience lever, and its honesty matters: streaming tokens as they decode does not shorten the answer's total time by a millisecond. What it changes is perceived latency \u2014 the user starts reading at TTFT instead of at the end \u2014 and the chance to interrupt a wrong answer early. The Observatory's rule: report both clocks, optimise TTFT for interactivity and decode for completion, and never let a streaming demo disguise a slow total. A 14-second answer that starts at 0.8 seconds feels responsive; the same answer arriving whole at 14 seconds feels broken. Both statements are about the user, and only one is about the machine."
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "latency",
+    "ttft",
+    "throughput",
+    "streaming"
+  ],
+  "contentVersion": 1,
+  "departureLine": "Both clocks are read and the bottleneck named. Next survey: the side roads into traces and ladders.",
+  "difficulty": "advanced",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": "2026-12-07",
+    "reviewer": "W456 fact-check (overnight wave)",
+    "status": "signed-off"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Woosuk Kwon et al.",
+      "note": "PagedAttention borrows virtual-memory paging for the KV cache and reports 2\u20134\u00d7 throughput over prior serving systems at the same latency \u2014 the reason this level separates time-to-first-token from decode speed.",
+      "status": "verified",
+      "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2309.06180",
+      "verifiedOn": "2026-12-07",
+      "year": 2023
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Total = TTFT + decode time, and decode time is tokens \u00f7 rate. Two terms, added \u2014 the clocks are separate until the final sum.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example: 300 tokens at 60 tokens/second decode in 300 \u00f7 60 = 5 seconds; with a 1.0 s TTFT the total is 6.0 s. Your answer: 450 \u00f7 75 = \u27e6 _ \u27e7 seconds of decode.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your clocks, nearly read: decode 450 \u00f7 75 = 6.0 s; TTFT 0.8 s. Total = 6.0 + 0.8 = \u27e6 ___ \u27e7 seconds \u2014 and streaming would let the user start reading at 0.8 of them.",
+      "tier": 3
+    }
+  ],
+  "id": "w5-l6",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "mastery": {
+        "metric": "score01 = the total-latency computation in the challenge, graded numerically; the measurement state is set on the bench.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "latency-clock",
+      "opener": {
+        "grader": {
+          "correctIndex": 1,
+          "explanation": "The tool gate checks model-proposed actions against permissions before execution \u2014 the layer between a steered model and a real-world effect.",
+          "kind": "multiple-choice",
+          "options": [
+            "The input filter",
+            "The tool permission gate",
+            "The output filter",
+            "The pass bar"
+          ]
+        },
+        "id": "w5-l6-opener",
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level.",
+        "prompt": "Retrieval opener (from The Layered Wall): an injected document instructs the assistant to call a payment tool it has no business calling. Which layer inspects the proposed action before it executes?",
+        "sourceLevel": "w5-l4",
+        "xpBonus": 5
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine.",
+        "grader": {
+          "correctIndex": 1,
+          "explanation": "Streaming delivers tokens as they decode. The last token arrives when it always did; the user simply starts at the first one.",
+          "kind": "multiple-choice",
+          "options": [
+            "True \u2014 streaming halves total time",
+            "False \u2014 streaming changes when reading starts (TTFT), not when the answer finishes; total time is unchanged",
+            "True, but only for long answers",
+            "False \u2014 streaming makes total time longer"
+          ]
+        },
+        "id": "w5-l6-prediction",
+        "prompt": "Before you read the dials: the team turns on streaming and total answer time drops from 14 seconds to 7. True or false?",
+        "reveal": "The two dials appear beside your committed call."
+      },
+      "runs": [
+        {
+          "decodeTokensPerSecond": 75,
+          "label": "Harbour answer, standard",
+          "outputTokens": 450,
+          "ttftSeconds": 0.8
+        },
+        {
+          "decodeTokensPerSecond": 50,
+          "label": "Harbour answer, loaded system",
+          "outputTokens": 600,
+          "ttftSeconds": 1.6
+        }
+      ],
+      "simulatedDataLabel": "Simulated latency bench \u2014 rates are the bench's fixed measurements, not a live provider",
+      "targetState": {
+        "bottleneck": "decode",
+        "ttftMeasuredSeparately": true
+      }
+    },
+    "instructions": "Read the bench's two dials on a harbour answer: TTFT measured on the prefill, decode rate measured under load. Set the measurement state the Observatory requires \u2014 the clocks recorded separately, the bottleneck named \u2014 and work the total-time arithmetic.",
+    "labType": "cost-calculator",
+    "title": "The Latency Clock \u2014 Read Both Dials"
+  },
+  "learningObjectives": [
+    "Separate time-to-first-token from decode time and compute total latency from a token count and a generation rate",
+    "State what streaming changes (perceived latency) and what it cannot change (total time)"
+  ],
+  "order": 6,
+  "prerequisites": [
+    "w5-l4"
+  ],
+  "role": "spine",
+  "schemaVersion": 1,
+  "slug": "latency-ttft-throughput",
+  "status": "published",
+  "subtitle": "Two clocks on every answer \u2014 and users only forgive one of them",
+  "title": "Latency: TTFT, Throughput, Streaming",
+  "type": "level",
+  "worldId": "world-05",
+  "xpReward": 75
+}

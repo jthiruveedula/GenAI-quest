@@ -1,0 +1,132 @@
+{
+  "challenge": {
+    "artefactLabel": "Judge calibrated \u2014 kappa computed",
+    "grader": {
+      "kind": "numeric",
+      "target": 0.7,
+      "tolerancePct": 2,
+      "unit": "kappa"
+    },
+    "passXp": 55,
+    "prompt": "The bench reports observed agreement Po = 0.85 and chance agreement Pe = 0.50 between judge and human panel. Compute Cohen's kappa, \u03ba = (Po \u2212 Pe) / (1 \u2212 Pe)."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Golden sets grade exact answers beautifully and open-ended answers barely at all \u2014 a summary can be right in fifty wordings. So the Observatory keeps a second instrument: a strong model employed as judge, comparing two answers or grading one against a rubric. Zheng et al.'s MT-Bench study (2023) found strong judges agree with human preferences at rates comparable to humans agreeing with each other \u2014 over 80% \u2014 which is why the practice is everywhere. The same paper is the one that catalogues the judge's blind spots, and a surveyor trusts an instrument exactly as far as its failure modes are charted."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "judge-bench"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Three biases, each with a control. Position bias: the judge favours the answer shown first (or second) regardless of quality \u2014 control it by judging both orders and counting only consistent verdicts. Verbosity bias: longer answers score higher even when the extra length is padding \u2014 control it with rubrics that grade claims, not coverage, and length-matched comparisons. Self-enhancement bias: a judge rates its own family's outputs more warmly \u2014 control it by judging with a different model than the one that generated, or by anchoring to human-graded samples. None of these make the judge useless; all of them make an uncontrolled judge a random-number generator with confidence."
+      },
+      {
+        "kind": "paragraph",
+        "text": "The calibration number on the bench is Cohen's kappa, \u03ba = (Po \u2212 Pe) / (1 \u2212 Pe): observed agreement Po, corrected for the agreement Pe you'd expect by chance. Raw agreement flatters \u2014 two graders who both say 'pass' 90% of the time agree 82% by chance alone. Kappa asks how much agreement survives after chance is subtracted, and it is the honest figure to quote when a judge is validated against human grades. Below on the bench: a judge at Po = 0.85 against Pe = 0.50 \u2014 a \u03ba of 0.70, substantial but not a licence to stop sampling human checks."
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "llm-as-judge",
+    "cohens-kappa",
+    "judge-bias"
+  ],
+  "contentVersion": 1,
+  "departureLine": "The judge is calibrated and its blind spots are posted. Next survey: grading the retrieval and the answer separately.",
+  "difficulty": "intermediate",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": "2026-12-07",
+    "reviewer": "W456 fact-check (overnight wave)",
+    "status": "signed-off"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Lianmin Zheng et al.",
+      "note": "The judge paper: strong LLM judges agree with human preferences at human-level rates (over 80%), and the same paper names the biases \u2014 position, verbosity, self-enhancement \u2014 that this level teaches you to control for.",
+      "status": "verified",
+      "title": "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2306.05685",
+      "verifiedOn": "2026-12-07",
+      "year": 2023
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Kappa subtracts the chance agreement first, then rescales: numerator Po \u2212 Pe, denominator 1 \u2212 Pe. Two small arithmetic steps.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example on rounder numbers: Po = 0.90, Pe = 0.50 \u2192 \u03ba = (0.90 \u2212 0.50) / (1 \u2212 0.50) = 0.40 / 0.50 = 0.80. Your bench: (0.85 \u2212 0.50) / (1 \u2212 0.50) = 0.35 / \u27e6 ____ \u27e7.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your calibration, nearly filed: numerator 0.85 \u2212 0.50 = 0.35; denominator 1 \u2212 0.50 = 0.50; \u03ba = 0.35 \u00f7 0.50 = \u27e6 ____ \u27e7 \u2014 substantial agreement, with the biases still to control.",
+      "tier": 3
+    }
+  ],
+  "id": "w5-l2",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "mastery": {
+        "metric": "score01 = the kappa computation in the challenge, graded numerically. The bench state itself is fixed calibration data.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "judge-bench",
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine.",
+        "grader": {
+          "kind": "numeric",
+          "target": 80,
+          "tolerancePct": 5,
+          "unit": "% agreement"
+        },
+        "id": "w5-l2-prediction",
+        "prompt": "Before you run the bench: the MT-Bench study reports strong LLM judges agree with human preferences at roughly what rate?",
+        "reveal": "The paper's figure \u2014 over 80%, comparable to human\u2013human agreement \u2014 appears beside your committed number."
+      },
+      "simulatedDataLabel": "Simulated calibration run \u2014 agreement figures are the bench's fixed dataset",
+      "testSet": {
+        "chanceAgreement": 0.5,
+        "observedAgreement": 0.85,
+        "pairs": 100,
+        "protocol": "each pair judged in both presentation orders; only order-consistent verdicts counted"
+      }
+    },
+    "instructions": "Run the calibration: 100 answer pairs, each judged in both orders by the bench judge and by a human panel. The bench reports observed agreement and chance agreement; your task is the kappa arithmetic the Observatory files.",
+    "labType": "pipeline-debug",
+    "title": "The Judge's Bench \u2014 Calibrate the Grader"
+  },
+  "learningObjectives": [
+    "State when an LLM judge is a sound grader and compute Cohen's kappa from observed and chance agreement",
+    "Name the judge's documented biases \u2014 position, verbosity, self-enhancement \u2014 and one control for each"
+  ],
+  "order": 2,
+  "prerequisites": [
+    "w5-l1"
+  ],
+  "role": "spine",
+  "schemaVersion": 1,
+  "slug": "llm-as-judge",
+  "status": "published",
+  "subtitle": "A tireless grader with three named blind spots",
+  "title": "LLM-as-Judge \u2014 Uses & Biases",
+  "type": "level",
+  "worldId": "world-05",
+  "xpReward": 75
+}
