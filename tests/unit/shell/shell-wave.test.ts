@@ -174,12 +174,22 @@ describe("settings.sound storage backfill (Finding 5)", () => {
 describe("release-tag deploy (workflow)", () => {
   const ci = read(".github/workflows/ci.yml");
 
-  it("deploys only on a published v* release — never on push to main", () => {
+  it("deploys only for a published v* release — a bare push to main never deploys", () => {
     expect(ci).toContain("release:");
     expect(ci).toContain("types: [published]");
+    // Tag-ref path (works if the github-pages environment ever allows tags).
     expect(ci).toContain(
-      "if: github.event_name == 'release' && startsWith(github.ref, 'refs/tags/v')",
+      "(github.event_name == 'release' && startsWith(github.ref, 'refs/tags/v'))",
     );
+    // Branch-ref path: the deploy may execute on a push run ONLY through
+    // the release gate (latest published release tag == v<package.json
+    // version>) — the environment allows only the main branch ref.
+    expect(ci).toContain("release-gate:");
+    expect(ci).toContain("releases/latest");
+    expect(ci).toContain(
+      "(github.event_name == 'push' && needs.release-gate.outputs.deploy == 'true')",
+    );
+    // No ungated push deploy anywhere.
     expect(ci).not.toContain("github.event_name == 'push' && github.ref == 'refs/heads/main'");
   });
 });
