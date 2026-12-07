@@ -2,7 +2,7 @@
  * Sampling lab — "The Roulette Wheel" (M1-T9, architecture §9.2,
  * design-system: pocket width = probability; temperature re-cuts the
  * pockets; top-p fences off the tail pockets. Motion M-13: bars morph
- * with scaleY on slider input; a draw is an EVENT — a marker sweeps the
+ * on slider input; a draw is an EVENT — a marker sweeps the
  * cumulative-probability axis and lands; reduced motion = bars jump,
  * sampled token is highlighted + named in text).
  *
@@ -10,6 +10,17 @@
  * curated fixed logit vector (labelled as such — never presented as a
  * live model's logits), and seeded-RNG draws (never Math.random), so
  * every draw is reproducible and gradeable.
+ *
+ * Motion: the shared lab vocabulary in src/labs/motion.ts ONLY (Creative
+ * Panel R2, Sound & Motion Finding 1 / ruling M1-18). Bars morph with
+ * Settle on a scaleX transform; the draw marker sweeps with The Honest
+ * Draw (linear, 180 ms, transform) and lands exactly on the drawn uniform
+ * value. No layout-property animation, no ease-out, anywhere.
+ *
+ * Ghosts (M1-18 completion, Game Designer R2 Finding 8): every draw also
+ * leaves a ghost tick on its token's bar — view-layer only, derived from
+ * the `draws` state this lab already keeps. Pass conditions and the
+ * seeded-RNG contract are untouched.
  *
  * Emitted state (graded by the player via the challenge grader):
  *   { temperature, topK, topP, keptTokens: string[],
@@ -22,6 +33,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lab } from "../../content/types";
+import { HONEST_DRAW, SETTLE } from "../motion";
+import { ghostTicksFor } from "./ghosts";
 import { LabShell } from "../shared/LabShell";
 import { usePrefersReducedMotion } from "../shared/usePrefersReducedMotion";
 import type { LabProps } from "../shared/types";
@@ -147,22 +160,34 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
     const result = drawToken(distribution, seed);
     if (!result) return;
     setDraws((prev) => [...prev, result]);
-    // M-13: the marker sweeps the cumulative axis and lands (WAAPI).
-    // Reduced motion: no sweep — the token is highlighted + named instead.
+    // The Honest Draw (motion.ts / M1-18): the marker sweeps the
+    // cumulative axis at CONSTANT velocity — linear, 180 ms — on a
+    // transform, and lands exactly on the uniform value the seeded RNG
+    // actually drew. No deceleration: a sweep that slows onto the token
+    // is a roulette wheel and teaches a wrong model of sampling.
+    // The marker layer spans the full track width, so translateX % is
+    // % of the track. Reduced motion: no sweep — the marker rests on the
+    // landing point and the token is highlighted + named instead.
     if (!reducedMotion && markerRef.current && typeof markerRef.current.animate === "function") {
-      const entry = distribution[result.index];
-      const startPct = (entry.cumulative - entry.probability) * 100;
-      const endPct = entry.cumulative * 100;
       markerRef.current.animate(
         [
-          { left: "0%", opacity: 0.2 },
-          { left: `${(startPct + endPct) / 2}%`, opacity: 1 },
-          { left: `${endPct}%`, opacity: 1 },
+          { transform: "translateX(0%)", opacity: 0.2 },
+          { transform: `translateX(${result.uniform * 100}%)`, opacity: 1 },
         ],
-        { duration: 240, easing: "ease-out" },
+        { duration: HONEST_DRAW.durationMs, easing: HONEST_DRAW.easing },
       );
     }
   };
+
+  // The empirical tally for the counter beside the Draw button: the most
+  // frequently drawn token so far (first-seen wins ties — deterministic).
+  const modeToken = useMemo(() => {
+    let best: string | null = null;
+    for (const d of draws) {
+      if (best === null || histogram[d.token] > histogram[best]) best = d.token;
+    }
+    return best;
+  }, [draws, histogram]);
 
   return (
     <LabShell lab={lab} hasRealPath={false} accent={WORLD1_ACCENT}>
@@ -220,31 +245,58 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
         </label>
       </div>
 
-      {/* Distribution bars (M-13) + cumulative marker track */}
+      {/* Distribution bars (M-13) + cumulative marker track.
+          Bars morph via Settle on a scaleX TRANSFORM (motion.ts) — the
+          track is a fixed 60% of the row; the fill scales inside it.
+          Ghost ticks (M1-18) sit on each bar: static paper notches, one
+          per past draw of that token, newest at 30% opacity, cap 20 —
+          derived from `draws` in the render pass, so a draw still costs
+          one state append (≤16 ms interaction contract untouched). */}
       <div aria-hidden="true" style={{ position: "relative", marginTop: 8 }}>
-        {distribution.map((d) => (
+        {distribution.map((d, i) => (
           <div key={d.token} style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 26 }}>
             <span style={{ width: 76, fontFamily: "ui-monospace, Menlo, monospace", fontSize: 12 }}>
               {d.token}
             </span>
-            <div
-              style={{
-                height: 18,
-                width: `${(d.probability / maxProb) * 60}%`,
-                minWidth: d.probability > 0 ? 2 : 0,
-                background: d.filteredOut ? "transparent" : WORLD1_ACCENT,
-                border: `1px solid ${WORLD1_ACCENT}`,
-                opacity: d.filteredOut ? 0.35 : 1,
-                transformOrigin: "left center",
-                transition: reducedMotion ? "none" : "width 160ms ease-out",
-              }}
-            />
+            <div style={{ position: "relative", width: "60%", height: 18 }}>
+              <div
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  background: d.filteredOut ? "transparent" : WORLD1_ACCENT,
+                  border: `1px solid ${WORLD1_ACCENT}`,
+                  opacity: d.filteredOut ? 0.35 : 1,
+                  transform: `scaleX(${d.probability > 0 ? Math.max(0.01, d.probability / maxProb) : 0})`,
+                  transformOrigin: "left center",
+                  transition: reducedMotion ? "none" : SETTLE.transition,
+                }}
+              />
+              {ghostTicksFor(draws, i).map((tick) => (
+                <span
+                  key={tick.key}
+                  data-ghost-for={d.token}
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 2 + tick.slot * 5,
+                    width: 3,
+                    height: "100%",
+                    background: "var(--bg, #fbfaf6)",
+                    opacity: tick.opacity,
+                    pointerEvents: "none",
+                  }}
+                />
+              ))}
+            </div>
             <span style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 12 }}>
               {d.filteredOut ? "fenced off" : `p=${d.probability.toFixed(3)}`}
             </span>
           </div>
         ))}
-        {/* cumulative-probability marker track */}
+        {/* cumulative-probability marker track — the marker layer spans
+            the full track, so its translateX % IS % of the track; the
+            2px tick rides at the layer's left edge. Resting position =
+            the last draw's uniform value (where the draw actually fell). */}
         <div
           style={{
             position: "relative",
@@ -258,12 +310,15 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
             style={{
               position: "absolute",
               top: -5,
-              left: lastDraw ? `${distribution[lastDraw.index].cumulative * 100}%` : "0%",
-              width: 2,
+              left: 0,
+              width: "100%",
               height: 10,
-              background: "var(--danger, #b3261e)",
+              transform: `translateX(${lastDraw ? lastDraw.uniform * 100 : 0}%)`,
+              pointerEvents: "none",
             }}
-          />
+          >
+            <div style={{ width: 2, height: 10, background: "var(--danger, #b3261e)" }} />
+          </div>
         </div>
         <p style={{ fontSize: 12, margin: "2px 0 0" }}>
           The red marker sits on the cumulative-probability axis — a draw picks a uniform point on
@@ -281,7 +336,14 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
           disabled={draws.length === 0}
         >
           Reset draws
-        </button>
+        </button>{" "}
+        {/* The empirical tally, in instrument language (Game Designer R2
+            Finding 8): the crowd gathering on the tall bar, as a count. */}
+        {draws.length > 0 && modeToken !== null && (
+          <span style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 12 }}>
+            draws: {draws.length} · '{modeToken}' ×{histogram[modeToken]}
+          </span>
+        )}
         <p aria-live="polite" style={{ fontFamily: "ui-monospace, Menlo, monospace" }}>
           {lastDraw
             ? `Sampled: '${lastDraw.token}' (p=${lastDraw.probability.toFixed(2)}) · draw ${draws.length}, seeded — same settings + seed always reproduce this sequence`

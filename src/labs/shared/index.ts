@@ -3,9 +3,20 @@
  * The registry (src/labs/registry.ts) and individual labs import from here;
  * the level player (M1-T8) only needs the registry + LabProps.
  */
-export { LabShell, TierBanner } from "./LabShell";
+export { LabShell, PredictionGate, TierBanner } from "./LabShell";
+export { parsePrediction } from "./prediction";
+export type { PredictionConfig } from "./prediction";
 export { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 export type { LabShellProps } from "./LabShell";
+/** The lab motion vocabulary — the only legal motion values in labs (panel R2). */
+export {
+  HAND,
+  HONEST_DRAW,
+  PRESS_SPRING,
+  SETTLE,
+  TRACE,
+  pressSpringForWorld,
+} from "../motion";
 export { probeCapabilities, resolveTier, bestPossibleTier, resetCapabilityProbeCache } from "./probe";
 export type { CapabilityProbe } from "./probe";
 export type { LabComponent, LabProps, LabRegistration, LabTier, TierInfo, TierReason } from "./types";
