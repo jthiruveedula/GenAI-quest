@@ -5,8 +5,14 @@ import { completeLab, passBoss, passChallenge, recordChallengeAttempt } from "..
 import { buildBadgeDefs, evaluateBadges } from "../../../src/engine/badges";
 import {
   applyPlacementResult,
+  evaluateBoundaries,
   placementChallengeWorld,
   recommendWorld,
+  recommendWorldFromBoundaries,
+} from "../../../src/engine/placement";
+import type {
+  PlacementBoundaryBand,
+  PlacementBoundaryResult,
 } from "../../../src/engine/placement";
 import type { QuestStructure } from "../../../src/engine/unlock";
 
@@ -119,5 +125,84 @@ describe("placement (§7.6)", () => {
     expect(placementChallengeWorld("world-02", structure3)).toBe("world-01");
     expect(placementChallengeWorld("world-03", structure3)).toBe("world-02");
     expect(placementChallengeWorld("world-01", structure3)).toBeNull();
+  });
+});
+
+describe("placement: performance-first boundaries (M1-15)", () => {
+  const structure5: QuestStructure = [
+    { worldId: "world-01", levelIds: ["w1-l1"], bossLevelId: "w1-boss" },
+    { worldId: "world-02", levelIds: ["w2-l1"], bossLevelId: "w2-boss" },
+    { worldId: "world-03", levelIds: ["w3-l1"], bossLevelId: "w3-boss" },
+    { worldId: "world-04", levelIds: ["w4-l1"], bossLevelId: "w4-boss" },
+    { worldId: "world-05", levelIds: ["w5-l1"], bossLevelId: "w5-boss" },
+    { worldId: "world-06", levelIds: ["w6-l1"], bossLevelId: "w6-boss" },
+  ];
+  const bands: PlacementBoundaryBand[] = [
+    { boundaryId: "gate-1", minMiniLabScore01: 0.7 },
+    { boundaryId: "gate-2", minMiniLabScore01: 0.7 },
+    { boundaryId: "gate-3", minMiniLabScore01: 0.8 },
+  ];
+  const result = (
+    boundaryId: string,
+    unlocksWorldId: string,
+    miniLabScore01: number,
+    mcScore01?: number,
+  ): PlacementBoundaryResult => ({ boundaryId, unlocksWorldId, miniLabScore01, mcScore01 });
+
+  it("verdicts come from mini-lab scores against their bands (inclusive boundary)", () => {
+    const verdicts = evaluateBoundaries(
+      [result("gate-1", "world-02", 0.7), result("gate-2", "world-03", 0.69), result("gate-3", "world-04", 0.8)],
+      bands,
+    );
+    expect(verdicts).toEqual({ "gate-1": true, "gate-2": false, "gate-3": true });
+  });
+
+  it("MC scores contribute ZERO band movement: identical mini-labs, opposite MC, identical outcome", () => {
+    const aced = [
+      result("gate-1", "world-02", 0.9, 1),
+      result("gate-2", "world-03", 0.4, 1), // perfect MC cannot rescue a failed mini-lab
+      result("gate-3", "world-04", 0.1, 1),
+    ];
+    const flunked = [
+      result("gate-1", "world-02", 0.9, 0),
+      result("gate-2", "world-03", 0.4, 0),
+      result("gate-3", "world-04", 0.1, 0),
+    ];
+    expect(evaluateBoundaries(aced, bands)).toEqual(evaluateBoundaries(flunked, bands));
+    expect(recommendWorldFromBoundaries(aced, bands, structure5)).toBe(
+      recommendWorldFromBoundaries(flunked, bands, structure5),
+    );
+    // …and a perfect mini-lab with zero MC still proves its boundary:
+    const performanceOnly = [result("gate-1", "world-02", 0.95, 0)];
+    expect(evaluateBoundaries(performanceOnly, bands)).toEqual({ "gate-1": true });
+  });
+
+  it("recommendation walks boundaries in order and stops at the first unproven one", () => {
+    const twoProven = [
+      result("gate-1", "world-02", 0.9),
+      result("gate-2", "world-03", 0.75),
+      result("gate-3", "world-04", 0.5),
+    ];
+    expect(recommendWorldFromBoundaries(twoProven, bands, structure5)).toBe("world-03");
+    // A later proof never skips an unproven earlier gate:
+    const gapInMiddle = [
+      result("gate-1", "world-02", 0.9),
+      result("gate-2", "world-03", 0.2),
+      result("gate-3", "world-04", 1),
+    ];
+    expect(recommendWorldFromBoundaries(gapInMiddle, bands, structure5)).toBe("world-02");
+    const noneProven = [result("gate-1", "world-02", 0.1)];
+    expect(recommendWorldFromBoundaries(noneProven, bands, structure5)).toBe("world-01");
+    expect(recommendWorldFromBoundaries([], bands, structure5)).toBe("world-01");
+    expect(recommendWorldFromBoundaries(twoProven, bands, [])).toBeNull();
+  });
+
+  it("all boundaries proven places the learner at the last guarded world", () => {
+    const all = [
+      result("gate-1", "world-02", 1),
+      result("gate-2", "world-03", 1),
+      result("gate-3", "world-04", 1),
+    ];
+    expect(recommendWorldFromBoundaries(all, bands, structure5)).toBe("world-04");
   });
 });

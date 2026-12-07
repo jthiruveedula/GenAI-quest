@@ -12,6 +12,17 @@
  *   skipped — its levels become available (not auto-completed, 0 XP)
  *   and the next world unlocks via `bossesPassed`.
  *
+ * Forked routes (panel M1-16): a world may split its waypoints into
+ * a spine (sequential, all required) plus a fork group — chart any
+ * `required` of the fork waypoints (2 of 3 in content) to satisfy the
+ * boss gate's lab-complete condition. The uncharted fork waypoint
+ * stays playable afterwards and still pays XP and grades. One
+ * waypoint per world may carry a Surveyor's Shortcut variant marker
+ * (same lab, tighter deterministic tolerances supplied by content;
+ * the engine only carries the marker — see `waypointVariant`).
+ * Worlds that declare no spine/fork split keep the original
+ * sequential behaviour over `levelIds`, unchanged.
+ *
  * The engine never imports content files: callers pass the quest
  * structure (ordered worlds with ordered level ids + boss level id),
  * normally derived from content/worlds.json by the loader (M1-T5).
@@ -28,14 +39,82 @@
 import type { LevelId, ProgressV1, WorldId } from "../storage/progress";
 import { getLevelState } from "./xp";
 
+/** A fork group (M1-16): chart any `required` of these waypoints for the boss gate. */
+export interface ForkGroup {
+  levelIds: readonly LevelId[];
+  /** How many fork waypoints must be charted (labs complete) for the boss gate. */
+  required: number;
+}
+
 export interface WorldStructure {
   worldId: WorldId;
-  /** Ordered regular level ids (boss NOT included). */
+  /** ALL regular level ids in the world (boss NOT included) — spine + fork. */
   levelIds: readonly LevelId[];
   bossLevelId: LevelId;
+  /**
+   * Ordered spine waypoint ids (M1-16). When present (with `fork`),
+   * the world is forked: spine waypoints unlock sequentially among
+   * themselves, fork waypoints are chartable in any order. When
+   * absent, `levelIds` is one sequential chain (the original rule).
+   */
+  spineLevelIds?: readonly LevelId[];
+  /** The fork group, when the world is forked. */
+  fork?: ForkGroup;
+  /** Waypoints carrying a Surveyor's Shortcut variant (M1-16). */
+  shortcutLevelIds?: readonly LevelId[];
 }
 
 export type QuestStructure = readonly WorldStructure[];
+
+export interface WorldPartition {
+  spine: readonly LevelId[];
+  fork: readonly LevelId[];
+  /** Fork waypoints that must be charted for the boss gate (0 when unforked). */
+  forkRequired: number;
+  forked: boolean;
+}
+
+/** Split a world into its spine/fork partition (legacy worlds: all spine). */
+export function worldPartition(world: WorldStructure): WorldPartition {
+  if (world.spineLevelIds === undefined && world.fork === undefined) {
+    return { spine: world.levelIds, fork: [], forkRequired: 0, forked: false };
+  }
+  const fork = world.fork?.levelIds ?? [];
+  const spine = world.spineLevelIds ?? world.levelIds.filter((id) => !fork.includes(id));
+  return {
+    spine,
+    fork,
+    forkRequired: world.fork?.required ?? fork.length,
+    forked: true,
+  };
+}
+
+export type WaypointVariant = "standard" | "surveyors-shortcut";
+
+/**
+ * The variant a waypoint carries (M1-16). A shortcut waypoint is the
+ * same lab with tighter deterministic tolerances — content supplies
+ * the tolerances and grades the artefact through the same graders;
+ * the engine only carries this marker so map/player/grade surfaces
+ * can stamp it.
+ */
+export function waypointVariant(
+  structure: QuestStructure,
+  worldId: WorldId,
+  levelId: LevelId,
+): WaypointVariant {
+  const idx = worldIndex(structure, worldId);
+  if (idx < 0) return "standard";
+  return structure[idx].shortcutLevelIds?.includes(levelId) ? "surveyors-shortcut" : "standard";
+}
+
+export function isShortcutWaypoint(
+  structure: QuestStructure,
+  worldId: WorldId,
+  levelId: LevelId,
+): boolean {
+  return waypointVariant(structure, worldId, levelId) === "surveyors-shortcut";
+}
 
 function worldIndex(structure: QuestStructure, worldId: WorldId): number {
   return structure.findIndex((w) => w.worldId === worldId);
@@ -68,6 +147,17 @@ export function isLevelUnlocked(
   if (stored && stored.status !== "locked") return true; // earned state is truth
   if (!isWorldUnlocked(p, structure, worldId)) return false;
   if (isWorldSkipped(p, worldId)) return true; // skipped: all levels available
+
+  const partition = worldPartition(world);
+  if (partition.forked) {
+    // Fork waypoints are chartable in any order once the world is open.
+    if (partition.fork.includes(levelId)) return true;
+    const spineIdx = partition.spine.indexOf(levelId);
+    if (spineIdx < 0) return false;
+    if (spineIdx === 0) return true;
+    return getLevelState(p, partition.spine[spineIdx - 1]).challengePassed;
+  }
+
   if (levelIdx === 0) return true;
   return getLevelState(p, world.levelIds[levelIdx - 1]).challengePassed;
 }
@@ -84,6 +174,14 @@ export function isBossAttemptable(
   if (opts.viaPlacementChallenge === true) return true; // §7.6 proof challenge
   if (!isWorldUnlocked(p, structure, worldId)) return false;
   const world = structure[idx];
+  const partition = worldPartition(world);
+  if (partition.forked) {
+    // Boss gate (M1-16) = every spine lab charted + the fork quota.
+    const spineDone = partition.spine.every((id) => getLevelState(p, id).labCompleted);
+    if (!spineDone) return false;
+    const forkCharted = partition.fork.filter((id) => getLevelState(p, id).labCompleted).length;
+    return forkCharted >= partition.forkRequired;
+  }
   return world.levelIds.every((id) => getLevelState(p, id).labCompleted);
 }
 

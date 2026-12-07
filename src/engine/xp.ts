@@ -22,6 +22,18 @@ import { earnFreeze } from "./streak";
 
 export const LAB_XP = 20;
 export const BOSS_XP = 200;
+/** Leitner review/opener bonus (§7.8): once per concept per day. */
+export const REVIEW_BONUS_XP = 5;
+
+/**
+ * Award the review bonus. Eligibility (correct answer, not already
+ * paid for this concept today) is the caller's decision — leitner.ts
+ * owns it; this function only moves the numbers, through the same
+ * spendable+lifetime pair as every other award.
+ */
+export function awardReviewBonus(p: ProgressV1): ProgressV1 {
+  return award(p, REVIEW_BONUS_XP);
+}
 
 export function levelXpReward(passXp: number): number {
   return LAB_XP + passXp;

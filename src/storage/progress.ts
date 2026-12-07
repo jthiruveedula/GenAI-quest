@@ -62,6 +62,39 @@ export interface PlacementState {
   skippedViaBoss: WorldId[];
 }
 
+/**
+ * One concept's Leitner state (§7.8, pulled forward into M1 by panel
+ * item M1-6). `lastReviewedOn` / `lastBonusOn` are local YYYY-MM-DD
+ * dates (or null): the review bonus is once per concept per day, so
+ * the engine needs to know when it last paid out. Saves written before
+ * these fields existed are filled with nulls by `normalizeProgress`
+ * (§6.4 — added fields are filled, not migrated).
+ */
+export interface LeitnerEntry {
+  box: 1 | 2 | 3 | 4 | 5;
+  /** Local date YYYY-MM-DD the concept becomes due. */
+  dueOn: string;
+  lastReviewedOn: string | null;
+  lastBonusOn: string | null;
+}
+
+/**
+ * Survey Kit state — RESERVED for FULL-4 (panel synthesis §4): the
+ * pre-boss instrument loadout lands in M2, but the field ships in the
+ * v1 shape NOW so M2 needs no migration. Unused in M1: nothing reads
+ * or writes it beyond normalisation. Instruments are bought with
+ * spendable XP in M2 (pick 2 of 5 per boss); `equippedByWorld` maps a
+ * world to the instrument ids chosen for its boss.
+ */
+export interface SurveyKitState {
+  ownedInstrumentIds: string[];
+  equippedByWorld: Record<WorldId, string[]>;
+}
+
+export function createEmptySurveyKit(): SurveyKitState {
+  return { ownedInstrumentIds: [], equippedByWorld: {} };
+}
+
 export interface ProgressV1 {
   version: 1;
   createdAt: string;
@@ -79,7 +112,9 @@ export interface ProgressV1 {
   badges: Record<BadgeId, string>;
   /** levelId → hint tiers purchased, in order (persisted: never re-charge). */
   hintsUsed: Record<LevelId, number[]>;
-  leitner: Record<ConceptTag, { box: 1 | 2 | 3 | 4 | 5; dueOn: string }>;
+  leitner: Record<ConceptTag, LeitnerEntry>;
+  /** Reserved for FULL-4 Survey Kit (M2) — see SurveyKitState. */
+  surveyKit: SurveyKitState;
   settings: {
     theme: "light" | "dark" | "system";
     reducedMotion: boolean | null;
@@ -195,6 +230,7 @@ export function createFreshProgress(now: Date): ProgressV1 {
     badges: {},
     hintsUsed: {},
     leitner: {},
+    surveyKit: createEmptySurveyKit(),
     settings: { theme: "system", reducedMotion: null, realModelOptIn: false },
     modelCache: { embedding: "none", sizeBytes: null, cachedAt: null },
     lastExportAt: null,
@@ -357,9 +393,50 @@ export function normalizeProgress(raw: unknown, now: Date): ProgressV1 | null {
       ) {
         return null;
       }
-      leitner[tag] = { box: entry.box as 1 | 2 | 3 | 4 | 5, dueOn: entry.dueOn };
+      // lastReviewedOn / lastBonusOn were added within v1 (M1-6):
+      // missing means "never" — filled, not migrated (§6.4). A present
+      // but non-string/non-null value is structurally wrong.
+      if (
+        (entry.lastReviewedOn !== undefined &&
+          entry.lastReviewedOn !== null &&
+          typeof entry.lastReviewedOn !== "string") ||
+        (entry.lastBonusOn !== undefined &&
+          entry.lastBonusOn !== null &&
+          typeof entry.lastBonusOn !== "string")
+      ) {
+        return null;
+      }
+      leitner[tag] = {
+        box: entry.box as 1 | 2 | 3 | 4 | 5,
+        dueOn: entry.dueOn,
+        lastReviewedOn: typeof entry.lastReviewedOn === "string" ? entry.lastReviewedOn : null,
+        lastBonusOn: typeof entry.lastBonusOn === "string" ? entry.lastBonusOn : null,
+      };
     }
     out.leitner = leitner;
+  }
+
+  if (raw.surveyKit !== undefined) {
+    if (!isRecord(raw.surveyKit)) return null;
+    const kit = raw.surveyKit;
+    if (
+      !Array.isArray(kit.ownedInstrumentIds) ||
+      !kit.ownedInstrumentIds.every((id) => typeof id === "string") ||
+      !isRecord(kit.equippedByWorld) ||
+      !Object.values(kit.equippedByWorld).every(
+        (ids) => Array.isArray(ids) && ids.every((id) => typeof id === "string"),
+      )
+    ) {
+      return null;
+    }
+    const equippedByWorld: Record<WorldId, string[]> = {};
+    for (const [worldId, ids] of Object.entries(kit.equippedByWorld)) {
+      equippedByWorld[worldId] = [...(ids as string[])];
+    }
+    out.surveyKit = {
+      ownedInstrumentIds: [...new Set(kit.ownedInstrumentIds as string[])],
+      equippedByWorld,
+    };
   }
 
   if (raw.settings !== undefined) {
@@ -449,6 +526,7 @@ export const migrations: Record<number, (old: unknown) => unknown> = {
       badges,
       hintsUsed: {},
       leitner: {},
+      surveyKit: createEmptySurveyKit(), // FULL-4 reservation (M1 panel wave)
       settings: { theme: "system", reducedMotion: null, realModelOptIn: false },
       modelCache: { embedding: "none", sizeBytes: null, cachedAt: null },
       lastExportAt: null,

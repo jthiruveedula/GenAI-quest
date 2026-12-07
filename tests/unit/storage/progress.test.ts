@@ -370,3 +370,78 @@ describe("storage: recordActivity + persistence", () => {
     await expect(store3.isPersistenceDurable()).resolves.toBe(false);
   });
 });
+
+describe("storage: panel wave — Survey Kit reservation (FULL-4) + Leitner extension (M1-6)", () => {
+  it("fresh progress carries the empty Survey Kit and empty Leitner boxes", () => {
+    const p = createFreshProgress(T0);
+    expect(p.surveyKit).toEqual({ ownedInstrumentIds: [], equippedByWorld: {} });
+    expect(p.leitner).toEqual({});
+  });
+
+  it("surveyKit survives a save/load round-trip untouched", () => {
+    const { store, storage } = makeStore();
+    const p: ProgressV1 = {
+      ...createFreshProgress(T0),
+      surveyKit: {
+        ownedInstrumentIds: ["reranker-lens"],
+        equippedByWorld: { "world-03": ["reranker-lens", "chunk-ruler"] },
+      },
+    };
+    expect(store.saveProgress(p)).toEqual({ ok: true });
+    const loaded = store.loadProgress();
+    expect(loaded.surveyKit).toEqual(p.surveyKit);
+    expect(storage.getItem(MAIN_KEY)).toContain("reranker-lens");
+  });
+
+  it("a v1 save written before the surveyKit field existed loads with the empty default (filled, not migrated)", () => {
+    const legacy = createFreshProgress(T0) as unknown as Record<string, unknown>;
+    delete legacy.surveyKit;
+    const normalized = normalizeProgress(legacy, T0);
+    expect(normalized).not.toBeNull();
+    expect(normalized?.surveyKit).toEqual({ ownedInstrumentIds: [], equippedByWorld: {} });
+    expect(normalized?.version).toBe(1); // still v1 — no migration was needed
+  });
+
+  it("a structurally wrong surveyKit invalidates the save (backup path, not a crash)", () => {
+    const broken = {
+      ...createFreshProgress(T0),
+      surveyKit: { ownedInstrumentIds: "reranker-lens", equippedByWorld: {} },
+    };
+    expect(normalizeProgress(broken, T0)).toBeNull();
+  });
+
+  it("the v0 migration emits the reserved field too", () => {
+    const migrated = migrateToCurrent(v0Fixture, T0);
+    expect(migrated?.surveyKit).toEqual({ ownedInstrumentIds: [], equippedByWorld: {} });
+  });
+
+  it("old-shape leitner entries (box/dueOn only) gain null review fields; extended entries round-trip", () => {
+    const legacy = {
+      ...createFreshProgress(T0),
+      leitner: { tokens: { box: 2, dueOn: "2026-12-07" } },
+    };
+    const normalized = normalizeProgress(legacy, T0);
+    expect(normalized?.leitner["tokens"]).toEqual({
+      box: 2,
+      dueOn: "2026-12-07",
+      lastReviewedOn: null,
+      lastBonusOn: null,
+    });
+
+    const { store } = makeStore();
+    const p: ProgressV1 = {
+      ...createFreshProgress(T0),
+      leitner: {
+        tokens: { box: 3, dueOn: "2026-12-13", lastReviewedOn: "2026-12-06", lastBonusOn: "2026-12-06" },
+      },
+    };
+    expect(store.saveProgress(p)).toEqual({ ok: true });
+    expect(store.loadProgress().leitner["tokens"]).toEqual(p.leitner["tokens"]);
+
+    const broken = {
+      ...createFreshProgress(T0),
+      leitner: { tokens: { box: 3, dueOn: "2026-12-13", lastReviewedOn: 42 } },
+    };
+    expect(normalizeProgress(broken, T0)).toBeNull();
+  });
+});
