@@ -1,0 +1,174 @@
+{
+  "challenge": {
+    "artefactLabel": "Method bench set \u2014 three levers, three changes",
+    "grader": {
+      "checks": [
+        {
+          "message": "Prompting changes the instructions in front of frozen weights",
+          "op": "eq",
+          "path": "prompting.changes",
+          "value": "instructions"
+        },
+        {
+          "message": "Retrieval changes the knowledge available at answer time",
+          "op": "eq",
+          "path": "rag.changes",
+          "value": "available-knowledge"
+        },
+        {
+          "message": "Fine-tuning changes behaviour and format \u2014 durably, and at training cost",
+          "op": "eq",
+          "path": "fine-tuning.changes",
+          "value": "behaviour-and-format"
+        }
+      ],
+      "kind": "state-predicate"
+    },
+    "passXp": 50,
+    "prompt": "Leave the bench set: prompting changes the instructions, retrieval changes the available knowledge, fine-tuning changes behaviour and format."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Welcome to the Deep Latent, where the survey stops renting the machine and starts opening it. The first instrument is a decision, and it is the one this whole world hangs on: when a system misbehaves, three levers present themselves, and they change three different things. Prompting changes the instructions in front of frozen weights \u2014 cheap, instant, reversible, and limited to what instructions can steer. Retrieval changes the knowledge available at answer time \u2014 the Archipelago's lever, right for facts that change, facts that are yours, facts that must be cited. Fine-tuning changes the weights themselves \u2014 the only lever that reliably moves behaviour: format, style, register, the shape of an answer produced ten thousand times without being asked each time."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "method-bench"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The classic mis-pull, and the Deep sees it weekly: fine-tuning to teach facts. Train a model on your new handbook and it will indeed produce handbook-flavoured text \u2014 it will also produce confident handbook-flavoured inventions, because gradient updates on a few hundred examples adjust behaviour and surface statistics far more reliably than they install retrievable, updatable knowledge. The fact lives in the weights the way a rumour lives in a crowd: everywhere, approximately, and impossible to correct on Tuesday when the policy changes. Facts that change belong in retrieval, where Tuesday's correction is an edited document, not a retraining run."
+      },
+      {
+        "kind": "paragraph",
+        "text": "The decision procedure, surveyed: ask what is wrong. Wrong or missing knowledge \u2192 retrieval (or better sources). Knowledge present, behaviour wrong \u2014 wrong format, wrong tone, instructions ignored under pressure \u2192 fine-tuning, once prompting has genuinely been exhausted. Instructions unclear or context missing \u2192 prompting, the cheapest lever, pulled first and honestly. Cost follows the same order: a prompt edit is minutes, a retrieval index is hours, a fine-tune is a dataset, a training run, and an evaluation programme \u2014 which is why this world teaches the expensive lever last and in depth, starting at the Loom."
+      },
+      {
+        "kind": "callout",
+        "text": "Myth of the Deep: 'We'll just fine-tune it on our documents so it knows our business.' It will learn to sound like your documents. Knowing \u2014 retrievable, correctable, citable \u2014 is a different property, and it lives in the index, not the weights.",
+        "variant": "myth"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "fine-tuning-decision",
+    "prompting-vs-rag",
+    "lever-selection"
+  ],
+  "contentVersion": 1,
+  "departureLine": "The decision is surveyed: knowledge to retrieval, behaviour to training, instructions to the prompt. Down we go \u2014 to the Loom.",
+  "difficulty": "advanced",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": null,
+    "reviewer": null,
+    "status": "pending"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Edward J. Hu et al., Microsoft",
+      "note": "The adapter paper: freeze the pretrained weights, train rank-decomposition matrices instead. On GPT-3 175B, LoRA cut trainable parameters by up to 10,000\u00d7 and GPU memory by 3\u00d7 against full fine-tuning with Adam \u2014 and the merged adapter adds no inference latency.",
+      "status": "verified",
+      "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2106.09685",
+      "verifiedOn": "2026-12-07",
+      "year": 2021
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "One question per station: if I pull this lever, what is different afterwards \u2014 the text in front of the model, the evidence it can reach, or the model itself?",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example: adding a worked example to the prompt changes the \u27e6 instructions / weights \u27e7 \u2014 nothing about the model moved. Set the prompting station by the same test, then ask what an edited index document changes.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your bench, nearly set: prompting \u2192 instructions \u2713; retrieval \u2192 available knowledge \u2713. Final station: the lever that survives the conversation ending and shapes ten thousand answers is fine-tuning, and what it changes is \u27e6 __________ \u27e7.",
+      "tier": 3
+    }
+  ],
+  "id": "w6-l1",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "mastery": {
+        "metric": "score01 = fraction of state checks satisfied across the three stations: each lever matched to what it actually changes.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "method-bench",
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine.",
+        "grader": {
+          "correctIndex": 1,
+          "explanation": "The evidence is fetched and ignored \u2014 a behaviour/grounding fault, addressed at the prompt and grounding layer. Fine-tuning is the most expensive lever and the least reliable way to install a fact.",
+          "kind": "multiple-choice",
+          "options": [
+            "Fine-tune \u2014 training on the policy will overwrite the old one",
+            "Fix the prompting and grounding \u2014 the knowledge is already arriving; the behaviour of ignoring it is the fault, and fine-tuning does not reliably install facts anyway",
+            "Add more policy documents to the index",
+            "Raise the temperature so it explores the new policy"
+          ]
+        },
+        "id": "w6-l1-prediction",
+        "prompt": "Before you set the bench: the bureau's assistant keeps quoting last year's refund policy, though the new policy document sits in its retrieval index and is demonstrably fetched. A manager proposes fine-tuning on the new policy. Your call?",
+        "reveal": "The set bench appears beside your committed call."
+      },
+      "simulatedDataLabel": "Decision bench \u2014 no model is trained or queried",
+      "stations": [
+        {
+          "id": "prompting",
+          "label": "Prompting \u2014 instructions in front of frozen weights",
+          "stateShape": {
+            "changes": "string \u2014 what this lever actually changes"
+          }
+        },
+        {
+          "id": "rag",
+          "label": "Retrieval (RAG) \u2014 evidence fetched at answer time",
+          "stateShape": {
+            "changes": "string \u2014 what this lever actually changes"
+          }
+        },
+        {
+          "id": "fine-tuning",
+          "label": "Fine-tuning \u2014 gradient updates to the weights",
+          "stateShape": {
+            "changes": "string \u2014 what this lever actually changes"
+          }
+        }
+      ]
+    },
+    "instructions": "Set each station of the bench to the surveyed truth about what the lever changes: prompting, retrieval, fine-tuning. The Gatekeeper of this world will test whether the distinctions survived the descent.",
+    "labType": "agent-stepper",
+    "title": "The Method Bench \u2014 What Each Lever Changes"
+  },
+  "learningObjectives": [
+    "State what each lever actually changes \u2014 prompting changes instructions, RAG changes available knowledge, fine-tuning changes behaviour",
+    "Diagnose the classic mis-pulls: fine-tuning to teach facts, prompting to fix entrenched behaviour"
+  ],
+  "order": 1,
+  "prerequisites": [],
+  "role": "spine",
+  "schemaVersion": 1,
+  "slug": "fine-tuning-vs-prompting-vs-rag",
+  "status": "published",
+  "subtitle": "Three levers, three different things changed \u2014 most failures pull the wrong one",
+  "title": "Fine-Tuning vs Prompting vs RAG: The Decision",
+  "type": "level",
+  "worldId": "world-06",
+  "xpReward": 70
+}

@@ -1,0 +1,133 @@
+{
+  "challenge": {
+    "artefactLabel": "Adapter counted \u2014 rank arithmetic at a new size",
+    "grader": {
+      "kind": "numeric",
+      "target": 32768,
+      "tolerancePct": 1,
+      "unit": "trainable parameters"
+    },
+    "passXp": 55,
+    "prompt": "A second matrix on the Loom is 2048\u00d72048. At LoRA rank 8, how many trainable parameters does its adapter carry?"
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Full fine-tuning moves every weight in the model \u2014 for a 70B machine, seventy billion numbers, plus optimiser states several times their size. The Loom's insight, from Hu et al.'s LoRA paper (2021), is that the update a task needs is far simpler than the model: the change \u0394W to a weight matrix has low intrinsic rank. So freeze W exactly as it shipped, and learn the update as a product of two thin matrices, \u0394W = BA \u2014 B of shape d\u00d7r, A of shape r\u00d7k, with rank r a small number like 8 or 16. Trainable parameters per matrix fall from d\u00d7k to r(d + k): for a 4096\u00d74096 matrix at rank 8, from 16,777,216 to 65,536 \u2014 a 256-fold reduction, per matrix, before the optimiser-state savings multiply it further."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "lora-loom"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The paper's headline measurements, which this level expects you to quote with their conditions attached: on GPT-3 175B, LoRA reduced trainable parameters by up to 10,000\u00d7 and GPU memory by about 3\u00d7 versus full fine-tuning with Adam, at comparable task quality. And the property production teams love: at serving time the adapter merges \u2014 W\u2032 = W + BA is computed once, and the deployed model is a single ordinary weight matrix. No adapter layers in the serving path, no added inference latency; swap behaviour by swapping which merged copy (or which adapter) you load. Rank is the dial: higher r, more capacity and more parameters, with returns that flatten \u2014 which is why the Deep treats r as a measured choice, not a default."
+      },
+      {
+        "kind": "paragraph",
+        "text": "LoRA is the famous member of a family \u2014 parameter-efficient fine-tuning, PEFT: adapters inserted between layers, prefix and prompt tuning (learned soft tokens), and their cousins. The family's shared creed: the pretrained model already contains most of the capability; training should buy the behaviour delta at the smallest parameter price that holds the eval bar. The Gatekeeper of this world has seen a design document that gets this arithmetic wrong by a factor of four. It will ask you to catch it."
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "lora",
+    "peft",
+    "low-rank-adaptation"
+  ],
+  "contentVersion": 1,
+  "departureLine": "The Loom is threaded and the rank arithmetic filed. Next survey: the Press, where models are squeezed to fit the machine you have.",
+  "difficulty": "advanced",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": null,
+    "reviewer": null,
+    "status": "pending"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Edward J. Hu et al., Microsoft",
+      "note": "The adapter paper: freeze the pretrained weights, train rank-decomposition matrices instead. On GPT-3 175B, LoRA cut trainable parameters by up to 10,000\u00d7 and GPU memory by 3\u00d7 against full fine-tuning with Adam \u2014 and the merged adapter adds no inference latency.",
+      "status": "verified",
+      "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2106.09685",
+      "verifiedOn": "2026-12-07",
+      "year": 2021
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Trainable = r \u00d7 (d + k): the rank times the sum of the two dimensions. The full matrix's d \u00d7 k is the number you are NOT training.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example: 1024\u00d71024 at rank 4 \u2192 4 \u00d7 (1024 + 1024) = 4 \u00d7 2048 = 8,192. Your matrix: 8 \u00d7 (2048 + \u27e6 ____ \u27e7).",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your Loom, nearly counted: 8 \u00d7 (2048 + 2048) = 8 \u00d7 4096 = \u27e6 ______ \u27e7 trainable parameters \u2014 against 4,194,304 in the full matrix, a 128-fold reduction.",
+      "tier": 3
+    }
+  ],
+  "id": "w6-l2",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "benchmark": {
+        "adapterParameters": 65536,
+        "fullParameters": 16777216,
+        "matrixD": 4096,
+        "matrixK": 4096,
+        "rank": 8
+      },
+      "mastery": {
+        "metric": "score01 = the trainable-parameter computation in the challenge, graded numerically.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "lora-loom",
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine.",
+        "grader": {
+          "kind": "numeric",
+          "target": 65536,
+          "tolerancePct": 1,
+          "unit": "trainable parameters"
+        },
+        "id": "w6-l2-prediction",
+        "prompt": "Before you thread the Loom: a 4096\u00d74096 matrix, LoRA rank 8. How many trainable parameters does the adapter carry?",
+        "reveal": "The count computes beside your committed number: r(d + k) = 8 \u00d7 (4096 + 4096) = 65,536 \u2014 against 16,777,216 for the full matrix."
+      },
+      "simulatedDataLabel": "Arithmetic bench \u2014 parameter counts are exact combinatorics, not measurements"
+    },
+    "instructions": "Thread the Loom on a 4096\u00d74096 weight matrix: freeze the base, weave rank-8 factors, and read the trainable count off the bench's benchmark card. The challenge moves to a second matrix size \u2014 the arithmetic must travel.",
+    "labType": "cost-calculator",
+    "title": "The Adapter Loom \u2014 Count the Threads"
+  },
+  "learningObjectives": [
+    "Explain LoRA's update \u0394W = BA and compute trainable parameters from rank and matrix shape",
+    "State the merge property \u2014 adapters fold back into the base weights with no added inference latency"
+  ],
+  "order": 2,
+  "prerequisites": [
+    "w6-l1"
+  ],
+  "role": "spine",
+  "schemaVersion": 1,
+  "slug": "lora-and-peft",
+  "status": "published",
+  "subtitle": "Train the difference, not the model \u2014 two thin matrices at a time",
+  "title": "LoRA & PEFT In Depth",
+  "type": "level",
+  "worldId": "world-06",
+  "xpReward": 75
+}

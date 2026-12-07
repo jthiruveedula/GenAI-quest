@@ -1,0 +1,170 @@
+{
+  "challenge": {
+    "artefactLabel": "Ledger balanced \u2014 active parameters computed",
+    "grader": {
+      "kind": "numeric",
+      "target": 2.5,
+      "tolerancePct": 2,
+      "unit": "B active parameters"
+    },
+    "passXp": 55,
+    "prompt": "The ledger's MoE carries a 2B shared trunk and 16 experts of 0.5B each, with top-1 routing. How many billions of parameters are active per token?"
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Side survey, and the last before the Gatekeeper. A dense model spends every parameter on every token: a 10B dense machine does 10B parameters' worth of arithmetic per token, and its memory and compute bills are the same number. A mixture-of-experts model splits its feed-forward layers into many expert sub-networks and routes each token to a few of them \u2014 Switch Transformer (Fedus et al., 2021) routed to exactly one, and scaled past a trillion total parameters while holding per-token cost near a small dense model's. The two numbers now part company: total parameters (what must be stored, what the capability roughly scales with) and active parameters per token (what serving actually pays for, token by token). Any architecture claim that quotes only the first number is a headline, not an analysis."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "tradeoff-ledger"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The ledger's toy shape makes the arithmetic concrete: a shared trunk of 2B parameters that every token uses, plus 16 experts of 0.5B each \u2014 10B total. Top-1 routing sends each token through one expert: active parameters per token are 2 + 0.5 = 2.5B, a quarter of the dense 10B's per-token cost, while all 10B must still sit in memory. The trade's other columns: routing adds load-balancing problems (popular experts overflow, unpopular ones starve), training instability the dense model doesn't have, and fine-tuning behaviour the field is still mapping. Sparse buys capability per serving dollar and pays in complexity and memory footprint. Whether the trade is good is an eval question, which is why the Observatory's instruments outrank this ledger's arithmetic."
+      },
+      {
+        "kind": "paragraph",
+        "text": "And the frontier column, surveyed honestly from December 2026: open-weight models now trail the frontier proprietary systems by months rather than years on most public benchmarks, and the practical question for a builder has shifted from 'can an open model do this?' to 'what do I gain by hosting \u2014 control, privacy, cost at scale, fine-tuning rights \u2014 against what I lose in raw capability and operational burden?' That is the same shape as every decision in this world: name what each option changes, measure against your own golden set, and distrust any answer that arrives as a headline. The Gatekeeper's review, next, is a document full of headlines. Bring the ledger."
+      },
+      {
+        "kind": "callout",
+        "text": "Side survey \u2014 one of three branches off the main road (with The Still & the Draft Table and Prompt-Injection Defense). The Gatekeeper opens on the spine plus any two of the three; the uncharted third stays open after the boss and still pays its XP.",
+        "variant": "key"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "moe",
+    "architecture-tradeoffs",
+    "open-weights"
+  ],
+  "contentVersion": 1,
+  "departureLine": "Side survey complete. The Deep's road is still there \u2014 the chart is wider now.",
+  "difficulty": "expert",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": null,
+    "reviewer": null,
+    "status": "pending"
+  },
+  "forkGroup": "w6-fork-a",
+  "goDeeper": [
+    {
+      "authorsOrOrg": "William Fedus, Barret Zoph, Noam Shazeer",
+      "note": "Mixture-of-experts with top-1 routing: each token is sent to a single expert, so a trillion-parameter model can cost like a far smaller dense one per token. Total parameters and active parameters part company here.",
+      "status": "verified",
+      "title": "Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2101.03961",
+      "verifiedOn": "2026-12-07",
+      "year": 2021
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Active = what one token touches: the shared trunk (always) plus the experts it is routed to. Top-1 means exactly one expert per token.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example: trunk 1B, 8 experts of 0.25B, top-2 routing \u2192 active = 1 + 2 \u00d7 0.25 = 1.5B. Your ledger: 2 + 1 \u00d7 \u27e6 ___ \u27e7.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your ledger, nearly balanced: trunk 2B always active; top-1 routing adds one expert of 0.5B; total per token = \u27e6 ___ \u27e7 B \u2014 a quarter of the dense machine's per-token spend, with all 10B still in memory.",
+      "tier": 3
+    }
+  ],
+  "id": "w6-l8",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "mastery": {
+        "metric": "score01 = the active-parameter computation in the challenge, graded numerically.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "tradeoff-ledger",
+      "opener": {
+        "grader": {
+          "correctIndex": 1,
+          "explanation": "Knowledge right, behaviour wrong, at scale, with prompting exhausted \u2014 that is the fine-tuning case exactly.",
+          "kind": "multiple-choice",
+          "options": [
+            "More retrieved documents",
+            "Fine-tuning \u2014 behaviour and format are what training durably changes",
+            "A still longer prompt",
+            "Lower temperature"
+          ]
+        },
+        "id": "w6-l8-opener",
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level.",
+        "prompt": "Retrieval opener (from The Method Bench): an assistant's facts are current and its retrieval is sound, but its answers arrive in the wrong register and format, ten thousand times a day, despite careful prompting. Which lever is the surveyed fix?",
+        "sourceLevel": "w6-l1",
+        "xpBonus": 5
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine.",
+        "grader": {
+          "correctIndex": 0,
+          "explanation": "Sparse routing is exactly the claim that active \u226a total. The audit question names the active count \u2014 and then asks for the eval scores that price the trade.",
+          "kind": "multiple-choice",
+          "options": [
+            "How many parameters are active per token \u2014 total parameters are storage and headline; active parameters are the per-token bill",
+            "What colour is the datacentre",
+            "How many GPUs were used in training",
+            "Whether the model is open-weight"
+          ]
+        },
+        "id": "w6-l8-prediction",
+        "prompt": "Before you open the ledger: a vendor announces a 1-trillion-parameter model 'at the serving cost of a 10B'. Which question audits the claim?",
+        "reveal": "The opened ledger appears beside your committed call."
+      },
+      "referenceModels": [
+        {
+          "activeParamsBillions": 10,
+          "id": "dense-10b",
+          "label": "Dense 10B",
+          "totalParamsBillions": 10
+        },
+        {
+          "activeParamsBillions": 2.5,
+          "id": "moe-10b",
+          "label": "MoE: 2B shared + 16 experts \u00d7 0.5B, top-1 routing",
+          "totalParamsBillions": 10
+        }
+      ],
+      "simulatedDataLabel": "Arithmetic bench \u2014 the MoE shape is a teaching toy; production expert counts and routing vary by model"
+    },
+    "instructions": "Open the ledger on two 10B machines \u2014 one dense, one mixture-of-experts with the bench's toy shape \u2014 and read both columns: what must be stored, and what each token actually spends. The challenge fixes the MoE's active count.",
+    "labType": "cost-calculator",
+    "title": "The Trade-Off Ledger \u2014 Total vs Active"
+  },
+  "learningObjectives": [
+    "Separate total parameters from active parameters per token in mixture-of-experts designs, and compute the active count for a toy MoE",
+    "Frame an architecture decision as a trade \u2014 capability, serving cost, openness \u2014 with the eval bar as arbiter"
+  ],
+  "order": 8,
+  "prerequisites": [
+    "w6-l1",
+    "w6-l2"
+  ],
+  "role": "fork",
+  "schemaVersion": 1,
+  "slug": "architecture-tradeoffs",
+  "status": "published",
+  "subtitle": "Total parameters are the headline; active parameters are the bill",
+  "title": "Architecture Trade-Offs & What's Next",
+  "type": "level",
+  "worldId": "world-06",
+  "xpReward": 75
+}

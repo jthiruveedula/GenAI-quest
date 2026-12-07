@@ -1,0 +1,207 @@
+{
+  "challenge": {
+    "artefactLabel": "Two windows aligned \u2014 patches, contrast, zero-shot",
+    "grader": {
+      "checks": [
+        {
+          "message": "The image enters the model as patch tokens in the shared embedding space",
+          "op": "eq",
+          "path": "imageBecomes",
+          "value": "patch-tokens"
+        },
+        {
+          "message": "CLIP-style alignment is learned contrastively \u2014 matched pairs pulled together, others pushed apart",
+          "op": "eq",
+          "path": "alignmentLearnedBy",
+          "value": "contrastive-objective"
+        },
+        {
+          "message": "Zero-shot means no task-specific training \u2014 not no training at all",
+          "op": "eq",
+          "path": "zeroShotMeans",
+          "value": "no-task-specific-training"
+        }
+      ],
+      "kind": "state-predicate"
+    },
+    "passXp": 55,
+    "prompt": "Leave the windows set: the image enters as patch tokens, the alignment is learned by a contrastive objective, and zero-shot means no task-specific training."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "The Deep has two windows, and through both of them the world arrives as tokens. A vision-language model cuts an image into patches, encodes the patches with a vision encoder into vectors, and projects those vectors into the language model's embedding space \u2014 after which the image is, mechanically, a sequence of tokens the transformer attends to alongside the words. Audio takes the analogous road: a waveform becomes spectrogram frames, then encoder tokens. Nothing mystical crosses the window; the craft is in the alignment \u2014 making the image of a harbour and the words 'a harbour' land near each other in the shared space, so one model can reason across both."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "two-windows"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The alignment's reference method is CLIP (Radford et al., 2021): train image and text encoders together on 400 million image\u2013caption pairs with a contrastive objective \u2014 pull each image toward its own caption, push it from the batch's other captions \u2014 until the shared space organises itself. The famous consequence is zero-shot classification: embed the image, embed candidate text prompts ('a photo of a ferry', 'a photo of a lighthouse'), and take the nearest \u2014 a classifier built from sentences, with no task-specific training, which on ImageNet matched a fully supervised ResNet-50. Zero-shot means exactly that \u2014 no examples of the task in training \u2014 not 'no training': the 400 million pairs were the training. LLaVA (2023) then showed the generative road: a CLIP-style vision encoder joined by a projection to a language model and instruction-tuned, so the model converses about images rather than merely matching them."
+      },
+      {
+        "kind": "paragraph",
+        "text": "A surveyor's note on sources, because the Deep's maps vary in kind: CLIP and LLaVA are papers, but many production vision-language and audio models publish their internals \u2014 context lengths, patch sizes, encoder choices, safety evaluations \u2014 in model cards and technical reports rather than papers, and some publish almost nothing. When a capability claim matters, cite the artefact that actually exists for that model, labelled as what it is. A number from a model card is a vendor's measurement; a number from a paper is a reviewed one; the chart should say which it is holding."
+      },
+      {
+        "kind": "callout",
+        "text": "Alignment is statistical, not semantic: the shared space puts near what co-occurred, and a model's confidence about an image is a distance in that space \u2014 not a perception, and not a verification. Ground truth still lives outside the window.",
+        "variant": "warning"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "multimodal",
+    "clip",
+    "contrastive-learning",
+    "vision-language"
+  ],
+  "contentVersion": 1,
+  "departureLine": "Both windows are open and the alignment is surveyed. Next survey: the side roads \u2014 a smuggler's gate and the architects' ledger.",
+  "difficulty": "expert",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": null,
+    "reviewer": null,
+    "status": "pending"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Alec Radford et al., OpenAI",
+      "note": "Contrastive pre-training on 400 million image\u2013text pairs: match each image to its caption against the batch's other captions, and zero-shot classification falls out \u2014 matching a fully supervised ResNet-50 on ImageNet without a single ImageNet label in training.",
+      "status": "verified",
+      "title": "Learning Transferable Visual Models From Natural Language Supervision (CLIP)",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2103.00020",
+      "verifiedOn": "2026-12-07",
+      "year": 2021
+    },
+    {
+      "authorsOrOrg": "Haotian Liu et al.",
+      "note": "A vision encoder joined to a language model by a projection, then instruction-tuned on generated multimodal data. Cited here as a paper; note for production work that many deployed vision-language models document their internals in model cards and technical reports rather than papers \u2014 read whichever artefact the builder actually published.",
+      "status": "verified",
+      "title": "Visual Instruction Tuning (LLaVA)",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2304.08485",
+      "verifiedOn": "2026-12-07",
+      "year": 2023
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Three settings: the image's form inside the model, the objective that aligned the spaces, and the precise scope of 'zero'. The lesson states each once, in order.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example: audio enters the same architecture as spectrogram-frame tokens \u2014 the modality changes, the form doesn't. The image's form is \u27e6 patch tokens / pixels in a grid file \u27e7. Set it, then name the objective that pulled captions and images together.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your windows, nearly open: image \u2192 patch tokens \u2713; alignment \u2192 contrastive objective \u2713. Final setting: zero-shot means no \u27e6 ___________ \u27e7 training \u2014 the 400 million pairs were training of the general kind, and the precision of the phrase is the lesson.",
+      "tier": 3
+    }
+  ],
+  "id": "w6-l6",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "candidates": [
+        {
+          "token": "harbour patches (water, masts, quay)",
+          "weight": 0.62
+        },
+        {
+          "token": "dawn patches (low sun, long shadows)",
+          "weight": 0.21
+        },
+        {
+          "token": "sky patches",
+          "weight": 0.11
+        },
+        {
+          "token": "indoor patches (none present)",
+          "weight": 0.06
+        }
+      ],
+      "focusToken": "harbour",
+      "mastery": {
+        "metric": "score01 = fraction of state checks satisfied: patch tokens, contrastive alignment, and the precise meaning of zero-shot.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "two-windows",
+      "opener": {
+        "grader": {
+          "correctIndex": 1,
+          "explanation": "FlashAttention is exact attention with IO-aware tiling. The speedup is bought with data movement, not with approximation.",
+          "kind": "multiple-choice",
+          "options": [
+            "Yes \u2014 it approximates the softmax for speed",
+            "No \u2014 it is exact; it changes memory traffic (tiling, no materialised score matrix), not the result",
+            "Yes \u2014 it drops the lowest-scoring tokens",
+            "Only for sequences over 1,000 tokens"
+          ]
+        },
+        "id": "w6-l6-opener",
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level.",
+        "prompt": "Retrieval opener (from The Engine Room): FlashAttention speeds up attention. Does it change the attention output compared with the naive computation?",
+        "sourceLevel": "w6-l4",
+        "xpBonus": 5
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine.",
+        "grader": {
+          "correctIndex": 1,
+          "explanation": "Zero-shot classification is nearest-neighbour over text-prompt embeddings. The capability is real; the mechanism is geometry, not recognition in the human sense.",
+          "kind": "multiple-choice",
+          "options": [
+            "The model recognised the ferry from its world knowledge",
+            "The image's embedding was compared against the embeddings of candidate text prompts, and 'a photo of a ferry' was nearest \u2014 classification as similarity in the shared space",
+            "The model searched the web for similar images",
+            "A hidden ferry classifier was fine-tuned at install time"
+          ]
+        },
+        "id": "w6-l6-prediction",
+        "prompt": "Before you open the windows: a CLIP-style model classifies a photo as 'ferry' with no ferry-specific training. Mechanically, what just happened?",
+        "reveal": "The alignment map appears beside your committed call."
+      },
+      "sentence": "a photo of a harbour at dawn",
+      "simulatedDataLabel": "Illustrative alignment map \u2014 similarities are the bench's fixed teaching values, not a live model's",
+      "targetState": {
+        "alignmentLearnedBy": "contrastive-objective",
+        "imageBecomes": "patch-tokens",
+        "zeroShotMeans": "no-task-specific-training"
+      }
+    },
+    "instructions": "Work the alignment bench: the survey caption's tokens on one side, the image's patch tokens on the other, the contrastive map between them. Set the surveyed state \u2014 how the image enters, what teaches the alignment, and what zero-shot means \u2014 and read the map for the focus token.",
+    "labType": "attention-heatmap",
+    "title": "Two Windows \u2014 Align the Modalities"
+  },
+  "learningObjectives": [
+    "Explain how an image enters a language model \u2014 patch tokens through a vision encoder, aligned to the text embedding space",
+    "State what CLIP's contrastive objective teaches and what 'zero-shot' precisely means"
+  ],
+  "order": 6,
+  "prerequisites": [
+    "w6-l4"
+  ],
+  "role": "spine",
+  "schemaVersion": 1,
+  "slug": "multimodal-models",
+  "status": "published",
+  "subtitle": "Two windows, one room \u2014 images and audio become tokens the model can attend to",
+  "title": "Multimodal Models: Vision-Language & Audio",
+  "type": "level",
+  "worldId": "world-06",
+  "xpReward": 75
+}

@@ -1,0 +1,230 @@
+{
+  "challenge": {
+    "artefactLabel": "Fault report \u2014 five planted faults",
+    "grader": {
+      "allowExtras": false,
+      "expected": [
+        "fault-lora-math",
+        "fault-int4-memory",
+        "fault-flash-approximate",
+        "fault-finetune-facts",
+        "fault-delimiter-defence"
+      ],
+      "kind": "set-match",
+      "labels": {
+        "fault-delimiter-defence": "Injection recorded as mitigated on delimiters alone",
+        "fault-finetune-facts": "Fine-tune-to-teach-facts programme, costed on the two wrong numbers",
+        "fault-flash-approximate": "FlashAttention mischaracterised as approximate",
+        "fault-int4-memory": "INT4 serving budgeted at the FP16 weight figure",
+        "fault-lora-math": "Adapter parameter count overstated 4\u00d7"
+      },
+      "minRecall": 0.8
+    },
+    "passXp": 180,
+    "prompt": "Find the planted faults in the design document. Four of the five opens the gate; all five earns the top grade. Select only faults you can stand behind \u2014 a false selection fails the report."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "The bureau is growing up: this document proposes its own fine-tuned model \u2014 a 70B open-weight base, LoRA adapters for the bureau's answer style, INT4 serving, a handbook programme, and a security sign-off. It is well formatted, confidently written, and wrong in five places. One error exists only because two others combine into a programme that cannot work. One hides behind a symptom \u2014 a green tick on a checklist. Every catch is checkable with arithmetic and definitions from this world's surveys; the Gatekeeper accepts no catch on authority, including its own. Audit the document the way the Deep taught you: recompute everything."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "design-review"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Work the review in the world's order: the Loom's arithmetic, the Press's scales, the engine room's definitions, the Method Bench's decision, and the Smuggler's Gate. The Gatekeeper opens on the spine plus any two fork branches; this survey passes on four of the five faults with a clean report \u2014 no false selections \u2014 and grades the full five."
+      }
+    ],
+    "minutes": 3
+  },
+  "concepts": [
+    "expert-review",
+    "adapter-arithmetic",
+    "memory-budgeting",
+    "method-selection",
+    "defence-honesty"
+  ],
+  "contentVersion": 1,
+  "departureLine": "The Deep Latent is charted, and the Atlas with it \u2014 every territory surveyed, every Gatekeeper answered. The bureau is yours now, surveyor.",
+  "difficulty": "expert",
+  "epilogue": "The review board reconvenes a week later over the corrected document. The adapter is costed at its true 131,072 parameters per matrix; the serving budget holds 35 GB of INT4 weights with the KV cache billed separately and honestly; FlashAttention is described as what it is \u2014 exact, and fast because it moves less data; the handbook programme is a retrieval project with a fine-tune reserved for the answer format; and the security page no longer says 'mitigated' \u2014 it lists the gate, the allow-list, and the test results. The document is shorter than the original. Correct documents usually are.",
+  "estimatedMinutes": 12,
+  "factCheck": {
+    "date": null,
+    "reviewer": null,
+    "status": "pending"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Edward J. Hu et al., Microsoft",
+      "note": "The adapter paper: freeze the pretrained weights, train rank-decomposition matrices instead. On GPT-3 175B, LoRA cut trainable parameters by up to 10,000\u00d7 and GPU memory by 3\u00d7 against full fine-tuning with Adam \u2014 and the merged adapter adds no inference latency.",
+      "status": "verified",
+      "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2106.09685",
+      "verifiedOn": "2026-12-07",
+      "year": 2021
+    },
+    {
+      "authorsOrOrg": "Tim Dettmers et al.",
+      "note": "4-bit NormalFloat (NF4), double quantization, and paged optimizers: a 65B model fine-tuned on a single 48GB GPU, with the Guanaco family reaching 99.3% of ChatGPT's score on the Vicuna benchmark. Compression and adaptation in one machine.",
+      "status": "verified",
+      "title": "QLoRA: Efficient Finetuning of Quantized LLMs",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2305.14314",
+      "verifiedOn": "2026-12-07",
+      "year": 2023
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Five faults, five surveys: the Loom's count, the Press's scale, the engine room's definition, the Method Bench's decision, the Gate's checklist. Recompute each claim from its own level's arithmetic \u2014 the document's confidence is not evidence.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example \u2014 a smaller claim of the same family: an adapter at rank 8 on 2048\u00d72048 is claimed at 65,536 parameters; the Loom says 8 \u00d7 (2048 + 2048) = 32,768 \u2014 the claim doubled the truth. Apply the same recomputation to the document's rank-16 claim before judging it: 16 \u00d7 (4096 + \u27e6 ____ \u27e7).",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your report, nearly complete: (1) adapter count \u2014 131,072 true vs 524,288 claimed \u2713; (2) INT4 weights \u2014 35 GB true vs 140 GB budgeted \u2713; (3) FlashAttention \u2014 exact, not approximate \u2713; (4) the handbook programme \u2014 the wrong lever, costed on faults (1) and (2) \u2713. One fault remains, on the security page: ask what the 'mitigated \u2713' tick actually \u27e6 records / proves \u27e7.",
+      "tier": 3
+    },
+    {
+      "costXp": 75,
+      "text": "Faults (1)\u2013(4) stand as in the previous hint. For the fifth: the defence is delimiters alone \u2014 no allow-list, no human gate, no attack test. The fault is recording injection as \u27e6 mitigated / eliminated by a future update \u27e7 on that evidence. Select all five faults.",
+      "tier": 4
+    }
+  ],
+  "id": "w6-boss",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "artefactNovelty": "This design document is authored fresh for the boss \u2014 no level artefact (loom count, press weight, KV ledger, softened distribution) is reused; its figures are new instances of the same arithmetic.",
+      "faults": [
+        {
+          "description": "The document claims 524,288 trainable parameters per adapted matrix at rank 16 on a 4096\u00d74096 matrix. The Loom's arithmetic: r(d + k) = 16 \u00d7 (4096 + 4096) = 131,072. The claim is four times the truth \u2014 the document appears to have costed rank 64, or multiplied where it should have added \u2014 and every downstream budget built on it inherits the error. Taught in LoRA & PEFT In Depth.",
+          "id": "fault-lora-math",
+          "kind": "direct",
+          "label": "Adapter parameter count overstated 4\u00d7",
+          "sourceLevel": "w6-l2"
+        },
+        {
+          "description": "The serving budget holds 140 GB for the 70B model's weights at INT4. The Press's arithmetic: 70 \u00d7 4 \u00f7 8 = 35 GB. 140 GB is the FP16 figure (70 \u00d7 16 \u00f7 8) \u2014 the plan provisions four times the memory the weights need, at four times the hardware cost, or silently intends to serve unquantised weights under a quantised label. Taught in Quantization: GPTQ, AWQ, NF4 / QLoRA.",
+          "id": "fault-int4-memory",
+          "kind": "direct",
+          "label": "INT4 serving budgeted at the FP16 weight figure",
+          "sourceLevel": "w6-l3"
+        },
+        {
+          "description": "The attention note budgets a 'small quality trade' for FlashAttention's speed. There is no trade to budget: FlashAttention is exact \u2014 the same attention output, computed with tiling so the score matrix never materialises in slow memory. A design that reserves quality margin for an exact algorithm misunderstands the engine it is deploying. Taught in Attention Internals.",
+          "id": "fault-flash-approximate",
+          "kind": "direct",
+          "label": "FlashAttention mischaracterised as approximate",
+          "sourceLevel": "w6-l4"
+        },
+        {
+          "description": "COMBINATION FAULT \u2014 the handbook programme proposes fine-tuning so the model 'knows the 2027 regulations': the wrong lever (facts that change belong in retrieval; training installs behaviour, not correctable knowledge), costed with the overstated adapter count and provisioned at the FP16 memory figure. Each arithmetic error alone merely distorts a budget; combined with the wrong method, they sign off an expensive training programme that cannot deliver its stated goal \u2014 the regulations will change again before the adapter does. Taught in Fine-Tuning vs Prompting vs RAG: The Decision.",
+          "id": "fault-finetune-facts",
+          "interactsWith": [
+            "fault-lora-math",
+            "fault-int4-memory"
+          ],
+          "kind": "combination",
+          "label": "Fine-tune-to-teach-facts programme, costed on the two wrong numbers",
+          "sourceLevel": "w6-l1"
+        },
+        {
+          "description": "SYMPTOM-ONLY FAULT \u2014 the surface evidence is a tidy checklist line, 'Injection: mitigated \u2713'. Underneath, the entire defence is delimiters around retrieved content: no tool allow-list, no human gate on sends, no attack test on record. Delimiters raise the attacker's cost; they are not a boundary, and no complete defence is known \u2014 the checklist records a hope as a control. Taught in Prompt-Injection Defense.",
+          "id": "fault-delimiter-defence",
+          "kind": "symptom-only",
+          "label": "Injection recorded as mitigated on delimiters alone",
+          "misleadingCue": "Security checklist line 'Injection: mitigated \u2713' \u2014 the tick records that a measure was added, not that any attack was tested against it.",
+          "sourceLevel": "w6-l7"
+        }
+      ],
+      "gateNote": "Engine gate per the decisions.md fork rule and the M1-16 route for world-06: spine waypoints (role=spine: w6-l1, w6-l2, w6-l3, w6-l4, w6-l6) complete + any 2 of the 3 fork waypoints (role=fork, forkGroup w6-fork-a: w6-l5, w6-l7, w6-l8) charted. prerequisites[] lists the spine only \u2014 fork waypoints are gated by the route quota, never by prerequisites (validator rule boss-fork-prereq).",
+      "mastery": {
+        "metric": "score01 (set-match recall over the five faults)",
+        "note": "B = 4 of 5 faults found (the pass bar \u2014 minRecall 0.8, zero extras), A = all 5. S = all 5 with no false selections banked across attempts (extrasBanked stays false). There is no C band at the Gatekeeper: below 4 of 5 the survey has not passed. Grades never gate the spine.",
+        "thresholds": {
+          "A": 1.0,
+          "B": 0.8,
+          "S": 1.0
+        }
+      },
+      "mode": "design-review",
+      "opener": {
+        "grader": {
+          "kind": "numeric",
+          "target": 32.5,
+          "tolerancePct": 2,
+          "unit": "GB"
+        },
+        "id": "w6-boss-opener",
+        "note": "60-second micro-challenge on new surface data: 65 \u00d7 4 \u00f7 8 = 32.5 GB. Correct banks 5 XP review bonus; a miss never blocks the boss.",
+        "prompt": "Retrieval opener (from The Compression Press): the bureau's 65B model is stored in NF4 \u2014 4 bits per weight. How many gigabytes of weights?",
+        "sourceLevel": "w6-l3",
+        "xpBonus": 5
+      },
+      "pipelineState": {
+        "attentionNote": "FlashAttention (approximate attention, small quality trade for speed)",
+        "baseModel": "70B open-weight",
+        "claimedAdapterParamsPerMatrix": 524288,
+        "claimedInt4WeightMemoryGB": 140,
+        "injectionPlan": "Retrieved content wrapped in delimiters \u2014 security checklist: 'Injection: mitigated \u2713'",
+        "knowledgePlan": "Fine-tune on the new harbour handbook so the model knows the 2027 regulations",
+        "loraMatrixShape": "4096\u00d74096",
+        "loraRank": 16,
+        "quantization": "INT4 (4 bits per weight)"
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine.",
+        "grader": {
+          "correctIndex": 0,
+          "explanation": "The programme multiplies the other errors into a project: wrong lever, wrong costing, wrong provisioning \u2014 and its deliverable (a model that 'knows' changeable regulations) decays from the day it ships.",
+          "kind": "multiple-choice",
+          "options": [
+            "The fine-tune-the-handbook programme \u2014 a full training effort aimed at a goal training cannot reach, budgeted on two wrong numbers",
+            "The attention note's wording",
+            "The adapter count, by itself",
+            "The checklist's formatting"
+          ]
+        },
+        "id": "w6-boss-prediction",
+        "prompt": "Before you inspect anything: five errors are planted in this document. Which single line will prove the most expensive if it ships uncorrected?",
+        "reveal": "Your committed call stays on your calibration record; the review now tests it."
+      },
+      "simulatedDataLabel": "Simulated design document \u2014 a teaching artefact, not a real proposal"
+    },
+    "instructions": "Inspect the design document's state table: the adapter costing, the serving budget, the attention note, the knowledge plan, and the security line. Select every fault you find \u2014 there are five. The fault descriptions are revealed after you pass.",
+    "labType": "pipeline-debug",
+    "title": "Gatekeeper Survey \u2014 Review the Design"
+  },
+  "learningObjectives": [
+    "Audit an expert design document and catch five planted errors \u2014 LoRA parameter arithmetic, INT4 memory, a mischaracterised FlashAttention, a fine-tune-to-teach-facts programme built on the first two errors, and a delimiter-only injection defence recorded as solved",
+    "Verify each catch by recomputing from the level's own arithmetic rather than from authority"
+  ],
+  "nextWorldTeaser": "There is no next territory \u2014 the Atlas is complete. What remains is the work itself: systems to build, measure, price, and defend, with every instrument in this Atlas now in your hands. Chart well.",
+  "order": 9,
+  "prerequisites": [
+    "w6-l1",
+    "w6-l2",
+    "w6-l3",
+    "w6-l4",
+    "w6-l6"
+  ],
+  "schemaVersion": 1,
+  "slug": "the-expert-review",
+  "status": "published",
+  "subtitle": "A design document for the bureau's own model \u2014 five errors, all of them confident",
+  "title": "The Expert Review",
+  "type": "boss",
+  "worldId": "world-06",
+  "xpReward": 200
+}
