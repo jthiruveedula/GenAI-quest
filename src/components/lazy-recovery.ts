@@ -82,7 +82,10 @@ export interface ChunkRecoveryDeps {
   reload?: () => void;
 }
 
-function defaultStorage(): ChunkRecoveryDeps["storage"] {
+function defaultStorage(): Pick<
+  Storage,
+  "getItem" | "setItem" | "removeItem"
+> | null {
   try {
     return typeof window !== "undefined" ? window.sessionStorage : null;
   } catch {
