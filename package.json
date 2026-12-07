@@ -11,7 +11,7 @@
   },
   "description": "GenAI Quest — a game-based Gen AI learning guide, from absolute beginner to very advanced.",
   "devDependencies": {
-    "@eslint/js": "^9.28.0",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",
     "@size-limit/file": "^11.2.0",
     "@types/node": "^22.15.0",
