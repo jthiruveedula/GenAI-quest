@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 2,
+  "contentVersion": 3,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -30,7 +30,7 @@
     "blocks": [
       {
         "kind": "paragraph",
-        "text": "The model hands you a probability distribution over next tokens. Decoding is the separate step that picks one token from it — and the settings you choose decide whether the output reads as careful, bland, inventive, or unhinged. Same model, same prompt, different dials, different product."
+        "text": "The model hands you a probability distribution over next tokens. Decoding is the separate step that picks one token from it — and the settings you choose decide whether the output reads as careful, bland, inventive, or unhinged. Same model, same prompt, different dials, different product. And the dial itself is an old friend: the Next-Token Dial from your first survey is the instrument this machine spins — here, for the first time, your hands are on its controls."
       },
       {
         "kind": "tryIt",

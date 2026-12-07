@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 2,
+  "contentVersion": 3,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -84,7 +84,7 @@
       {
         "kind": "callout",
         "variant": "key",
-        "text": "Fork waypoint: this level is one of three branches off the spine (with Embeddings & Position and Scaling Laws). Chart any two of the three branches — plus every spine waypoint — to open the Gatekeeper. The branch you skip stays open for XP and Mastery Grades."
+        "text": "Side survey — one of three branches off the coast road (with Embeddings & Position and Scaling Laws). The Gatekeeper opens on every spine waypoint plus any two of the three branches, so the road reaches it without this one. Chart it and the map is wider here; skip it and the route still runs — and the branch stays open for XP and Mastery Grades either way."
       }
     ]
   },
@@ -128,21 +128,16 @@
       },
       "opener": {
         "id": "w1-l7-opener",
-        "sourceLevel": "w1-l6",
+        "sourceLevel": "w1-l2",
         "xpBonus": 5,
-        "prompt": "Retrieval opener (from Sampling): a station must quote a legal clause word-for-word. Which temperature posture does it need?",
+        "prompt": "Retrieval opener (from Tokens & Tokenizers): how many GPT-2 tokens is 'Machines read pieces; people read words.'?",
         "grader": {
-          "kind": "multiple-choice",
-          "options": [
-            "1.8 — variety improves accuracy",
-            "0.9 — a balanced middle",
-            "≤ 0.3 — the favourite must dominate",
-            "Temperature does not affect the wording"
-          ],
-          "correctIndex": 2,
-          "explanation": "Verbatim work is a conservative-dial job: low temperature keeps the most likely token winning almost every draw."
+          "kind": "numeric",
+          "target": 9,
+          "tolerancePct": 0,
+          "unit": "tokens"
         },
-        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level."
+        "note": "60-second micro-challenge on new surface data (Mach | ines | read | pieces | ; | people | read | words | . — count computed with the bundled GPT-2 tokenizer). Sourced from w1-l2 — a direct prerequisite of this level under every fork order (panel R2 bug 3). Correct banks 5 XP review bonus; a miss never blocks the level."
       },
       "mastery": {
         "metric": "score01",

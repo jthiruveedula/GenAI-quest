@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 2,
+  "contentVersion": 3,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -85,21 +85,16 @@
       },
       "opener": {
         "id": "w1-l4-opener",
-        "sourceLevel": "w1-l3",
+        "sourceLevel": "w1-l1",
         "xpBonus": 5,
-        "prompt": "Retrieval opener (from Embeddings & Position): the same token appears at two positions with positional information OFF. Its two input vectors are…",
+        "prompt": "Retrieval opener (from What a Language Model Is): after 'The dog', a model assigns P(' barked') = 0.30. After 'The dog barked', it assigns P(' loudly') = 0.40. What is the probability of the full continuation ' barked loudly'?",
         "grader": {
-          "kind": "multiple-choice",
-          "options": [
-            "Different — position is baked into the token",
-            "Identical — nothing distinguishes them",
-            "Swapped with each other",
-            "Both zero"
-          ],
-          "correctIndex": 1,
-          "explanation": "Without positional information the input is a bag of token vectors: same token, same vector, any position."
+          "kind": "numeric",
+          "target": 0.12,
+          "tolerancePct": 5,
+          "unit": "probability"
         },
-        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level."
+        "note": "60-second micro-challenge on new surface data (0.30 × 0.40). Sourced from w1-l1 — a transitive prerequisite of this level under every fork order (panel R2 bug 3). Correct banks 5 XP review bonus; a miss never blocks the level."
       },
       "mastery": {
         "metric": "score01",

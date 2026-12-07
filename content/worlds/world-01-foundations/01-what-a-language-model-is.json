@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 2,
+  "contentVersion": 3,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -28,7 +28,7 @@
     "blocks": [
       {
         "kind": "paragraph",
-        "text": "A language model does one thing, over and over: it reads the text so far and outputs a probability for every token that could come next. Generating text means picking one of those tokens, appending it, and running the same step again. Everything a chatbot appears to \"know\" is expressed through those probabilities — there is no answer key inside."
+        "text": "First survey note. The machine in front of you does exactly one thing, over and over: it reads the text so far, and puts a probability on every token that could come next. Everything in this atlas — all six territories — is built on that one motion. Learn to read the dial, and the territory starts to make sense."
       },
       {
         "kind": "tryIt",
@@ -54,15 +54,15 @@
       },
       {
         "kind": "figure",
-        "figureId": "sorting-machine",
-        "alt": "Isometric sorting machine: text enters a chute and a probability dial shows the chances for the next token",
-        "caption": "The Sorting Machine: text in, a probability distribution over the next token out."
+        "figureId": "next-token-dial",
+        "alt": "The Next-Token Dial: text enters and a probability dial shows the chances for every token that could come next",
+        "caption": "The Next-Token Dial: text in, a probability distribution over the next token out."
       }
     ]
   },
   "lab": {
     "labType": "tokenizer",
-    "title": "The Sorting Machine — First Look",
+    "title": "The Next-Token Dial — First Look",
     "instructions": "Open the machine, feed it the prompt 'The cat', and look at the probability dial for the next token before you read the challenge. Notice that the machine never shows one answer — it shows a spread of candidates with probabilities.",
     "config": {
       "simulatedDataLabel": "Curated example distribution — not a live model run",
@@ -104,7 +104,7 @@
           "correctIndex": 0,
           "explanation": "The lab's curated distribution gives ' sat' p = 0.42 — the single most likely continuation, though far from certain."
         },
-        "reveal": "The Sorting Machine's candidate readout appears beside your committed call.",
+        "reveal": "The Next-Token Dial's candidate readout appears beside your committed call.",
         "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction — most learners are most wrong exactly when most confident."
       },
       "mastery": {

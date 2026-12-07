@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 2,
+  "contentVersion": 3,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -41,7 +41,7 @@
       },
       {
         "kind": "paragraph",
-        "text": "Work like a diagnostician: check the dials (how the next token is sampled), check the bench (what is stuffed into the context window, and what is pinned to it), check the wrapper (what happens when an answer is retried), and check the ledger (how usage was counted). The Gatekeeper opens on the spine plus any two fork branches — but this survey grades the full fault report: find all five to pass."
+        "text": "Survey it like a chart that's wrong. Walk the dials (how the next token is chosen), the bench (what's stuffed into the window, and what's pinned to it), the wrapper (what a retry re-sends), and the ledger (how the bill was counted). Four grounds, five faults — and one fault only exists where two grounds collide. The Gatekeeper opens on the spine plus any two fork branches; this survey passes on four of the five faults with a clean report — no false selections — and grades the full five."
       }
     ]
   },
@@ -84,25 +84,25 @@
         {
           "id": "fault-temperature-too-high",
           "sourceLevel": "w1-l6",
-          "description": "Temperature is set to 1.8 for factual policy answers, so the bot regularly samples low-probability tokens and invents policy details. Taught in Sampling: Temperature, Top-k, Top-p (w1-l6).",
+          "description": "Temperature is set to 1.8 for factual policy answers, so the bot regularly samples low-probability tokens and invents policy details. Taught in Sampling: Temperature, Top-k, Top-p.",
           "kind": "direct"
         },
         {
           "id": "fault-context-overflow",
           "sourceLevel": "w1-l5",
-          "description": "The full ticket history plus help-centre articles are stuffed to 9,640 tokens against an 8,192-token window, and the policy paragraph sits in the middle — truncated away and lost in the middle at once. Taught in Context Windows & Memory (w1-l5).",
+          "description": "The full ticket history plus help-centre articles are stuffed to 9,640 tokens against an 8,192-token window, and the policy paragraph sits in the middle — truncated away and lost in the middle at once. Taught in Context Windows & Memory.",
           "kind": "direct"
         },
         {
           "id": "fault-char-pricing",
           "sourceLevel": "w1-l2",
-          "description": "Usage was estimated in characters (47,200 characters ÷ 4 ≈ 11,800 tokens), but the tickets contain code and French text that tokenize far less efficiently, so the real count is 23,900 tokens — over double the estimate. Taught in Tokens & Tokenizers (w1-l2).",
+          "description": "Usage was estimated in characters (47,200 characters ÷ 4 ≈ 11,800 tokens), but the tickets contain code and French text that tokenize far less efficiently, so the real count is 23,900 tokens — over double the estimate. Taught in Tokens & Tokenizers.",
           "kind": "direct"
         },
         {
           "id": "fault-compounding-retry-storm",
           "sourceLevel": "w1-l6",
-          "description": "COMBINATION FAULT — two taught faults interacting. Temperature 1.8 (w1-l6) makes sampled answers disagree with each other, which trips the agreement-check wrapper; every retry re-sends the entire stuffed 9,640-token context (w1-l5), up to 4 extra times per ticket. Neither mis-setting alone multiplies spend — hot sampling with a lean context would be cheap, and a stuffed context sampled once is a fixed cost — but together they make the bill spike on busy days while ticket counts stay flat.",
+          "description": "COMBINATION FAULT — two taught faults interacting. Temperature 1.8 makes sampled answers disagree with each other, which trips the agreement-check wrapper; every retry re-sends the entire stuffed 9,640-token context, up to 4 extra times per ticket. Neither mis-setting alone multiplies spend — hot sampling with a lean context would be cheap, and a stuffed context sampled once is a fixed cost — but together they make the bill spike on busy days while ticket counts stay flat.",
           "kind": "combination",
           "interactsWith": [
             "fault-temperature-too-high",
@@ -112,7 +112,7 @@
         {
           "id": "fault-pinned-stale-policy",
           "sourceLevel": "w1-l5",
-          "description": "SYMPTOM-ONLY FAULT — the only surface evidence is the complaint that the bot quotes last month's refund window, plus the reassuring banner 'Policy v2.3 loaded ✓'. The banner is the misleading cue: v2.3 did load, but into the truncated middle of the context, while the packer keeps a pinned cached copy of v2.2 at the top of the bench — the text the model actually reads. Taught in Context Windows & Memory (w1-l5): what matters is what is on the bench, in a position the model can use.",
+          "description": "SYMPTOM-ONLY FAULT — the only surface evidence is the complaint that the bot quotes last month's refund window, plus the reassuring banner 'Policy v2.3 loaded ✓'. The banner is the misleading cue: v2.3 did load, but into the truncated middle of the context, while the packer keeps a pinned cached copy of v2.2 at the top of the bench — the text the model actually reads. Taught in Context Windows & Memory: what matters is what is on the bench, in a position the model can use.",
           "kind": "symptom-only",
           "misleadingCue": "Dashboard banner 'Policy v2.3 loaded ✓' — the current policy did load, but into the truncated middle, while the pinned v2.2 copy at the top of the bench is what the model reads."
         }
@@ -151,22 +151,22 @@
       "mastery": {
         "metric": "score01 (set-match recall over the five faults)",
         "thresholds": {
-          "C": 0.6,
           "B": 0.8,
           "A": 1.0,
           "S": 1.0
         },
-        "note": "C = 3 of 5 faults found, B = 4 of 5, A = all 5. S = all 5 with no false selections banked across attempts (the engine reads attempt history). Grades never gate the spine."
+        "note": "B = 4 of 5 faults found (the pass bar — minRecall 0.8, zero extras), A = all 5. S = all 5 with no false selections banked across attempts (extrasBanked stays false). There is no C band at the Gatekeeper: below 4 of 5 the survey has not passed. Grades never gate the spine."
       },
       "gateNote": "Engine gate per the decisions.md fork rule and the M1-16 route declared in worlds.json: spine waypoints (role=spine: w1-l1, w1-l2, w1-l4, w1-l5, w1-l6) complete + any 2 of the 3 fork waypoints (role=fork, forkGroup w1-fork-a: w1-l3, w1-l7, w1-l8) charted. prerequisites[] lists the spine only — fork waypoints are gated by the route quota, never by prerequisites (validator rule boss-fork-prereq)."
     },
     "completableOffline": true
   },
   "challenge": {
-    "prompt": "Find all five planted faults in the HelpDesk-1 pipeline. Select exactly the faults — no more, no fewer.",
+    "prompt": "Find the planted faults in the HelpDesk-1 pipeline. Four of the five opens the gate; all five earns the top grade. Select only faults you can stand behind — a false selection fails the report.",
     "grader": {
       "kind": "set-match",
       "allowExtras": false,
+      "minRecall": 0.8,
       "expected": [
         "fault-temperature-too-high",
         "fault-context-overflow",
@@ -197,7 +197,7 @@
     {
       "tier": 4,
       "costXp": 75,
-      "text": "Faults (1)–(4) stand as in the previous hint. For the fifth, compare two version numbers in the pipeline state: the policy version PINNED at the top of the bench against the version the banner claims was loaded. The fault is that the pinned copy is ⟦ the current policy / last month's policy ⟧ — and the fresh one sits where the model cannot use it. Select all five fault ids."
+      "text": "Faults (1)–(4) stand as in the previous hint. For the fifth, compare two version numbers in the pipeline state: the policy version PINNED at the top of the bench against the version the banner claims was loaded. The fault is that the pinned copy is ⟦ the current policy / last month's policy ⟧ — and the fresh one sits where the model cannot use it. Select all five faults."
     }
   ],
   "goDeeper": [

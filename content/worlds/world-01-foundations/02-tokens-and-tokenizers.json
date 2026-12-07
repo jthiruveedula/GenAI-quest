@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 2,
+  "contentVersion": 3,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -156,7 +156,7 @@
           "A": 0.9,
           "S": 1.0
         },
-        "note": "score01 = closeness to the true count; the standard challenge tolerates ±6%, the Surveyor's Shortcut tolerates 0% and an exact hit is an automatic S."
+        "note": "score01 = closeness to the true count; the standard challenge tolerates ±7% (15–17 passes), the Surveyor's Shortcut tolerates 0% and an exact hit is an automatic S."
       }
     },
     "completableOffline": true
@@ -166,7 +166,7 @@
     "grader": {
       "kind": "numeric",
       "target": 16,
-      "tolerancePct": 6,
+      "tolerancePct": 7,
       "unit": "tokens"
     },
     "passXp": 55,
