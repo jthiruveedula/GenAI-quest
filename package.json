@@ -17,7 +17,7 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
-    "@vitejs/plugin-react": "^4.4.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "ajv": "^8.20.0",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -26,8 +26,8 @@
     "size-limit": "^14.3.0",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.33.0",
-    "vite": "^6.3.0",
-    "vite-plugin-pwa": "^1.0.0",
+    "vite": "^8.4.1",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^4.1.12"
   },
   "name": "genai-quest",
@@ -49,5 +49,8 @@
     "check-motion": "node scripts/check-motion.mjs"
   },
   "type": "module",
-  "version": "1.2.0"
+  "version": "1.2.0",
+  "overrides": {
+    "@babel/plugin-transform-runtime": "^7.29.0"
+  }
 }
