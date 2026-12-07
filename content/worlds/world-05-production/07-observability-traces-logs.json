@@ -1,0 +1,195 @@
+{
+  "challenge": {
+    "artefactLabel": "Trace record completed \u2014 version, tokens, redaction",
+    "grader": {
+      "checks": [
+        {
+          "message": "Every model call must record the exact model version that served it",
+          "op": "eq",
+          "path": "modelVersionLogged",
+          "value": true
+        },
+        {
+          "message": "Token counts belong on the span \u2014 cost and latency investigations both start there",
+          "op": "eq",
+          "path": "tokenCountsLogged",
+          "value": true
+        },
+        {
+          "message": "Personal data is redacted at write time \u2014 a trace you cannot keep is a liability",
+          "op": "eq",
+          "path": "piiRedacted",
+          "value": true
+        }
+      ],
+      "kind": "state-predicate"
+    },
+    "passXp": 50,
+    "prompt": "Leave the record complete: model version logged, token counts logged, and personal data redacted at write time."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Side survey. The Trace Scope is the plateau's memory, and like the agent's vaults in the Highlands, what it keeps decides what can ever be known. A production trace records one request's whole journey as spans: the prompt as sent, the model and its exact version, tokens in and out, each retrieval and tool call with its inputs and outputs, the latency on both clocks, the cost. When a user reports 'it got worse on Tuesday', this record is the difference between an investigation and an argument: worse on which model version, which prompt revision, which traffic mix?"
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "trace-scope"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Two disciplines keep the Scope honest. Redaction: traces hold user data by default, so personal data is masked or dropped at write time \u2014 a log you cannot legally keep is a liability wearing an instrument's coat. And standardisation: the field is converging on shared attribute names \u2014 OpenTelemetry's GenAI semantic conventions define spans and attributes for model calls (the conventions live in their own repository now and remain experimental, so pin the version you adopt). A standard shape means your Tuesday investigation uses the same fields as your March one, across providers."
+      },
+      {
+        "kind": "paragraph",
+        "text": "The Scope's highest use is the loop it closes. Production failures, sampled and reviewed, become new golden-set cases \u2014 the Ledger grows from real weather, not imagination \u2014 and user feedback (corrections, re-asks, abandonments) is logged against the trace that earned it, so a thumbs-down is a pointer to evidence. Observability that ends at a dashboard is decoration. Observability that feeds the eval set is how a system gets measurably better instead of merely older. The Gatekeeper of this plateau keeps one trace with a hole in it; you will be asked what fell through."
+      },
+      {
+        "kind": "callout",
+        "text": "Side survey \u2014 one of three branches off the main road (with Cost Engineering and Reliability). The Gatekeeper opens on the spine plus any two of the three; the uncharted third stays open after the boss and still pays its XP.",
+        "variant": "key"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "observability",
+    "tracing",
+    "feedback-loops"
+  ],
+  "contentVersion": 1,
+  "departureLine": "Side survey complete. The plateau road is still there \u2014 the chart is wider now.",
+  "difficulty": "advanced",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": null,
+    "reviewer": null,
+    "status": "pending"
+  },
+  "forkGroup": "w5-fork-a",
+  "goDeeper": [
+    {
+      "authorsOrOrg": "OpenTelemetry Project (CNCF)",
+      "note": "The GenAI semantic conventions \u2014 standard attribute names for model, token usage, and operation on spans \u2014 moved from the main semantic-conventions repo into this dedicated one; still marked experimental as of this chart's December 2026 verification. Pin the convention version in your own pipelines.",
+      "status": "verified",
+      "title": "OpenTelemetry \u2014 Generative AI Semantic Conventions",
+      "type": "official-doc",
+      "url": "https://github.com/open-telemetry/semantic-conventions-genai",
+      "verifiedOn": "2026-12-07",
+      "year": 2026
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Ask of each missing field: which investigation dies without it? The version answers 'what changed', the tokens answer 'what did it cost', and the redaction answers 'may we keep this at all'.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example: a trace with latency but no token counts cannot distinguish a long prompt from a slow model \u2014 the missing field is the \u27e6 token counts / font choice \u27e7. Apply the same test to the version field.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your record, nearly complete: model version logged \u2713; token counts logged \u2713. Final field: the sample user text carries an email and a card fragment \u2014 it is stored only with \u27e6 __________ \u27e7 applied at write time.",
+      "tier": 3
+    }
+  ],
+  "id": "w5-l7",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "mastery": {
+        "metric": "score01 = fraction of state checks satisfied: version logged, tokens logged, PII redacted.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "trace-scope",
+      "opener": {
+        "grader": {
+          "kind": "numeric",
+          "target": 0.5,
+          "tolerancePct": 2,
+          "unit": "kappa"
+        },
+        "id": "w5-l7-opener",
+        "note": "60-second micro-challenge on new surface data: (0.80 \u2212 0.60) / (1 \u2212 0.60) = 0.20 / 0.40 = 0.50. Correct banks 5 XP review bonus; a miss never blocks the level.",
+        "prompt": "Retrieval opener (from The Judge's Bench): a second calibration reports observed agreement Po = 0.80 and chance agreement Pe = 0.60. Compute Cohen's kappa.",
+        "sourceLevel": "w5-l2",
+        "xpBonus": 5
+      },
+      "pipelineState": {
+        "missingFields": [
+          "modelVersion",
+          "inputTokens",
+          "outputTokens",
+          "costUsd"
+        ],
+        "modelCallFields": [
+          "prompt",
+          "latencyMs",
+          "finishReason"
+        ],
+        "sampleUserText": "\u2026booked under a.okafor@example.com, card ending 4417\u2026",
+        "spans": [
+          "http-ingest",
+          "retrieval",
+          "model-call",
+          "tool-call: timetable",
+          "response"
+        ],
+        "traceId": "tr-8841"
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine.",
+        "grader": {
+          "correctIndex": 1,
+          "explanation": "Attribution needs the variable recorded at the time. An unlogged model version makes every post-hoc story unfalsifiable \u2014 the hole in the record is the finding.",
+          "kind": "multiple-choice",
+          "options": [
+            "That the provider's silent model update caused it",
+            "Almost nothing attributable \u2014 without the version on each trace, the regression cannot be tied to the change that caused it",
+            "That the prompts regressed",
+            "That traffic mix is to blame"
+          ]
+        },
+        "id": "w5-l7-prediction",
+        "prompt": "Before you complete the record: eval scores dropped some time in the last month, and the traces never logged which model version served each request. What can the investigation conclude?",
+        "reveal": "The completed record appears beside your committed call."
+      },
+      "simulatedDataLabel": "Simulated production trace \u2014 illustrative record, not live traffic",
+      "targetState": {
+        "modelVersionLogged": true,
+        "piiRedacted": true,
+        "tokenCountsLogged": true
+      }
+    },
+    "instructions": "Inspect a production trace from the harbour assistant and set the record to its surveyed state: the model version logged with the call, token counts on every span, and personal data redacted at write time.",
+    "labType": "pipeline-debug",
+    "title": "The Trace Scope \u2014 Complete the Record"
+  },
+  "learningObjectives": [
+    "List what a production trace must record to make a regression attributable \u2014 model version, token counts, cost, the prompt and tool calls",
+    "Close the loop: turn logged production failures into new golden-set cases"
+  ],
+  "order": 7,
+  "prerequisites": [
+    "w5-l1",
+    "w5-l2"
+  ],
+  "role": "fork",
+  "schemaVersion": 1,
+  "slug": "observability-traces-logs",
+  "status": "published",
+  "subtitle": "You cannot fix what the record doesn't show \u2014 and the record is a design choice",
+  "title": "Observability: Traces, Logs, Feedback Loops",
+  "type": "level",
+  "worldId": "world-05",
+  "xpReward": 70
+}

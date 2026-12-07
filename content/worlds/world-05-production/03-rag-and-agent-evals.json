@@ -1,0 +1,158 @@
+{
+  "challenge": {
+    "artefactLabel": "Retrieval graded \u2014 MRR computed",
+    "grader": {
+      "kind": "numeric",
+      "target": 0.5833,
+      "tolerancePct": 2,
+      "unit": "MRR"
+    },
+    "passXp": 50,
+    "prompt": "Three queries return their first relevant passage at ranks 2, 1, and 4. Compute the mean reciprocal rank."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "A RAG system fails in two different countries. In the first, the retrieval never fetched the passage that answers the question \u2014 the generator is then innocent and eloquent about the wrong evidence. In the second, the right passage sat in the context and the generator ignored it, contradicted it, or embroidered beyond it. A single end-to-end score cannot tell these apart, and the fixes live in different workshops: chunking and ranking on one side, prompting and grounding on the other. So the Observatory grades the two sides separately, always."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "eval-split"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Retrieval gets ranking metrics. The bench uses mean reciprocal rank: for each query, take the rank of the first relevant passage \u2014 1st, 2nd, 4th \u2014 invert it (1, 1/2, 1/4), and average. MRR rewards getting something relevant near the top and is blind to everything after the first hit, which is why the Observatory pairs it with recall counts from the Archipelago's instruments. Generation gets the RAGAS family: faithfulness (do the answer's claims follow from the retrieved context?), answer relevance, context precision and recall \u2014 computed by models, which means the judge's caveats from the previous survey ride along: these are proxies with error bars, not verdicts from on high."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Agents get the same treatment, one level up: grade the trace, not just the outcome. A run that reached the right answer through a wrong tool call and a lucky guess is a failure wearing a costume; a run with a clean trace that hit a genuinely missing tool is a near-miss worth fixing differently. Outcome score, step efficiency, and trace audit \u2014 the Highlands' instruments, pointed at production. When a number moves, you should be able to say which machine moved it."
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "rag-evals",
+    "mrr",
+    "faithfulness"
+  ],
+  "contentVersion": 1,
+  "departureLine": "Retrieval and generation now carry separate grades. Next survey: the guardrails that stand in front of both.",
+  "difficulty": "intermediate",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": null,
+    "reviewer": null,
+    "status": "pending"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Shahul Es et al.",
+      "note": "Reference-free RAG metrics \u2014 faithfulness, answer relevance, context precision and recall \u2014 computed by models, so they inherit judge caveats: proxies for quality, not proof of it.",
+      "status": "verified",
+      "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2309.15217",
+      "verifiedOn": "2026-12-07",
+      "year": 2023
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Reciprocal rank inverts the rank: 1st \u2192 1, 2nd \u2192 1/2, 4th \u2192 1/4. Average the three reciprocals.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example on two queries: ranks 1 and 3 \u2192 reciprocals 1 and 1/3 \u2192 MRR = (1 + 0.333) / 2 \u2248 0.667. Your three: (1/2 + 1 + \u27e6 ____ \u27e7) / 3.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your bench, nearly graded: reciprocals 0.5, 1.0, 0.25; sum 1.75; divide by 3 \u2192 \u27e6 ______ \u27e7. File it next to the generation card \u2014 never merged into one number.",
+      "tier": 3
+    }
+  ],
+  "id": "w5-l3",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "documentTokens": 420,
+      "mastery": {
+        "metric": "score01 = the MRR computation in the challenge, graded numerically; the split-score state is the bench's fixed protocol.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "eval-split",
+      "opener": {
+        "grader": {
+          "kind": "numeric",
+          "target": 0.9,
+          "tolerancePct": 1,
+          "unit": "pass rate"
+        },
+        "id": "w5-l3-opener",
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level.",
+        "prompt": "Retrieval opener (from The Golden Ledger): the Ledger's 30-case golden set is run against a new prompt and 27 cases pass. What is the pass rate?",
+        "sourceLevel": "w5-l1",
+        "xpBonus": 5
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine.",
+        "grader": {
+          "correctIndex": 1,
+          "explanation": "RAGAS metrics are computed by models against the retrieved context. Faithfulness measures grounding in the context \u2014 not the context's own truth, and not with certainty.",
+          "kind": "multiple-choice",
+          "options": [
+            "Proof that 93% of the answer is true",
+            "A model-computed proxy: a judge model's estimate that the answer's claims follow from the retrieved context \u2014 useful, with error bars",
+            "A guarantee the retrieved context was correct",
+            "A human panel's verdict"
+          ]
+        },
+        "id": "w5-l3-prediction",
+        "prompt": "Before you run the split: a RAGAS faithfulness score of 0.93 lands on your desk. What exactly do you hold?",
+        "reveal": "The split cards appear beside your committed call."
+      },
+      "simulatedDataLabel": "Simulated split-bench run \u2014 ranks are the bench's fixed dataset",
+      "targetState": {
+        "generationScoredSeparately": true,
+        "retrievalScoredSeparately": true
+      },
+      "testSet": {
+        "firstRelevantRanks": [
+          2,
+          1,
+          4
+        ],
+        "generationCard": "faithfulness and answer relevance scored by the bench judge (RAGAS-style)",
+        "queries": 3
+      }
+    },
+    "instructions": "Run the split evaluation on the harbour question set: three queries, the rank of the first relevant passage recorded for each. The bench scores retrieval and generation on separate cards; your task is the retrieval arithmetic.",
+    "labType": "chunking-retrieval",
+    "title": "The Split Bench \u2014 Grade Each Machine"
+  },
+  "learningObjectives": [
+    "Split a RAG failure into a retrieval failure and a generation failure, and score each side separately",
+    "Compute mean reciprocal rank for a small ranked result set"
+  ],
+  "order": 3,
+  "prerequisites": [
+    "w5-l2"
+  ],
+  "role": "spine",
+  "schemaVersion": 1,
+  "slug": "rag-and-agent-evals",
+  "status": "published",
+  "subtitle": "Two machines in one trench coat \u2014 grade them separately",
+  "title": "RAG & Agent Evals",
+  "type": "level",
+  "worldId": "world-05",
+  "xpReward": 70
+}

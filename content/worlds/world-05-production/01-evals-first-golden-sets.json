@@ -1,0 +1,162 @@
+{
+  "challenge": {
+    "artefactLabel": "Golden Ledger opened \u2014 versioned, adversarial, barred",
+    "grader": {
+      "checks": [
+        {
+          "message": "The golden set must be versioned \u2014 a moved test makes every score a lie",
+          "op": "eq",
+          "path": "goldenSetVersioned",
+          "value": true
+        },
+        {
+          "message": "Adversarial cases belong in the set, not in someone's head",
+          "op": "eq",
+          "path": "adversarialCasesIncluded",
+          "value": true
+        },
+        {
+          "message": "The pass bar is written before the run, not negotiated after it",
+          "op": "eq",
+          "path": "passBarDefined",
+          "value": true
+        }
+      ],
+      "kind": "state-predicate"
+    },
+    "passXp": 50,
+    "prompt": "Leave the Ledger in its surveyed state: golden set versioned, adversarial cases included, pass bar defined in advance."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Welcome to the Observatory Plateau, where the bureau stops asking 'does it feel better?' and starts measuring. The first instrument is the Golden Ledger: a fixed set of test cases \u2014 real questions your users actually ask, the correct answers or grading rules written down, the awkward edge cases deliberately included \u2014 run against every version of your system, forever. A golden set is not a demo. A demo is chosen to flatter; a golden set is chosen to represent, including the cases where your system currently fails."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "eval-ledger"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Three disciplines make the Ledger trustworthy. It is built first \u2014 before the prompt tweaks and model swaps it will judge, so the target exists before anyone starts shooting at it. It is versioned \u2014 when a case changes, the change is recorded, because a score that moved because the test moved is a lie of a particular kind. And it carries a pass bar set in advance: not 'better than last time' but a number the team agreed the system must hold, so a regression is an event, not an opinion. HELM, Stanford's holistic evaluation framework, argues the same at field scale: broad, standardised, transparent measurement \u2014 or your number measures your benchmark."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Know the instrument's limits, too. A golden set measures the cases in it; production will invent cases outside it, which is why the Observatory pairs the Ledger with live feedback later in this world. And a single score hides its distribution: 90% overall can mean 100% on easy cases and 40% on the ones that matter. Read the failures, not just the figure. The eval is the beginning of the argument, never the end of one."
+      },
+      {
+        "kind": "callout",
+        "text": "Surveyor's rule for this whole plateau: every operational claim carries its date. Prices, limits, and model names in this world were verified in December 2026 and will drift \u2014 the methods are the durable part.",
+        "variant": "key"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "evals",
+    "golden-set",
+    "pass-bar"
+  ],
+  "contentVersion": 1,
+  "departureLine": "The Ledger is open and versioned. Next survey: the judge who grades the answers \u2014 and its blind spots.",
+  "difficulty": "beginner",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": null,
+    "reviewer": null,
+    "status": "pending"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Percy Liang et al., Stanford CRFM",
+      "note": "HELM's argument in one line: evaluate broadly, on standardised scenarios with transparent metrics, or the leaderboard number you ship on is measuring your benchmark, not your system. The Observatory's first instrument is built on it.",
+      "status": "verified",
+      "title": "Holistic Evaluation of Language Models (HELM)",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2211.09110",
+      "verifiedOn": "2026-12-07",
+      "year": 2022
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Three properties make a test set an instrument instead of a demo: it doesn't move silently, it includes the hard cases, and its bar was set before anyone ran it.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example: a spell-checker's test list kept in a chat thread, edited whenever it disagrees with the checker, is not versioned \u2014 its scores mean nothing. The Ledger property that fixes exactly that is \u27e6 __________ \u27e7.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your Ledger, nearly open: versioned \u2713; pass bar written in advance \u2713. Final property: the five adversarial cases \u2014 the non-existent sailing, the ambiguous names \u2014 are filed \u27e6 inside the set / in a separate notebook \u27e7.",
+      "tier": 3
+    }
+  ],
+  "id": "w5-l1",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "mastery": {
+        "metric": "score01 = fraction of state checks satisfied: versioned set, adversarial cases filed, pass bar written.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "eval-ledger",
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine.",
+        "grader": {
+          "correctIndex": 0,
+          "explanation": "Benchmarks measure the vendor's test; the golden set measures yours. Without a fixed target and a bar agreed in advance, 'better' is unfalsifiable.",
+          "kind": "multiple-choice",
+          "options": [
+            "A versioned golden set with a pre-agreed pass bar, so the swap is judged against a fixed target",
+            "A slide deck of the new model's benchmark scores",
+            "A vote among the engineers",
+            "Nothing \u2014 swap it and see how it feels"
+          ]
+        },
+        "id": "w5-l1-prediction",
+        "prompt": "Before you open the Ledger: your team is about to swap models next week. What should exist before the swap is even discussed?",
+        "reveal": "The opened Ledger appears beside your committed call."
+      },
+      "simulatedDataLabel": "Simulated eval ledger \u2014 illustrative cases, not a live system",
+      "targetState": {
+        "adversarialCasesIncluded": true,
+        "goldenSetVersioned": true,
+        "passBarDefined": true
+      },
+      "testSet": {
+        "cases": 30,
+        "composition": "18 routine timetable questions, 7 multi-hop archive questions, 5 adversarial cases (ambiguous place names, a sailing that does not exist, a question with no answer in the sources)",
+        "grading": "exact-match on times; rubric on summaries",
+        "name": "harbour-qa-golden-v1"
+      }
+    },
+    "instructions": "Set the Ledger to its surveyed state: the golden set versioned, the adversarial cases filed inside it rather than in someone's head, and the pass bar written down before the next run.",
+    "labType": "pipeline-debug",
+    "title": "The Golden Ledger \u2014 Open the Book"
+  },
+  "learningObjectives": [
+    "Define a golden set and say why it is built and versioned before the system it measures",
+    "Choose a pass bar and name what an eval score cannot tell you"
+  ],
+  "order": 1,
+  "prerequisites": [],
+  "role": "spine",
+  "schemaVersion": 1,
+  "slug": "evals-first-golden-sets",
+  "status": "published",
+  "subtitle": "The Observatory's first instrument is a question you can ask every day",
+  "title": "Evals First: Golden Sets & Metrics",
+  "type": "level",
+  "worldId": "world-05",
+  "xpReward": 70
+}
