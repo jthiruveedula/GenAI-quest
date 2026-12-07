@@ -1,0 +1,41 @@
+name: Feature idea
+description: A new lab, mechanic, level idea, or improvement to the quest
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome. Two house rules to know before you propose: labs must work in the browser with **no API key**, and every animation needs a reduced-motion equivalent. Ideas that fit those constraints travel furthest.
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What should exist that doesn't today?
+    validations:
+      required: true
+  - type: textarea
+    id: learner-value
+    attributes:
+      label: What would a learner be able to do (or understand) afterwards?
+      description: GenAI Quest grades artefacts, not recall — the strongest ideas end with the learner operating something.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does it belong?
+      options:
+        - A new lab / machine
+        - A new level or world content
+        - A game mechanic (XP, ranks, streaks, review, placement)
+        - The map / profile / completion Chart
+        - Accessibility or performance
+        - Somewhere else
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else?
+      description: Links to papers, tools, or examples of the idea done well elsewhere.
