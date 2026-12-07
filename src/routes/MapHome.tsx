@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { levelsForWorld, loadLevelsAsync, loadWorlds } from "../content/loader";
 import type { Level } from "../content/types";
 import {
@@ -8,6 +8,7 @@ import {
   worldPartition,
 } from "../engine";
 import { ContentLoadError } from "../components/ErrorBoundary";
+import { lazyWithRecovery } from "../components/lazy-recovery";
 import { useProgress } from "../components/progress-context";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
 import { bossGateState, buildStructure } from "./structure";
@@ -20,8 +21,10 @@ const STATE_LABEL = {
 } as const;
 
 // Level 0 (panel M1-5) is a lazy chunk: the landing playground must
-// never weigh down the entry bundle it sits on.
-const LevelZero = lazy(() => import("../features/level0/LevelZero"));
+// never weigh down the entry bundle it sits on. lazyWithRecovery
+// (v1.2.1): this was the chunk whose stale-build failure dead-ended
+// the home route — it now retries and heals by guarded reload.
+const LevelZero = lazyWithRecovery(() => import("../features/level0/LevelZero"));
 
 // Cinematic F4 (panel R2) / R3 A2 — the establishing shot fires at most
 // once per browser session (a full page load starts a new session;

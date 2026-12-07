@@ -7,12 +7,16 @@
  * ("The Atlas is downloaded — visited territory now works offline")
  * read as a false "you're offline" claim. The rule now:
  *   - the OFFLINE notice appears only when the browser is actually
- *     offline (initial state or a real online→offline transition),
- *     and outranks every other toast while it lasts;
+ *     offline (initial state or a real online→offline transition);
  *   - the offlineReady announcement is suppressed while offline —
  *     announced only in its truthful context, while online;
- *   - the update prompt is connectivity-independent but yields to
- *     the offline notice.
+ *   - the UPDATE prompt outranks both (v1.2.1): on the 2026-12-07
+ *     stale-build crash, the waiting update — the one action that
+ *     heals a stale shell — sat behind the downloaded announcement
+ *     while the old build dead-ended. A pending update is therefore
+ *     surfaced first, whatever the connectivity: restarting onto the
+ *     waiting service worker works offline too (its build is already
+ *     precached), and "Later" remains one tap away.
  */
 export type SwToastKind = "offline" | "refresh" | "ready";
 
@@ -25,10 +29,13 @@ export interface SwToastInput {
 }
 
 export function swToastKind(input: SwToastInput): SwToastKind | null {
+  // A waiting update surfaces first (v1.2.1) — it is the recovery
+  // path for a stale build, so it never queues behind the offline
+  // notice or the downloaded announcement.
+  if (input.needRefresh) return "refresh";
   if (!input.online) {
     return input.offlineDismissed ? null : "offline";
   }
-  if (input.needRefresh) return "refresh";
   if (input.offlineReady) return "ready";
   return null;
 }

@@ -23,7 +23,8 @@
  * never a crash.
  */
 
-import { createElement, lazy, Suspense, type ComponentType } from "react";
+import { createElement, Suspense, type ComponentType } from "react";
+import { lazyWithRecovery } from "../components/lazy-recovery";
 import type { LabType } from "../content/types";
 import type { LabComponent, LabProps, LabRegistration } from "./shared/types";
 
@@ -101,7 +102,9 @@ export function lazyLab(labType: LabType): ComponentType<LabProps> | undefined {
   if (!reg) return undefined;
   let comp = lazyCache.get(labType);
   if (!comp) {
-    comp = lazy(reg.load) as ComponentType<LabProps>;
+    // lazyWithRecovery (v1.2.1): lab chunks get the same stale-build
+    // retry + guarded reload as the route chunks.
+    comp = lazyWithRecovery(reg.load) as ComponentType<LabProps>;
     lazyCache.set(labType, comp);
   }
   return comp;
