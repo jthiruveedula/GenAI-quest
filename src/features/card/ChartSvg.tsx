@@ -22,6 +22,7 @@ import {
   chartSeedFingerprint,
   chartTextSummary,
   worldAccent,
+  worldStatusLabel,
   type ChartModel,
 } from "./chart-model";
 
@@ -55,6 +56,17 @@ export function ChartSvg({
   const seedDisplay = /^[0-9A-F]{12}$/.test(model.seed)
     ? model.seed
     : chartSeedFingerprint(model.seed);
+
+  // The coastline credit names only the artefacts that actually fed
+  // the line (v1.0.1 defect 3c): with neither surveyed, the coast is
+  // drawn from the seed alone and the footer must say so.
+  const coastlineCredit = (m: ChartModel): string => {
+    // artefactSeries draws from the token split when one exists,
+    // else the wheel — the credit follows the same precedence.
+    if (m.artefacts.tokenSplit !== null) return "COASTLINE GENERATED FROM YOUR TOKEN SPLIT";
+    if (m.artefacts.samplingShape !== null) return "COASTLINE GENERATED FROM YOUR SAMPLING WHEEL";
+    return "COASTLINE SKETCHED FROM THE SEED — SURVEY A LAB TO INK IT FROM YOUR OWN DATA";
+  };
 
   // Token chips: widths proportional to piece length, scaled to fit
   // the artefact row (912 px of usable width inside the frame).
@@ -186,7 +198,7 @@ export function ChartSvg({
             <text x="160" y={cy + 24} fontFamily={MONO} fontSize="18" fill={CHART_MUTED}>
               WORLD {world.order} — {fit(world.title.toUpperCase(), 26)} · {world.levelsCharted}/
               {world.levelsTotal} WAYPOINTS ·{" "}
-              {world.passed ? "GATEKEEPER PASSED — SEAL EARNED" : "NOT CHARTED"}
+              {worldStatusLabel(world)}
             </text>
           </g>
         );
@@ -294,7 +306,7 @@ export function ChartSvg({
         />
       ))}
       <text x="84" y="1216" fontFamily={MONO} fontSize="17" fill={CHART_MUTED}>
-        COASTLINE GENERATED FROM YOUR TOKEN SPLIT + WHEEL — SEED {seedDisplay}
+        {coastlineCredit(model)} — SEED {seedDisplay}
       </text>
 
       <text x="84" y="1278" fontFamily={MONO} fontSize="18" letterSpacing="2" fill={CHART_MUTED}>

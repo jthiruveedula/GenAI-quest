@@ -67,7 +67,7 @@ describe("ChartSvg", () => {
     expect(html).toContain("The Token Coast");
     expect(html).toContain("GATEKEEPER PASSED — SEAL EARNED");
     expect(html).toContain("TOKEN SPLIT");
-    expect(html).toContain("11 PIECES");
+    expect(html).toContain("10 PIECES");
     expect(html).toContain("GATEKEEPER RECALL");
     expect(html).toContain("80% FAULT SET");
     expect(html).toContain(model.coastlinePath.slice(0, 24));
@@ -105,5 +105,37 @@ describe("ChartSvg", () => {
     expect(html).toContain("TOKEN SPLIT — NOT YET SURVEYED");
     expect(html).toContain("NO GATEKEEPER FACED YET");
     expect(html).toContain("Novice Mapper");
+    // The coastline credit is honest when nothing is surveyed yet:
+    // the line is sketched from the seed, not "generated from" labs.
+    expect(html).toContain("COASTLINE SKETCHED FROM THE SEED");
+    expect(html).not.toContain("COASTLINE GENERATED FROM YOUR TOKEN SPLIT + WHEEL");
+  });
+
+  it("v1.0.1 defect 3: one charted waypoint — status, counts and credit agree", () => {
+    const base = createFreshProgress(new Date("2026-12-06T12:00:00Z"));
+    const progress: ProgressV1 = {
+      ...base,
+      levels: {
+        "w1-l1": {
+          status: "completed",
+          labCompleted: true,
+          challengePassed: true,
+          bestScore01: 1,
+          extrasBanked: false,
+          attempts: 1,
+          completedAt: "2026-12-06T00:00:00.000Z",
+          contentVersion: 1,
+        },
+      },
+    };
+    const model = buildChartModel(progress, worlds, levels, "2026-12-07");
+    const html = ssr(createElement(ChartSvg, { model }));
+    expect(html).toContain("CHARTING UNDER WAY");
+    expect(html).toContain("1/48 WAYPOINTS");
+    // Both artefacts surveyed from the single dial lab; the credit
+    // names the split that actually drew the coastline.
+    expect(html).not.toContain("TOKEN SPLIT — NOT YET SURVEYED");
+    expect(html).not.toContain("SAMPLING WHEEL — NOT YET SURVEYED");
+    expect(html).toContain("COASTLINE GENERATED FROM YOUR TOKEN SPLIT");
   });
 });

@@ -68,6 +68,24 @@
     "config": {
       "simulatedDataLabel": "Curated example distribution — not a live model run",
       "mode": "next-token-preview",
+      "starterText": "Tokenization is not the same as splitting words!",
+      "examples": [
+        {
+          "text": "Tokenization is not the same as splitting words!",
+          "tokens": [
+            "Token",
+            "ization",
+            " is",
+            " not",
+            " the",
+            " same",
+            " as",
+            " splitting",
+            " words",
+            "!"
+          ]
+        }
+      ],
       "prompt": "The cat",
       "candidates": [
         {
