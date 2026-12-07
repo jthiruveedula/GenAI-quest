@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "worldId": "world-01",
+  "status": "published",
+  "contentVersion": 1,
+  "factCheck": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null
+  },
+  "id": "w1-l8",
+  "slug": "scaling-laws",
+  "order": 8,
+  "type": "level",
+  "title": "Scaling Laws & Why Bigger Helped — Then Plateaued in Value",
+  "subtitle": "Power laws made growth predictable; compute-optimal training changed what 'bigger' should mean",
+  "estimatedMinutes": 6,
+  "difficulty": "intermediate",
+  "xpReward": 75,
+  "prerequisites": [
+    "w1-l7"
+  ],
+  "learningObjectives": [
+    "Read a log-log loss curve and state what a power-law scaling claim actually says",
+    "Apply the Chinchilla result — parameters and training tokens scaling roughly together, about 20 tokens per parameter in its regime — and state its limits"
+  ],
+  "concept": {
+    "minutes": 5,
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Kaplan et al. (2020) found something remarkable: as you scale up parameters, training data, and compute, test loss falls along smooth power laws — straight lines on a log-log plot, holding over many orders of magnitude. For the first time, the payoff from a much larger training run could be estimated before spending the money."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "read-the-curve"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The early reading of those laws favoured growing parameters fastest, which produced huge models trained on comparatively little data. Hoffmann et al. (2022) tested this directly: training many model sizes at fixed compute budgets, they found parameters and training tokens should scale roughly together — about 20 tokens per parameter in their regime. Their 70B-parameter Chinchilla, trained on 1.4 trillion tokens, outperformed the 280B-parameter Gopher, trained on 300 billion tokens, at comparable compute."
+      },
+      {
+        "kind": "callout",
+        "variant": "warning",
+        "text": "Handle the number with care: '~20 tokens per parameter' is a fitted result for one training regime, not a universal constant of nature. Many production models are deliberately trained far beyond it — extra training tokens are a one-time cost that makes every later inference cheaper and faster."
+      },
+      {
+        "kind": "comparison",
+        "columns": [
+          "Parameters",
+          "Training tokens"
+        ],
+        "rows": [
+          {
+            "label": "Gopher (2021)",
+            "cells": [
+              "280B",
+              "300B"
+            ]
+          },
+          {
+            "label": "Chinchilla (2022)",
+            "cells": [
+              "70B",
+              "1.4T"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "text": "Why did 'just scale it' plateau in value? Power laws cut both ways: each further halving of loss demands a multiplying of compute. Add finite high-quality data, and the fact that a model's lifetime cost is dominated by inference rather than training, and the frontier question changed from 'how big can we train?' to 'what is the cheapest model that is good enough, per answer, forever?'"
+      }
+    ]
+  },
+  "lab": {
+    "labType": "tokenizer",
+    "title": "The Compute Ledger — Counting a Corpus",
+    "instructions": "Training tokens are counted, not guessed. Tokenize the sample paragraph, scale its count up to corpus size with the ledger's multiplier, and feel how quickly 'a lot of text' becomes billions of tokens. Training compute is commonly approximated as C ≈ 6·N·D — 6 times parameters times training tokens.",
+    "config": {
+      "simulatedDataLabel": "Real GPT-2 tokenization of the sample; corpus figures are the published Gopher and Chinchilla numbers",
+      "mode": "data-scale",
+      "approximation": "C ≈ 6 * N * D (the standard approximation used in the scaling-law papers)",
+      "referenceModels": [
+        {
+          "name": "Gopher",
+          "paramsB": 280,
+          "tokensB": 300
+        },
+        {
+          "name": "Chinchilla",
+          "paramsB": 70,
+          "tokensB": 1400
+        }
+      ]
+    },
+    "completableOffline": true
+  },
+  "challenge": {
+    "prompt": "Using the Chinchilla-regime rule of thumb (about 20 training tokens per parameter), how many training tokens should a 7B-parameter model receive? Answer in billions of tokens.",
+    "grader": {
+      "kind": "numeric",
+      "target": 140,
+      "tolerancePct": 10,
+      "unit": "billion tokens"
+    },
+    "passXp": 55,
+    "artefactLabel": "Compute-optimal token estimate"
+  },
+  "hints": [
+    {
+      "tier": 1,
+      "costXp": 10,
+      "text": "Tokens = parameters × tokens-per-parameter. Both numbers you need are in the lesson."
+    },
+    {
+      "tier": 2,
+      "costXp": 25,
+      "text": "Worked example: a 1B-parameter model in this regime gets about 1 × 20 = 20 billion tokens."
+    },
+    {
+      "tier": 3,
+      "costXp": 50,
+      "text": "7 × 20 = 140 — so about 140 billion training tokens."
+    }
+  ],
+  "goDeeper": [
+    {
+      "title": "Scaling Laws for Neural Language Models",
+      "authorsOrOrg": "Kaplan et al.",
+      "year": 2020,
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2001.08361",
+      "note": "Power-law relationships between loss and parameters, data, and compute.",
+      "verifiedOn": "2026-12-06",
+      "status": "verified"
+    },
+    {
+      "title": "Training Compute-Optimal Large Language Models (Chinchilla)",
+      "authorsOrOrg": "Hoffmann et al.",
+      "year": 2022,
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2203.15556",
+      "note": "Compute-optimal training: parameters and training tokens should scale roughly together in the studied regime.",
+      "verifiedOn": "2026-12-06",
+      "status": "verified"
+    }
+  ],
+  "concepts": [
+    "scaling-laws",
+    "compute-optimal",
+    "chinchilla"
+  ]
+}

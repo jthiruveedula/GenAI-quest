@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "worldId": "world-01",
+  "status": "published",
+  "contentVersion": 1,
+  "factCheck": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null
+  },
+  "id": "w1-l4",
+  "slug": "the-transformer-block",
+  "order": 4,
+  "type": "level",
+  "title": "The Transformer Block, Gently",
+  "subtitle": "Attention moves information, the feed-forward network processes it, residuals keep it alive",
+  "estimatedMinutes": 5,
+  "difficulty": "intermediate",
+  "xpReward": 75,
+  "prerequisites": [
+    "w1-l3"
+  ],
+  "learningObjectives": [
+    "Trace one decoder block in order: masked self-attention, residual and normalisation, feed-forward network, residual and normalisation",
+    "State what scaled dot-product attention computes and why the scores are divided by √d_k before the softmax"
+  ],
+  "concept": {
+    "minutes": 5,
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "A Transformer is a stack of identical blocks — dozens, sometimes over a hundred. Each block does two jobs in turn: let tokens exchange information (attention), then let each token process what it gathered on its own (a feed-forward network). Around both jobs sit residual connections and layer normalisation, which keep the signal stable as it flows through the stack."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "plug-a-cord"
+      },
+      {
+        "kind": "formula",
+        "latex": "\\mathrm{Attention}(Q, K, V) = \\mathrm{softmax}\\!\\left(\\frac{QK^{\\top}}{\\sqrt{d_k}}\\right) V",
+        "caption": "Scaled dot-product attention: score every key against the query, scale, softmax into weights, and take a weighted sum of the values."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Each token produces a query, a key, and a value vector. A token's query is compared with every key to score relevance; the softmax turns scores into weights; the output is the weighted sum of values. The √d_k divisor matters: as vectors grow longer, raw dot products grow in magnitude and would push the softmax into saturated regions where learning stalls. Running several heads in parallel — each in its own projected subspace — lets the block track different kinds of relationship at once."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Decoder models add one twist: a causal mask. When predicting the next token, a position may only attend to itself and earlier positions — never the future. That single constraint is what makes the model safe to generate with: at run time, the future tokens genuinely do not exist yet."
+      },
+      {
+        "kind": "figure",
+        "figureId": "switchboard",
+        "alt": "A cord switchboard: each plugged cord connects one token to another, and cord thickness shows the attention weight",
+        "caption": "The Switchboard: plugging a cord from one token to another is an attention weight; switching boards is switching heads."
+      }
+    ]
+  },
+  "lab": {
+    "labType": "tokenizer",
+    "title": "The Switchboard — One Token's Journey",
+    "instructions": "Tokenize the sentence 'The animal didn't cross the street because it was too tired.' Pick the token 'it' and follow it through one decoder block in the trace view: which earlier tokens may it attend to, and which are masked off?",
+    "config": {
+      "simulatedDataLabel": "Hand-authored teaching trace — attention weights shown are illustrative, not a live model's",
+      "mode": "block-trace",
+      "sentence": "The animal didn't cross the street because it was too tired.",
+      "focusToken": "it"
+    },
+    "completableOffline": true
+  },
+  "challenge": {
+    "prompt": "Put the stages a token passes through in ONE decoder block in the correct order.",
+    "grader": {
+      "kind": "sequence-match",
+      "allowSubstitutions": false,
+      "expected": [
+        "token + position embedding",
+        "masked self-attention",
+        "first residual + layer norm",
+        "feed-forward network",
+        "second residual + layer norm"
+      ]
+    },
+    "passXp": 55,
+    "artefactLabel": "Decoder block stage order"
+  },
+  "hints": [
+    {
+      "tier": 1,
+      "costXp": 10,
+      "text": "Two sub-layers, each wrapped the same way. Which sub-layer must come first — the one that mixes tokens, or the one that works on each token alone?"
+    },
+    {
+      "tier": 2,
+      "costXp": 25,
+      "text": "Worked skeleton: attention is where tokens talk; the feed-forward network is where each token thinks alone. Each is followed by the same wrap: add the residual, then normalise."
+    },
+    {
+      "tier": 3,
+      "costXp": 50,
+      "text": "Order: token + position embedding → masked self-attention → first residual + layer norm → feed-forward network → second residual + layer norm."
+    }
+  ],
+  "goDeeper": [
+    {
+      "title": "Attention Is All You Need",
+      "authorsOrOrg": "Vaswani et al.",
+      "year": 2017,
+      "type": "paper",
+      "url": "https://arxiv.org/abs/1706.03762",
+      "note": "The original Transformer paper: self-attention, positional encoding, and the architecture every level in this world builds on.",
+      "verifiedOn": "2026-12-06",
+      "status": "verified"
+    }
+  ],
+  "concepts": [
+    "transformer-block",
+    "self-attention",
+    "causal-mask"
+  ]
+}

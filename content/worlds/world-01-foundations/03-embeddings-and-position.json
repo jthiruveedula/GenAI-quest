@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "worldId": "world-01",
+  "status": "published",
+  "contentVersion": 1,
+  "factCheck": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null
+  },
+  "id": "w1-l3",
+  "slug": "embeddings-and-position",
+  "order": 3,
+  "type": "level",
+  "title": "Embeddings Inside the Model & Positional Information",
+  "subtitle": "Every token becomes a vector — and order has to be added on purpose",
+  "estimatedMinutes": 5,
+  "difficulty": "beginner",
+  "xpReward": 70,
+  "prerequisites": [
+    "w1-l2"
+  ],
+  "learningObjectives": [
+    "Describe how a token becomes a vector: an embedding lookup plus positional information",
+    "Explain why order must be encoded explicitly — the same token at two positions must reach the model as different input"
+  ],
+  "concept": {
+    "minutes": 4,
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "The tokenizer hands the model a list of token IDs — row numbers. Each row of a large learned table, the embedding matrix, holds a vector of numbers for that token. Those vectors are trained, not designed: tokens that appear in similar contexts end up with vectors that behave similarly when the model computes with them."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "token-to-vector"
+      },
+      {
+        "kind": "paragraph",
+        "text": "There is a catch. The attention mechanism at the heart of the Transformer compares tokens with each other, and by itself it has no sense of sequence — shuffle the input and, without help, the comparisons are the same. 'Dog bites man' and 'man bites dog' contain identical tokens. Order has to be injected deliberately."
+      },
+      {
+        "kind": "paragraph",
+        "text": "The 2017 Transformer added a positional encoding to each token's vector: a pattern of sine and cosine waves at different frequencies, unique per position. The vector the first block actually processes is token embedding + positional information — so the same word at two positions enters the model as two different vectors."
+      },
+      {
+        "kind": "callout",
+        "variant": "warning",
+        "text": "Do not generalise the sine waves. Sinusoidal encoding is the original 2017 design; many modern models instead rotate vectors by position (RoPE) or add a distance penalty to attention scores (ALiBi). The universal claim is only this: some explicit position signal is always added — the mechanism varies by model."
+      },
+      {
+        "kind": "comparison",
+        "columns": [
+          "How position enters",
+          "Where you meet it"
+        ],
+        "rows": [
+          {
+            "label": "Sinusoidal (2017)",
+            "cells": [
+              "Adds fixed sine/cosine waves to the embedding",
+              "The original Transformer paper"
+            ]
+          },
+          {
+            "label": "RoPE",
+            "cells": [
+              "Rotates query and key vectors by an angle set by position",
+              "Many modern open models"
+            ]
+          },
+          {
+            "label": "ALiBi",
+            "cells": [
+              "Adds a penalty to attention scores that grows with distance",
+              "Some encoder and decoder models, e.g. BLOOM-style designs"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "lab": {
+    "labType": "tokenizer",
+    "title": "The Sorting Machine — From Pieces to Numbers",
+    "instructions": "Tokenize the two sentences 'dog bites man' and 'man bites dog'. The token IDs are identical — only their order differs. In the lab state, switch on positional information and confirm that the same token at a different position now produces a different input vector.",
+    "config": {
+      "simulatedDataLabel": "Toy 2-D teaching vectors — real model embeddings have hundreds to thousands of dimensions",
+      "mode": "token-to-vector",
+      "sentences": [
+        "dog bites man",
+        "man bites dog"
+      ],
+      "targetState": {
+        "positionAdded": true,
+        "sameTokenTwoPositions": "different-vectors",
+        "orderSwapChangesMeaning": true
+      }
+    },
+    "completableOffline": true
+  },
+  "challenge": {
+    "prompt": "Configure the lab so the model can tell the two sentences apart: positional information must be added, the same token at two positions must yield different input vectors, and swapping word order must change what the model sees. Leave the lab in that state and submit.",
+    "grader": {
+      "kind": "state-predicate",
+      "checks": [
+        {
+          "path": "positionAdded",
+          "op": "eq",
+          "value": true,
+          "message": "Positional information must be switched on"
+        },
+        {
+          "path": "sameTokenTwoPositions",
+          "op": "eq",
+          "value": "different-vectors",
+          "message": "The same token at two positions must produce different input vectors"
+        },
+        {
+          "path": "orderSwapChangesMeaning",
+          "op": "eq",
+          "value": true,
+          "message": "Swapping the word order must change the model's input"
+        }
+      ]
+    },
+    "passXp": 50,
+    "artefactLabel": "Position-aware input configuration"
+  },
+  "hints": [
+    {
+      "tier": 1,
+      "costXp": 10,
+      "text": "Ask what the model receives if you only hand it token IDs: can anything in that list say which token came first?"
+    },
+    {
+      "tier": 2,
+      "costXp": 25,
+      "text": "Worked example: with position off, 'dog' in position 1 and 'dog' in position 3 are the same vector. The lab's readout shows exactly this — flip the one switch that changes it."
+    },
+    {
+      "tier": 3,
+      "costXp": 50,
+      "text": "Set: positional information ON. Then check the readouts: same token, two positions → different vectors; swapped order → different input. Submit with all three true."
+    }
+  ],
+  "goDeeper": [
+    {
+      "title": "Attention Is All You Need",
+      "authorsOrOrg": "Vaswani et al.",
+      "year": 2017,
+      "type": "paper",
+      "url": "https://arxiv.org/abs/1706.03762",
+      "note": "The original Transformer paper: self-attention, positional encoding, and the architecture every level in this world builds on.",
+      "verifiedOn": "2026-12-06",
+      "status": "verified"
+    }
+  ],
+  "concepts": [
+    "embeddings-inside-model",
+    "positional-encoding"
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "worldId": "world-01",
+  "status": "published",
+  "contentVersion": 1,
+  "factCheck": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null
+  },
+  "id": "w1-l6",
+  "slug": "sampling-decoding",
+  "order": 6,
+  "type": "level",
+  "title": "Sampling: Temperature, Top-k, Top-p",
+  "subtitle": "Three different dials on the same distribution — set them by task, not by habit",
+  "estimatedMinutes": 5,
+  "difficulty": "intermediate",
+  "xpReward": 75,
+  "prerequisites": [
+    "w1-l5"
+  ],
+  "learningObjectives": [
+    "Choose temperature, top-k, and top-p settings for a task and justify the choice",
+    "Explain how temperature rescales logits before the softmax, and why top-k and top-p are different mechanisms"
+  ],
+  "concept": {
+    "minutes": 4,
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "The model hands you a probability distribution over next tokens. Decoding is the separate step that picks one token from it — and the settings you choose decide whether the output reads as careful, bland, inventive, or unhinged. Same model, same prompt, different dials, different product."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "spin-the-roulette"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Temperature divides the logits by T before the softmax. Below 1, differences are amplified and the favourite dominates — the distribution sharpens. Above 1, the distribution flattens and long-shot tokens get real chances. As T approaches 0, sampling approaches greedy decoding: always take the argmax."
+      },
+      {
+        "kind": "callout",
+        "variant": "myth",
+        "text": "Myth: temperature 0 guarantees identical answers from an API. It makes greedy choice the goal, but served systems batch requests, run on parallel hardware, and round floating-point numbers differently — outputs can still vary. Near-deterministic is not a determinism guarantee."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Top-k and top-p both fence off the tail, but differently. Top-k keeps a fixed count — the k most likely tokens, whatever their probabilities. Top-p (nucleus sampling) keeps the smallest set whose cumulative probability reaches p, so the set breathes: two or three tokens when the model is confident, dozens when it is genuinely torn. They are often combined, but they are not the same dial."
+      },
+      {
+        "kind": "figure",
+        "figureId": "roulette-wheel",
+        "alt": "A roulette wheel whose pocket widths equal token probabilities; raising the temperature re-cuts the pockets toward equal widths",
+        "caption": "The Roulette Wheel: pocket width is probability. Temperature re-cuts the pockets; top-p fences off the tail pockets."
+      }
+    ]
+  },
+  "lab": {
+    "labType": "sampling-visualizer",
+    "title": "The Roulette Wheel — Two Stations",
+    "instructions": "Work both stations. Station A drafts a factual support answer that must quote policy exactly. Station B brainstorms names for a coffee shop. Set temperature and top-p for each, spin, and watch how the distribution — and the outputs — change.",
+    "config": {
+      "simulatedDataLabel": "Curated fixed logit vector — the maths (softmax, top-k, top-p) is real, the logits are a teaching example",
+      "mode": "two-stations",
+      "stations": [
+        {
+          "id": "factual",
+          "label": "Station A — factual support answer",
+          "stateShape": {
+            "temperature": "number 0..2",
+            "topP": "number 0..1"
+          }
+        },
+        {
+          "id": "creative",
+          "label": "Station B — coffee-shop name brainstorm",
+          "stateShape": {
+            "temperature": "number 0..2",
+            "topP": "number 0..1"
+          }
+        }
+      ]
+    },
+    "completableOffline": true
+  },
+  "challenge": {
+    "prompt": "Leave both stations configured for their jobs and submit: the factual station must stay conservative (temperature at most 0.3), and the brainstorming station must stay genuinely open (temperature at least 0.8, top-p at least 0.9).",
+    "grader": {
+      "kind": "state-predicate",
+      "checks": [
+        {
+          "path": "factual.temperature",
+          "op": "lte",
+          "value": 0.3,
+          "message": "Factual answers need a conservative temperature (≤ 0.3)"
+        },
+        {
+          "path": "creative.temperature",
+          "op": "gte",
+          "value": 0.8,
+          "message": "Brainstorming needs the tail alive (temperature ≥ 0.8)"
+        },
+        {
+          "path": "creative.topP",
+          "op": "gte",
+          "value": 0.9,
+          "message": "Brainstorming needs a wide nucleus (top-p ≥ 0.9)"
+        }
+      ]
+    },
+    "passXp": 55,
+    "artefactLabel": "Per-task sampling configuration"
+  },
+  "hints": [
+    {
+      "tier": 1,
+      "costXp": 10,
+      "text": "Match the dial to the cost of a weird token: in a policy quote a weird token is a liability; in a brainstorm it is the point."
+    },
+    {
+      "tier": 2,
+      "costXp": 25,
+      "text": "Worked example: at temperature 0.2 the wheel is so peaked that the favourite wins almost every spin — right for extraction, useless for names. What does the opposite station need?"
+    },
+    {
+      "tier": 3,
+      "costXp": 50,
+      "text": "Set Station A: temperature ≈ 0.2 (anything ≤ 0.3). Station B: temperature ≈ 1.0 (anything ≥ 0.8) with top-p ≈ 0.95 (anything ≥ 0.9). Submit."
+    }
+  ],
+  "goDeeper": [
+    {
+      "title": "Language Models are Few-Shot Learners (GPT-3)",
+      "authorsOrOrg": "Brown et al.",
+      "year": 2020,
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2005.14165",
+      "note": "GPT-3: autoregressive next-token prediction at scale, and how sampling settings are reported in a research paper.",
+      "verifiedOn": "2026-12-06",
+      "status": "verified"
+    }
+  ],
+  "concepts": [
+    "sampling",
+    "temperature",
+    "top-p",
+    "top-k"
+  ]
+}

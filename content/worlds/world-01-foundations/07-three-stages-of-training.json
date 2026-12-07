@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "worldId": "world-01",
+  "status": "published",
+  "contentVersion": 1,
+  "factCheck": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null
+  },
+  "id": "w1-l7",
+  "slug": "three-stages-of-training",
+  "order": 7,
+  "type": "level",
+  "title": "Pretraining, Fine-tuning, RLHF — The Three Stages",
+  "subtitle": "Next-token prediction builds the base; demonstrations and feedback teach it to behave",
+  "estimatedMinutes": 5,
+  "difficulty": "intermediate",
+  "xpReward": 70,
+  "prerequisites": [
+    "w1-l6"
+  ],
+  "learningObjectives": [
+    "Order the three training stages and state what each stage changes",
+    "Explain the InstructGPT pipeline — SFT, then a reward model, then PPO — and why scale alone did not make GPT-3 follow instructions"
+  ],
+  "concept": {
+    "minutes": 4,
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Stage one is pretraining: next-token prediction over enormous text corpora. This is where the model absorbs most of its language skill and factual patterns. But a pretrained base model is a text continuer, not an assistant — ask it a question and it may continue with more questions, because that is what documents look like."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "order-the-stages"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Stage two is supervised fine-tuning (SFT): trainers write demonstration answers in the desired style, and the model is fine-tuned on them. The model learns the shape of being helpful — answer the question, follow the format — from examples, the way an apprentice learns from watching finished work."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Stage three, in the InstructGPT recipe, is reinforcement learning from human feedback. First, humans rank several model outputs for the same prompt, and a reward model is trained to predict those rankings. Then the language model is optimised against that reward model with the PPO algorithm. Ouyang et al. showed this alignment pipeline mattered more than scale alone: GPT-3's size did not by itself make it follow intent."
+      },
+      {
+        "kind": "callout",
+        "variant": "myth",
+        "text": "Myth: RLHF is where the model learns its facts. Facts and language patterns come overwhelmingly from pretraining; SFT and RLHF mostly shape behaviour — what to say, how to say it, what to refuse. Behaviour stages steer the machine; they are not its library."
+      },
+      {
+        "kind": "comparison",
+        "columns": [
+          "Trained on",
+          "What changes"
+        ],
+        "rows": [
+          {
+            "label": "Pretraining",
+            "cells": [
+              "Large text corpora, next-token objective",
+              "Language skill and factual patterns — the base model"
+            ]
+          },
+          {
+            "label": "SFT",
+            "cells": [
+              "Human-written demonstration answers",
+              "Instruction-following shape and style"
+            ]
+          },
+          {
+            "label": "RLHF",
+            "cells": [
+              "Human rankings → reward model → PPO",
+              "Which outputs are preferred; refusal and helpfulness behaviour"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "lab": {
+    "labType": "tokenizer",
+    "title": "The Training Line — What the Model Reads",
+    "instructions": "Before anything can be trained, text must be tokenized. Run the three sample snippets — a web paragraph, a demonstration answer, and a ranked pair — through the machine and notice: every stage consumes tokens, but each stage trains on a different kind of example.",
+    "config": {
+      "simulatedDataLabel": "Scripted training-line exercise with real GPT-2 tokenization — no model is trained",
+      "mode": "corpus-preview",
+      "snippets": [
+        {
+          "stage": "pretraining",
+          "text": "The history of the steam engine begins long before the industrial revolution."
+        },
+        {
+          "stage": "sft",
+          "text": "Question: What is a token? Answer: A token is a piece of text from a learned vocabulary."
+        },
+        {
+          "stage": "rlhf",
+          "text": "Answer A: A token is a word. Answer B: A token is a piece of text, often smaller than a word. (Humans ranked B above A.)"
+        }
+      ]
+    },
+    "completableOffline": true
+  },
+  "challenge": {
+    "prompt": "Put the four steps of the InstructGPT training pipeline in the order they must happen.",
+    "grader": {
+      "kind": "sequence-match",
+      "allowSubstitutions": false,
+      "expected": [
+        "pretraining",
+        "supervised fine-tuning",
+        "reward model training",
+        "PPO optimisation"
+      ]
+    },
+    "passXp": 50,
+    "artefactLabel": "Training pipeline order"
+  },
+  "hints": [
+    {
+      "tier": 1,
+      "costXp": 10,
+      "text": "One stage needs a working base model, one needs demonstration answers, and one needs a trained reward model before it can start. What depends on what?"
+    },
+    {
+      "tier": 2,
+      "costXp": 25,
+      "text": "Worked dependency: PPO optimises against the reward model, so the reward model must be trained first — and it is trained on rankings of outputs from the SFT model."
+    },
+    {
+      "tier": 3,
+      "costXp": 50,
+      "text": "Order: pretraining → supervised fine-tuning → reward model training → PPO optimisation."
+    }
+  ],
+  "goDeeper": [
+    {
+      "title": "Training Language Models to Follow Instructions with Human Feedback (InstructGPT)",
+      "authorsOrOrg": "Ouyang et al.",
+      "year": 2022,
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2203.02155",
+      "note": "The three-stage InstructGPT pipeline: SFT, then a reward model trained on human comparisons, then PPO.",
+      "verifiedOn": "2026-12-06",
+      "status": "verified"
+    },
+    {
+      "title": "Language Models are Few-Shot Learners (GPT-3)",
+      "authorsOrOrg": "Brown et al.",
+      "year": 2020,
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2005.14165",
+      "note": "GPT-3: autoregressive next-token prediction at scale, and how sampling settings are reported in a research paper.",
+      "verifiedOn": "2026-12-06",
+      "status": "verified"
+    }
+  ],
+  "concepts": [
+    "pretraining",
+    "fine-tuning",
+    "rlhf"
+  ]
+}

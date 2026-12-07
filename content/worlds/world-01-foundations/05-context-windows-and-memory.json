@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "worldId": "world-01",
+  "status": "published",
+  "contentVersion": 1,
+  "factCheck": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null
+  },
+  "id": "w1-l5",
+  "slug": "context-windows-and-memory",
+  "order": 5,
+  "type": "level",
+  "title": "Context Windows & Memory",
+  "subtitle": "A finite workbench measured in tokens — everything on it competes for space",
+  "estimatedMinutes": 5,
+  "difficulty": "intermediate",
+  "xpReward": 70,
+  "prerequisites": [
+    "w1-l4"
+  ],
+  "learningObjectives": [
+    "Use a context window as a finite working set measured in tokens, shared by the prompt, history, retrieved text, and the reply itself",
+    "Predict lost-in-the-middle failures from the U-shaped position bias in long contexts"
+  ],
+  "concept": {
+    "minutes": 4,
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Picture a workbench. Everything the model can use for its next token must be lying on the bench: the system prompt, the conversation so far, any retrieved documents, and — easy to forget — the reply it is in the middle of writing. The bench has a hard edge: the context window, measured in tokens. Whatever falls off the edge is, to the model, as if it never happened."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "pack-the-workbench"
+      },
+      {
+        "kind": "paragraph",
+        "text": "During generation the model caches the key and value vectors it computed for past tokens — the KV cache — so each new token doesn't force a recomputation of the whole bench. That cache is inference machinery: it speeds things up and eats memory, but it is not long-term memory. Close the conversation and it is gone, unless the application stored the text and sends it back in next time."
+      },
+      {
+        "kind": "paragraph",
+        "text": "A bigger bench does not mean everything on it is used equally well. Liu et al. (2023) showed a U-shaped pattern: models use information at the very start and the very end of a long context best, and information buried in the middle worst — the 'lost in the middle' effect. Placement is a design decision, not an afterthought."
+      },
+      {
+        "kind": "callout",
+        "variant": "myth",
+        "text": "Myth: a million-token window means the model remembers everything in it perfectly. Window size is a capacity limit, not a recall guarantee — and every token on the bench is paid for, in money and in latency, on every request."
+      },
+      {
+        "kind": "figure",
+        "figureId": "workbench",
+        "alt": "A workbench covered with paper piles for the system prompt, history, and documents; one pile is about to slide off the bench edge, which marks the window limit",
+        "caption": "The Workbench: piles are re-read every turn, the bench edge is the window limit, and the pile about to fall is the one the model is about to lose."
+      }
+    ]
+  },
+  "lab": {
+    "labType": "tokenizer",
+    "title": "The Workbench — Pack the Bench",
+    "instructions": "Load the bench with the four piles shown and read the token counter for each: system prompt, retrieved documents, conversation history, and the reply still to be written. The window is 8,192 tokens.",
+    "config": {
+      "simulatedDataLabel": "Fixed teaching piles with real token counts — not your data",
+      "mode": "context-budget",
+      "windowTokens": 8192,
+      "piles": [
+        {
+          "label": "system prompt",
+          "tokens": 640
+        },
+        {
+          "label": "retrieved documents",
+          "tokens": 3800
+        },
+        {
+          "label": "conversation history",
+          "tokens": 2950
+        },
+        {
+          "label": "reply",
+          "tokens": null
+        }
+      ]
+    },
+    "completableOffline": true
+  },
+  "challenge": {
+    "prompt": "The window is 8,192 tokens. The system prompt takes 640, retrieved documents take 3,800, and the conversation history takes 2,950. How many tokens remain for the model's reply?",
+    "grader": {
+      "kind": "numeric",
+      "target": 802,
+      "tolerancePct": 2,
+      "unit": "tokens"
+    },
+    "passXp": 50,
+    "artefactLabel": "Remaining context budget calculation"
+  },
+  "hints": [
+    {
+      "tier": 1,
+      "costXp": 10,
+      "text": "Everything on the bench counts against the same window — including the reply that hasn't been written yet."
+    },
+    {
+      "tier": 2,
+      "costXp": 25,
+      "text": "Worked example: window 1,000, piles of 300 and 400 → 1,000 − 300 − 400 = 300 left. Same shape here, bigger numbers."
+    },
+    {
+      "tier": 3,
+      "costXp": 50,
+      "text": "8,192 − 640 − 3,800 − 2,950 = 802 tokens for the reply."
+    }
+  ],
+  "goDeeper": [
+    {
+      "title": "Lost in the Middle: How Language Models Use Long Contexts",
+      "authorsOrOrg": "Liu et al.",
+      "year": 2023,
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2307.03172",
+      "note": "Shows the U-shaped position bias: models use the start and end of a long context better than the middle.",
+      "verifiedOn": "2026-12-06",
+      "status": "verified"
+    },
+    {
+      "title": "Attention Is All You Need",
+      "authorsOrOrg": "Vaswani et al.",
+      "year": 2017,
+      "type": "paper",
+      "url": "https://arxiv.org/abs/1706.03762",
+      "note": "The original Transformer paper: self-attention, positional encoding, and the architecture every level in this world builds on.",
+      "verifiedOn": "2026-12-06",
+      "status": "verified"
+    }
+  ],
+  "concepts": [
+    "context-window",
+    "kv-cache",
+    "lost-in-the-middle"
+  ]
+}

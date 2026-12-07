@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "worldId": "world-01",
+  "status": "published",
+  "contentVersion": 1,
+  "factCheck": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null
+  },
+  "id": "w1-l1",
+  "slug": "what-a-language-model-is",
+  "order": 1,
+  "type": "level",
+  "title": "What a Language Model Actually Is",
+  "subtitle": "A next-token probability machine — not a database, not a search engine",
+  "estimatedMinutes": 5,
+  "difficulty": "beginner",
+  "xpReward": 70,
+  "prerequisites": [],
+  "learningObjectives": [
+    "Explain an LLM as a next-token probability model trained on text, not a database or search engine",
+    "Compute the probability of a short continuation by multiplying next-token probabilities"
+  ],
+  "concept": {
+    "minutes": 4,
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "A language model does one thing, over and over: it reads the text so far and outputs a probability for every token that could come next. Generating text means picking one of those tokens, appending it, and running the same step again. Everything a chatbot appears to \"know\" is expressed through those probabilities — there is no answer key inside."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "next-token-dial"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Formally, the model estimates P(x_t | x_<t): the probability of token x_t given all previous tokens. The probability of a whole sequence is the product of these step-by-step probabilities, which is why one unlikely token early on can make an entire continuation improbable."
+      },
+      {
+        "kind": "formula",
+        "latex": "P(x_1 \\dots x_T) = \\prod_{t=1}^{T} P(x_t \\mid x_{<t})",
+        "caption": "The chain rule: a sequence's probability is the product of its next-token probabilities."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Training adjusts the model's parameters — billions of numbers — so that real text receives high probability. Those parameters encode statistical patterns in language and in the world the text describes. They are not a store of sentences: the model can produce sentences that were never written, and it can produce fluent sentences that are false."
+      },
+      {
+        "kind": "callout",
+        "variant": "myth",
+        "text": "Myth: the model looks answers up in a memorised database. Training is not building a lookup table — it is shaping a probability distribution. That is why the same machine can summarise a document it has never seen and, in the next breath, state a falsehood with total confidence."
+      },
+      {
+        "kind": "figure",
+        "figureId": "sorting-machine",
+        "alt": "Isometric sorting machine: text enters a chute and a probability dial shows the chances for the next token",
+        "caption": "The Sorting Machine: text in, a probability distribution over the next token out."
+      }
+    ]
+  },
+  "lab": {
+    "labType": "tokenizer",
+    "title": "The Sorting Machine — First Look",
+    "instructions": "Open the machine, feed it the prompt 'The cat', and look at the probability dial for the next token before you read the challenge. Notice that the machine never shows one answer — it shows a spread of candidates with probabilities.",
+    "config": {
+      "simulatedDataLabel": "Curated example distribution — not a live model run",
+      "mode": "next-token-preview",
+      "prompt": "The cat",
+      "candidates": [
+        {
+          "token": " sat",
+          "p": 0.42
+        },
+        {
+          "token": " is",
+          "p": 0.18
+        },
+        {
+          "token": " ran",
+          "p": 0.11
+        },
+        {
+          "token": " sleeps",
+          "p": 0.09
+        },
+        {
+          "token": " (other)",
+          "p": 0.2
+        }
+      ]
+    },
+    "completableOffline": true
+  },
+  "challenge": {
+    "prompt": "After 'The cat', a model assigns P(' sat') = 0.50. After 'The cat sat', it assigns P(' down') = 0.20. What is the probability of the full continuation ' sat down'?",
+    "grader": {
+      "kind": "numeric",
+      "target": 0.1,
+      "tolerancePct": 5,
+      "unit": "probability"
+    },
+    "passXp": 50,
+    "artefactLabel": "Continuation probability calculation"
+  },
+  "hints": [
+    {
+      "tier": 1,
+      "costXp": 10,
+      "text": "The sequence rule from the lesson: how do the probabilities of successive choices combine?"
+    },
+    {
+      "tier": 2,
+      "costXp": 25,
+      "text": "Worked example: if P(a) = 0.5 and then P(b) = 0.5, the pair's probability is 0.5 × 0.5 = 0.25 — not 0.5 + 0.5."
+    },
+    {
+      "tier": 3,
+      "costXp": 50,
+      "text": "Multiply the two steps: 0.50 × 0.20 = 0.10."
+    }
+  ],
+  "goDeeper": [
+    {
+      "title": "Language Models are Few-Shot Learners (GPT-3)",
+      "authorsOrOrg": "Brown et al.",
+      "year": 2020,
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2005.14165",
+      "note": "GPT-3: autoregressive next-token prediction at scale, and how sampling settings are reported in a research paper.",
+      "verifiedOn": "2026-12-06",
+      "status": "verified"
+    },
+    {
+      "title": "Attention Is All You Need",
+      "authorsOrOrg": "Vaswani et al.",
+      "year": 2017,
+      "type": "paper",
+      "url": "https://arxiv.org/abs/1706.03762",
+      "note": "The original Transformer paper: self-attention, positional encoding, and the architecture every level in this world builds on.",
+      "verifiedOn": "2026-12-06",
+      "status": "verified"
+    }
+  ],
+  "concepts": [
+    "llm-basics",
+    "next-token-prediction",
+    "autoregressive"
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "worldId": "world-01",
+  "status": "published",
+  "contentVersion": 1,
+  "factCheck": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null
+  },
+  "id": "w1-boss",
+  "slug": "the-broken-chatbot-budget",
+  "order": 9,
+  "type": "boss",
+  "title": "The Broken Chatbot Budget",
+  "subtitle": "One flaky support bot, three planted faults — find them all",
+  "estimatedMinutes": 12,
+  "difficulty": "intermediate",
+  "xpReward": 200,
+  "prerequisites": [
+    "w1-l1",
+    "w1-l2",
+    "w1-l3",
+    "w1-l4",
+    "w1-l5",
+    "w1-l6",
+    "w1-l7",
+    "w1-l8"
+  ],
+  "learningObjectives": [
+    "Diagnose three planted faults — sampling, context stuffing, and character-based token budgeting — in one support-bot pipeline",
+    "Map each fault back to the level that taught the underlying concept"
+  ],
+  "concept": {
+    "minutes": 3,
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Meet HelpDesk-1, a support bot with three complaints. Customers say it invents refund policies that do not exist. Agents say it 'forgets' the policy paragraph it was given. Finance says the monthly token bill is more than double the estimate. Three symptoms, three faults — and every fault is a mis-set part of a machine you have already met."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "inspect-the-pipeline"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Work like a diagnostician: check the dials (how the next token is sampled), check the bench (what is stuffed into the context window), and check the ledger (how usage was counted). Exactly one fault hides in each place. Find all three to pass the survey."
+      }
+    ]
+  },
+  "lab": {
+    "labType": "tokenizer",
+    "title": "Gatekeeper Survey — Inspect the Broken Chatbot",
+    "instructions": "Inspect the pipeline state: the sampling settings, the context packer, and the billing estimator. Select every fault you find. The fault descriptions are revealed after you pass.",
+    "config": {
+      "simulatedDataLabel": "Simulated pipeline state — not a live system",
+      "mode": "pipeline-inspection",
+      "pipelineState": {
+        "sampling": {
+          "temperature": 1.8,
+          "taskType": "factual policy answers"
+        },
+        "context": {
+          "windowTokens": 8192,
+          "stuffedTokens": 9640,
+          "policyParagraphPosition": "middle"
+        },
+        "billing": {
+          "budgetBasis": "characters",
+          "estimatedTokens": 11800,
+          "actualTokens": 23900,
+          "trafficMix": "support tickets with code snippets and French text"
+        }
+      },
+      "faults": [
+        {
+          "id": "fault-temperature-too-high",
+          "sourceLevel": "w1-l6",
+          "description": "Temperature is set to 1.8 for factual policy answers, so the bot regularly samples low-probability tokens and invents policy details. Taught in Sampling: Temperature, Top-k, Top-p (w1-l6)."
+        },
+        {
+          "id": "fault-context-overflow",
+          "sourceLevel": "w1-l5",
+          "description": "The full ticket history plus help-centre articles are stuffed to 9,640 tokens against an 8,192-token window, and the policy paragraph sits in the middle — truncated away and lost in the middle at once. Taught in Context Windows & Memory (w1-l5)."
+        },
+        {
+          "id": "fault-char-pricing",
+          "sourceLevel": "w1-l2",
+          "description": "Usage was estimated in characters (47,200 characters ÷ 4 ≈ 11,800 tokens), but the tickets contain code and French text that tokenize far less efficiently, so the real count is 23,900 tokens — over double the estimate. Taught in Tokens & Tokenizers (w1-l2)."
+        }
+      ]
+    },
+    "completableOffline": true
+  },
+  "challenge": {
+    "prompt": "Find all three planted faults in the HelpDesk-1 pipeline. Select exactly the faults — no more, no fewer.",
+    "grader": {
+      "kind": "set-match",
+      "allowExtras": false,
+      "expected": [
+        "fault-temperature-too-high",
+        "fault-context-overflow",
+        "fault-char-pricing"
+      ]
+    },
+    "passXp": 180,
+    "artefactLabel": "Fault report — three planted faults"
+  },
+  "hints": [
+    {
+      "tier": 1,
+      "costXp": 10,
+      "text": "One fault lives in the dials, one on the bench, one in the ledger. Check each area once before re-checking any."
+    },
+    {
+      "tier": 2,
+      "costXp": 25,
+      "text": "The temperature dial is set for brainstorming, not for quoting policy. And compare the context packer's stuffed count against the window size."
+    },
+    {
+      "tier": 3,
+      "costXp": 50,
+      "text": "Faults one and two: temperature 1.8 on factual answers; 9,640 tokens stuffed into an 8,192 window with the policy in the middle. For the third, recount the bill in tokens, not characters — code and French tickets broke the estimate."
+    },
+    {
+      "tier": 4,
+      "costXp": 75,
+      "text": "All three: the sampling dial (1.8), the context packer (overflow + middle placement), and the billing estimator (characters instead of tokens)."
+    }
+  ],
+  "goDeeper": [
+    {
+      "title": "Lost in the Middle: How Language Models Use Long Contexts",
+      "authorsOrOrg": "Liu et al.",
+      "year": 2023,
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2307.03172",
+      "note": "Shows the U-shaped position bias: models use the start and end of a long context better than the middle.",
+      "verifiedOn": "2026-12-06",
+      "status": "verified"
+    },
+    {
+      "title": "Neural Machine Translation of Rare Words with Subword Units",
+      "authorsOrOrg": "Sennrich et al.",
+      "year": 2016,
+      "type": "paper",
+      "url": "https://arxiv.org/abs/1508.07909",
+      "note": "The paper that brought byte-pair encoding (BPE) subword merges to neural text models.",
+      "verifiedOn": "2026-12-06",
+      "status": "verified"
+    }
+  ],
+  "concepts": [
+    "diagnosis",
+    "token-budget",
+    "sampling",
+    "context-window"
+  ]
+}

@@ -1,0 +1,250 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "p-tokens-not-words",
+      "worldId": "world-01",
+      "kind": "multiple-choice",
+      "prompt": "Which statement about tokens is correct?",
+      "grader": {
+        "kind": "multiple-choice",
+        "options": [
+          "A token is always exactly one word",
+          "A token is a piece of text from a learned vocabulary — it may be a whole word, part of a word, punctuation, or byte pieces",
+          "A token is always exactly four characters",
+          "A token is one second of generated text"
+        ],
+        "correctIndex": 1,
+        "explanation": "Tokens are vocabulary pieces: frequent words are often one token, rare words split into subwords, and emoji or code can fall back to byte pieces."
+      }
+    },
+    {
+      "id": "p-temperature-zero",
+      "worldId": "world-01",
+      "kind": "multiple-choice",
+      "prompt": "You set temperature to 0 on a hosted API. What is actually guaranteed?",
+      "grader": {
+        "kind": "multiple-choice",
+        "options": [
+          "Byte-identical answers on every call, forever",
+          "The model stops using its context window",
+          "Decoding aims at the greedy choice, but served systems can still vary — identical output is not guaranteed",
+          "The model becomes free to run"
+        ],
+        "correctIndex": 2,
+        "explanation": "Temperature 0 approaches argmax, but batching, parallel hardware, and floating-point variation mean a served API does not guarantee determinism."
+      }
+    },
+    {
+      "id": "p-context-window",
+      "worldId": "world-01",
+      "kind": "multiple-choice",
+      "prompt": "A model's context-window budget must cover…",
+      "grader": {
+        "kind": "multiple-choice",
+        "options": [
+          "Only the user's latest message",
+          "The system prompt, conversation history, retrieved text, and the generated reply — everything, counted in tokens",
+          "Only the generated reply",
+          "Retrieved documents, but not the conversation history"
+        ],
+        "correctIndex": 1,
+        "explanation": "Everything the model reads or writes in a request shares the one token budget, including the reply being generated."
+      }
+    },
+    {
+      "id": "p-few-shot",
+      "worldId": "world-02",
+      "kind": "multiple-choice",
+      "prompt": "Few-shot prompting changes a model's behaviour on your task. What actually changed?",
+      "grader": {
+        "kind": "multiple-choice",
+        "options": [
+          "The model's weights were updated on your examples",
+          "The model was fine-tuned overnight",
+          "Examples were placed in the context; the weights did not change",
+          "The tokenizer learned new merges"
+        ],
+        "correctIndex": 2,
+        "explanation": "Few-shot (in-context) learning works entirely through the prompt: examples in context, no gradient updates."
+      }
+    },
+    {
+      "id": "p-structured-output",
+      "worldId": "world-02",
+      "kind": "multiple-choice",
+      "prompt": "Your application needs JSON from a model. What is the safe pattern?",
+      "grader": {
+        "kind": "multiple-choice",
+        "options": [
+          "Trust JSON mode and parse without checking",
+          "Ask for JSON, validate against a schema client-side, and retry or repair when validation fails",
+          "Add 'please' to the prompt for reliability",
+          "Raise the temperature so the JSON is more creative"
+        ],
+        "correctIndex": 1,
+        "explanation": "JSON mode does not by itself guarantee schema adherence — always validate client-side and handle failure."
+      }
+    },
+    {
+      "id": "p-cot-faithfulness",
+      "worldId": "world-02",
+      "kind": "multiple-choice",
+      "prompt": "A model writes out reasoning steps before its answer. Those steps are…",
+      "grader": {
+        "kind": "multiple-choice",
+        "options": [
+          "A faithful recording of the model's internal computation",
+          "Proof that the answer is correct",
+          "Generated text: often useful for performance, but not a guaranteed faithful trace of how the answer was produced",
+          "Only produced after fine-tuning"
+        ],
+        "correctIndex": 2,
+        "explanation": "Chain-of-thought text is generated like any other text — check the steps and the answer; do not treat the trace as a recording of internal computation."
+      }
+    },
+    {
+      "id": "p-cosine",
+      "worldId": "world-03",
+      "kind": "multiple-choice",
+      "prompt": "Cosine similarity between two embedding vectors measures…",
+      "grader": {
+        "kind": "multiple-choice",
+        "options": [
+          "Whether one text entails the other",
+          "The angle between the vectors — direction, not magnitude, and not truth",
+          "How many tokens the two texts share",
+          "The probability that the texts are duplicates"
+        ],
+        "correctIndex": 1,
+        "explanation": "Cosine similarity is a geometric measure of direction. Similar direction does not mean relevant, entailed, or true."
+      }
+    },
+    {
+      "id": "p-chunking",
+      "worldId": "world-03",
+      "kind": "multiple-choice",
+      "prompt": "What is the best chunk size for a RAG system?",
+      "grader": {
+        "kind": "multiple-choice",
+        "options": [
+          "500 tokens, universally",
+          "2,000 tokens, universally",
+          "One chunk per document, always",
+          "There is no universal best — it depends on the corpus, the query type, and the embedding model, and it must be measured"
+        ],
+        "correctIndex": 3,
+        "explanation": "Chunking is an empirical choice per corpus and workload; anyone selling a universal number is selling a shortcut."
+      }
+    },
+    {
+      "id": "p-rag-hallucination",
+      "worldId": "world-03",
+      "kind": "multiple-choice",
+      "prompt": "Adding retrieval (RAG) to a system…",
+      "grader": {
+        "kind": "multiple-choice",
+        "options": [
+          "Eliminates hallucination",
+          "Reduces hallucination by grounding answers in retrieved text, but does not eliminate it — citations still need checking",
+          "Guarantees every answer carries a citation",
+          "Removes the need for evaluations"
+        ],
+        "correctIndex": 1,
+        "explanation": "RAG grounds generation in retrieved evidence, which reduces fabrication; a citation is only valid if the cited span actually supports the claim."
+      }
+    },
+    {
+      "id": "p-tool-calling",
+      "worldId": "world-04",
+      "kind": "multiple-choice",
+      "prompt": "When a model 'calls a tool', what actually happens?",
+      "grader": {
+        "kind": "multiple-choice",
+        "options": [
+          "The model executes the code itself",
+          "The tool runs inside the model's weights",
+          "The model emits a structured request; the host application validates it, executes the tool, and returns the result",
+          "The API runs the function with no host involvement"
+        ],
+        "correctIndex": 2,
+        "explanation": "Models request; hosts execute. Validation, authorisation, and side effects are the host application's responsibility — arguments are untrusted input."
+      }
+    },
+    {
+      "id": "p-mcp-trust",
+      "worldId": "world-04",
+      "kind": "multiple-choice",
+      "prompt": "The Model Context Protocol (MCP) standardises how hosts connect to tool servers. It also…",
+      "grader": {
+        "kind": "multiple-choice",
+        "options": [
+          "Makes every MCP server trustworthy",
+          "Standardises the connection only — it does not make a server trustworthy, so hosts must still vet servers and validate tool arguments",
+          "Encrypts all tool outputs by itself",
+          "Replaces the need for permissions and approval gates"
+        ],
+        "correctIndex": 1,
+        "explanation": "MCP is a connection standard, not a trust guarantee."
+      }
+    },
+    {
+      "id": "p-judge-bias",
+      "worldId": "world-05",
+      "kind": "multiple-choice",
+      "prompt": "You use a strong LLM to grade your system's answers. A known risk is…",
+      "grader": {
+        "kind": "multiple-choice",
+        "options": [
+          "Judges are always perfectly consistent",
+          "A judge cannot read long answers",
+          "Judges only fail on code questions",
+          "Judges show biases — for example favouring longer answers or answers in a particular position — so calibrate them against human labels"
+        ],
+        "correctIndex": 3,
+        "explanation": "LLM judges exhibit position, verbosity, and self-preference biases; report their agreement with human labels before trusting them."
+      }
+    },
+    {
+      "id": "p-cost-drivers",
+      "worldId": "world-05",
+      "kind": "multiple-choice",
+      "prompt": "The token cost of one model request is mainly…",
+      "grader": {
+        "kind": "multiple-choice",
+        "options": [
+          "A flat fee per request",
+          "Only the output tokens",
+          "Input tokens plus output tokens — output is usually priced higher — plus any retrieval or tool calls",
+          "Only the system prompt"
+        ],
+        "correctIndex": 2,
+        "explanation": "Cost is priced per token on both sides of the call, with output tokens typically more expensive, plus whatever retrieval and tools add."
+      }
+    },
+    {
+      "id": "p-tokenizer-prediction",
+      "worldId": "world-01",
+      "kind": "mini-lab",
+      "prompt": "Predict, then check with a real tokenizer: how many tokens does the GPT-2 tokenizer produce for 'The quick brown fox jumps over the lazy dog.'?",
+      "grader": {
+        "kind": "numeric",
+        "target": 10,
+        "tolerancePct": 0,
+        "unit": "tokens"
+      }
+    },
+    {
+      "id": "p-nucleus-size",
+      "worldId": "world-01",
+      "kind": "mini-lab",
+      "prompt": "A distribution over 4 candidate tokens has probabilities 0.50, 0.25, 0.15, 0.10. With top-p = 0.90, how many tokens are in the nucleus — the smallest set whose cumulative probability reaches p?",
+      "grader": {
+        "kind": "numeric",
+        "target": 3,
+        "tolerancePct": 0,
+        "unit": "tokens"
+      }
+    }
+  ]
+}

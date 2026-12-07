@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "worldId": "world-01",
+  "status": "published",
+  "contentVersion": 1,
+  "factCheck": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null
+  },
+  "id": "w1-l2",
+  "slug": "tokens-and-tokenizers",
+  "order": 2,
+  "type": "level",
+  "title": "Tokens & Tokenizers (BPE)",
+  "subtitle": "Subwords and learned merges — why tokens are not words",
+  "estimatedMinutes": 5,
+  "difficulty": "beginner",
+  "xpReward": 75,
+  "prerequisites": [
+    "w1-l1"
+  ],
+  "learningObjectives": [
+    "Split text with a BPE tokenizer and predict token counts before running it",
+    "Explain why tokens are not words or characters, and why code, emoji, and non-English text often cost more tokens"
+  ],
+  "concept": {
+    "minutes": 4,
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Models never see raw text. A tokenizer first chops text into tokens — pieces drawn from a fixed, learned vocabulary. A token can be a whole common word, part of a word, a punctuation mark, or even raw byte pieces. Token counts, not word or character counts, are what context windows and API bills are measured in."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "predict-the-split"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The dominant recipe is byte-pair encoding (BPE). Start from individual characters and bytes, then repeatedly merge the most frequent adjacent pair into a new, longer token. Because the merges are learned from data, frequent words end up as single tokens while rare words are assembled from subword pieces — 'unbelievable' is 4 tokens in the GPT-2 tokenizer: un | bel | iev | able."
+      },
+      {
+        "kind": "paragraph",
+        "text": "You will hear that one token is roughly 4 characters, or about 0.75 words. Treat that as an English-text rule of thumb for OpenAI-style tokenizers — a heuristic, not a law. It breaks down quickly: in GPT-2, 'I love pizza 🍕' is 6 tokens because the emoji falls back to byte pieces, and a line of code or a sentence of French typically costs more tokens per word than plain English prose."
+      },
+      {
+        "kind": "callout",
+        "variant": "myth",
+        "text": "Myth: one token equals one word. The challenge sentence below has 13 words and 16 tokens. Whenever money, context, or latency matters, count tokens with a real tokenizer — never estimate from words."
+      },
+      {
+        "kind": "figure",
+        "figureId": "sorting-machine",
+        "alt": "The Sorting Machine's slots are sized by the BPE merge table: frequent pieces fall through wide slots, rare pieces are broken smaller",
+        "caption": "The Sorting Machine: slot sizes are the learned merges — frequent text passes in big pieces, rare text is broken down."
+      }
+    ]
+  },
+  "lab": {
+    "labType": "tokenizer",
+    "title": "The Sorting Machine — Predict the Split",
+    "instructions": "For each example, first predict the token count out loud, then run it through the machine and compare. Pay attention to which words stay whole and which are broken into subwords.",
+    "config": {
+      "simulatedDataLabel": "Real GPT-2 BPE splits, precomputed offline — the lab tokenizer produces exactly these splits",
+      "mode": "predict-the-split",
+      "tokenizer": "gpt2",
+      "examples": [
+        {
+          "text": "unbelievable",
+          "tokens": [
+            "un",
+            "bel",
+            "iev",
+            "able"
+          ],
+          "count": 4
+        },
+        {
+          "text": "def tokenize(text): return text.split()",
+          "tokens": [
+            "def",
+            " token",
+            "ize",
+            "(",
+            "text",
+            "):",
+            " return",
+            " text",
+            ".",
+            "split",
+            "()"
+          ],
+          "count": 11
+        },
+        {
+          "text": "The quick brown fox jumps over the lazy dog.",
+          "tokens": [
+            "The",
+            " quick",
+            " brown",
+            " fox",
+            " jumps",
+            " over",
+            " the",
+            " lazy",
+            " dog",
+            "."
+          ],
+          "count": 10
+        },
+        {
+          "text": "I love pizza 🍕",
+          "count": 6,
+          "note": "The emoji is not in the vocabulary as one piece — it falls back to 3 byte-level tokens."
+        },
+        {
+          "text": "Bonjour, je voudrais un café.",
+          "count": 12,
+          "note": "Five words, twelve tokens: French text tokenizes less efficiently in a tokenizer trained mostly on English."
+        }
+      ]
+    },
+    "completableOffline": true
+  },
+  "challenge": {
+    "prompt": "Using the lab's GPT-2 tokenizer, how many tokens is this sentence? 'Tokenizers split text into pieces, and some pieces are smaller than a word.'",
+    "grader": {
+      "kind": "numeric",
+      "target": 16,
+      "tolerancePct": 6,
+      "unit": "tokens"
+    },
+    "passXp": 55,
+    "artefactLabel": "Token count prediction"
+  },
+  "hints": [
+    {
+      "tier": 1,
+      "costXp": 10,
+      "text": "Count pieces, not words. The sentence has 13 words — the token count is not 13."
+    },
+    {
+      "tier": 2,
+      "costXp": 25,
+      "text": "Worked comparison from the lab: 'unbelievable' is one word but 4 tokens, and 'Tokenizers' itself splits as Token | izers. Check each word's split before adding up."
+    },
+    {
+      "tier": 3,
+      "costXp": 50,
+      "text": "The split is: Token | izers |  split |  text |  into |  pieces | , |  and |  some |  pieces |  are |  smaller |  than |  a |  word | . — that is 16 tokens."
+    }
+  ],
+  "goDeeper": [
+    {
+      "title": "Neural Machine Translation of Rare Words with Subword Units",
+      "authorsOrOrg": "Sennrich et al.",
+      "year": 2016,
+      "type": "paper",
+      "url": "https://arxiv.org/abs/1508.07909",
+      "note": "The paper that brought byte-pair encoding (BPE) subword merges to neural text models.",
+      "verifiedOn": "2026-12-06",
+      "status": "verified"
+    },
+    {
+      "title": "Language Models are Few-Shot Learners (GPT-3)",
+      "authorsOrOrg": "Brown et al.",
+      "year": 2020,
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2005.14165",
+      "note": "GPT-3: autoregressive next-token prediction at scale, and how sampling settings are reported in a research paper.",
+      "verifiedOn": "2026-12-06",
+      "status": "verified"
+    }
+  ],
+  "concepts": [
+    "tokens",
+    "bpe",
+    "tokenizer"
+  ]
+}
