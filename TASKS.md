@@ -48,3 +48,7 @@
 - [x] R2 waves B/W1/C/E + B follow-up landed; contrast+motion gates wired into package.json (both exit 0)
 - [ ] Content follow-up running: departure lines x9, boss epilogue/teaser, fault labels end-to-end
 - [ ] Builder A shell wave NEXT (after content follow-up): cinematic F1/F2/F3, --on-xp token, ruled spring + damping ladder in shell, sound module (3 sounds, off default), Press Your Seal, Level 0, territoryName + Expedition Brief + survey question in worlds.json, release-tag workflow trigger, tokenizer precache fix, hint-sheet frame string
+- [x] M1-T10 profile/placement/Chart/Level 0 (489/489 tests, entry 137.3KB gz); M1-T12 docs pack
+- [ ] Running: InstallCard re-gate micro-fix; M1-T11 Playwright E2E
+- [ ] NEXT: 5-reviewer round (code, FACT-CHECK sign-off of all W1 lessons — flips factCheck pending→verified, learner tester, accessibility, creative R3) → fix loop → deep test → FULL regression → preview package for Jagadeesh
+- Known accepted gap: Chart uses deterministic artefacts of completed levels (lab session state isn't persisted in ProgressV1) — storage-shape change is a future wave, not M1
