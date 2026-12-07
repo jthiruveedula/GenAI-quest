@@ -76,43 +76,45 @@ describe("real content tree", () => {
     expect(await loadWorldLevelsAsync("world-04")).toEqual([]);
   });
 
-  it("worlds.json declares the release scope: World 1 published, Worlds 2–6 forthcoming", () => {
+  it("worlds.json declares the release scope: Worlds 1–3 published, Worlds 4–6 forthcoming", () => {
     const worlds = loadWorlds();
     expect(worlds.map((w) => [w.id, w.releaseStatus])).toEqual([
       ["world-01", "published"],
-      ["world-02", "forthcoming"],
-      ["world-03", "forthcoming"],
+      ["world-02", "published"],
+      ["world-03", "published"],
       ["world-04", "forthcoming"],
       ["world-05", "forthcoming"],
       ["world-06", "forthcoming"],
     ]);
     expect(isPublishedWorld("world-01")).toBe(true);
-    expect(isPublishedWorld("world-02")).toBe(false);
+    expect(isPublishedWorld("world-02")).toBe(true);
+    expect(isPublishedWorld("world-03")).toBe(true);
+    expect(isPublishedWorld("world-04")).toBe(false);
   });
 
-  it("forthcoming worlds have content on disk but are excluded from loading", async () => {
+  it("published Worlds 2–3 load their full chunks (9 files each)", async () => {
     // Worlds 2–3 are fully written: 9 files each (8 levels + boss) sit
     // in their content folders…
     for (const folder of ["world-02-prompting", "world-03-rag"]) {
       const files = readdirSync(join(ROOT, "content", "worlds", folder)).filter((f) => f.endsWith(".json"));
       expect(files).toHaveLength(9);
     }
-    // …but they are forthcoming, so the loader treats them exactly
-    // like worlds with no content yet: nothing loads, nothing caches.
-    expect(await loadWorldLevelsAsync("world-02")).toEqual([]);
-    expect(await loadWorldLevelsAsync("world-03")).toEqual([]);
-    expect(levelsForWorld("world-02")).toEqual([]);
-    expect(getLevel("w2-l1")).toBeUndefined();
+    // …and since v1.1.0 they are published, so the loader serves them.
+    expect(await loadWorldLevelsAsync("world-02")).toHaveLength(9);
+    expect(await loadWorldLevelsAsync("world-03")).toHaveLength(9);
+    expect(levelsForWorld("world-02")).toHaveLength(9);
+    expect(getLevel("w2-l1")?.worldId).toBe("world-02");
+    expect(getLevel("w3-boss")?.type).toBe("boss");
   });
 
   it("loadLevelsAsync loads every published world; the sync accessors then read the cache", async () => {
     const levels = await loadLevelsAsync();
-    // Only World 1 is published in v1.0.0: 9 files (8 levels + boss).
-    // Worlds 2–3 are written but forthcoming, so they contribute none.
-    expect(levels).toHaveLength(9);
-    expect(loadLevels()).toHaveLength(9);
+    // Worlds 1–3 are published in v1.1.0: 9 files each (8 levels + boss).
+    expect(levels).toHaveLength(27);
+    expect(loadLevels()).toHaveLength(27);
     expect(levelsForWorld("world-01")).toHaveLength(9);
-    expect(levelsForWorld("world-02")).toHaveLength(0);
+    expect(levelsForWorld("world-02")).toHaveLength(9);
+    expect(levelsForWorld("world-03")).toHaveLength(9);
     expect(getLevel("w1-boss")?.type).toBe("boss");
   });
 
@@ -132,12 +134,12 @@ describe("real content tree", () => {
     expect(errors).toEqual([]);
   });
 
-  it("the real content tree passes the release gate (forthcoming worlds excluded)", () => {
+  it("the real content tree passes the release gate (all published worlds gated)", () => {
     // Mirror the CLI exactly (scripts/validate-content.mjs): every
     // level file on disk, the real lab registry, release mode on.
-    // Worlds 2–3 files exist and are fully validated for shape, but
-    // their unregistered labs and pending fact-checks must surface as
-    // warnings only — the release gate applies to published worlds.
+    // Since v1.1.0 Worlds 2–3 are published with registered labs and
+    // signed-off fact-checks, so the release gate applies to them in
+    // full — and produces no lab or fact-check findings at all.
     const worlds = JSON.parse(readFileSync(join(ROOT, "content", "worlds.json"), "utf8"));
     const prices = JSON.parse(readFileSync(join(ROOT, "content", "prices.json"), "utf8"));
     const placement = JSON.parse(readFileSync(join(ROOT, "content", "placement.json"), "utf8"));
@@ -160,13 +162,11 @@ describe("real content tree", () => {
       { release: true, registeredLabs },
     ) as { errors: { rule: string; message: string }[]; warnings: { rule: string; message: string }[] };
     expect(result.errors).toEqual([]);
-    // The forthcoming findings are still reported — as warnings that
-    // name the world as forthcoming, never silently dropped.
+    // Every lab used by published content is registered and every
+    // published file's fact-check is signed off: no findings remain.
     const labWarnings = result.warnings.filter((w) => w.rule === "lab-not-registered");
-    expect(labWarnings).toHaveLength(18);
-    expect(labWarnings.every((w) => w.message.includes("forthcoming"))).toBe(true);
+    expect(labWarnings).toHaveLength(0);
     const factWarnings = result.warnings.filter((w) => w.rule === "factcheck-gate");
-    expect(factWarnings).toHaveLength(18);
-    expect(factWarnings.every((w) => w.message.includes("forthcoming"))).toBe(true);
+    expect(factWarnings).toHaveLength(0);
   });
 });

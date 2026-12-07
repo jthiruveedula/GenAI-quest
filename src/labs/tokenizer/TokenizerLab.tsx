@@ -125,7 +125,14 @@ function SortingMachineSvg({ accent }: { accent: string }) {
   );
 }
 
-export default function TokenizerLab({ lab, onStateChange, initialState }: LabProps) {
+export default function TokenizerLab({
+  lab,
+  onStateChange,
+  initialState,
+  savedPrediction,
+  charted,
+  onPredictionCommit,
+}: LabProps) {
   const config = useMemo(() => parseConfig(lab), [lab]);
   const restored = (initialState ?? {}) as {
     text?: string;
@@ -239,6 +246,9 @@ export default function TokenizerLab({ lab, onStateChange, initialState }: LabPr
       loadFailed={loadFailed}
       realLabel={kind === "demo" ? undefined : TOKENIZER_LABELS[kind]}
       accent={WORLD1_ACCENT}
+      savedPrediction={savedPrediction}
+      charted={charted}
+      onPredictionCommit={onPredictionCommit}
     >
       {/* Intent-gate surface: any focus, keystroke or pointer press
           inside the lab arms the real-tokenizer load (Performance

@@ -25,7 +25,7 @@
       "folder": "world-02-prompting",
       "id": "world-02",
       "order": 2,
-      "releaseStatus": "forthcoming",
+      "releaseStatus": "published",
       "subtitle": "Structure, Few-Shot, Reasoning, Structured Output",
       "surveyQuestion": "If the machine only follows the text it's given \u2014 who is actually steering?",
       "territoryName": "The Script Terraces",
@@ -42,7 +42,7 @@
       "folder": "world-03-rag",
       "id": "world-03",
       "order": 3,
-      "releaseStatus": "forthcoming",
+      "releaseStatus": "published",
       "subtitle": "Vectors, Chunking, Retrieval, Reranking, Grounding",
       "surveyQuestion": "How does a machine keep a library it can actually find things in?",
       "territoryName": "The Vector Archipelago",
@@ -63,7 +63,12 @@
       "subtitle": "Function Calling, MCP, Planning, Memory, Multi-Agent",
       "surveyQuestion": "What changes when the machine can act while you're not watching?",
       "territoryName": "The Toolworks Highlands",
-      "title": "Agents & Tools"
+      "title": "Agents & Tools",
+      "route": {
+        "forkGroupSize": 3,
+        "forkQuota": 2,
+        "spineCount": 5
+      }
     },
     {
       "bossId": "w5-boss",
@@ -75,7 +80,12 @@
       "subtitle": "Evals, Guardrails, Cost, Latency, Observability",
       "surveyQuestion": "How do you know it's working \u2014 really, at scale, on a Tuesday?",
       "territoryName": "The Observatory Plateau",
-      "title": "Building for Production"
+      "title": "Building for Production",
+      "route": {
+        "forkGroupSize": 3,
+        "forkQuota": 2,
+        "spineCount": 5
+      }
     },
     {
       "bossId": "w6-boss",
@@ -87,7 +97,12 @@
       "subtitle": "Fine-Tuning, Quantization, Attention Internals, Distillation, Multimodal, Injection Defense",
       "surveyQuestion": "When you can rebuild the machine itself \u2014 what should you change, and what will it cost you?",
       "territoryName": "The Deep Latent",
-      "title": "Advanced"
+      "title": "Advanced",
+      "route": {
+        "forkGroupSize": 3,
+        "forkQuota": 2,
+        "spineCount": 5
+      }
     }
   ]
 }

@@ -29,6 +29,7 @@ import {
   DEFAULT_PROMPT,
   type Candidate,
 } from "../../labs/sampling/samplingMath";
+import { demoTokenize } from "../../labs/tokenizer/demoTokenizer";
 import type { ProgressV1 } from "../../storage/progress";
 
 /* ------------------------------------------------------------------ */
@@ -218,15 +219,53 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
+/**
+ * The bench sentence every tokenizer lab opens with when its config
+ * carries no starterText of its own (TokenizerLab's
+ * DEFAULT_STARTER_TEXT — keep the two in sync). A learner who
+ * completed any tokenizer lab surveyed this sentence's split on the
+ * bench even when the level authored no examples.
+ */
+const BENCH_SENTENCE = "Tokenization is not the same as splitting words!";
+
+/**
+ * The learner's own token split (v1.0.1 defect 3c: the panel claimed
+ * NOT YET SURVEYED after the labs were done, because sourcing only
+ * recognised authored examples and only two levels had them).
+ * Sourcing, richest first:
+ *   1. the richest authored example of a completed tokenizer lab —
+ *      real GPT-2 BPE splits from content (World 1 L1 and L2);
+ *   2. the bench sentence of a completed tokenizer lab, split by the
+ *      lab's own demo splitter and labelled as the approximate
+ *      teaching split it is — the split the learner actually
+ *      watched the bench produce.
+ * Null only when no tokenizer lab has been completed at all:
+ * tokenizer lab completion ⇒ token split surveyed.
+ */
 function tokenSplitArtefact(
   progress: ProgressV1,
   levels: readonly Level[],
 ): TokenSplitArtefact | null {
+  let bench: { text: string; sourceLabel: string; levelTitle: string } | null = null;
   for (const level of levels) {
     if (level.lab.labType !== "tokenizer" || level.type !== "level") continue;
     const state = progress.levels[level.id];
     if (!state?.labCompleted) continue;
-    const examples = (level.lab.config as Record<string, unknown>).examples;
+    const config = level.lab.config as Record<string, unknown>;
+    if (bench === null) {
+      bench = {
+        text:
+          typeof config.starterText === "string" && config.starterText
+            ? config.starterText
+            : BENCH_SENTENCE,
+        sourceLabel:
+          typeof config.simulatedDataLabel === "string"
+            ? config.simulatedDataLabel
+            : "Approximate teaching split",
+        levelTitle: level.title,
+      };
+    }
+    const examples = config.examples;
     if (!Array.isArray(examples)) continue;
     let best: { text: string; tokens: string[] } | null = null;
     for (const ex of examples) {
@@ -239,13 +278,19 @@ function tokenSplitArtefact(
       }
     }
     if (best === null) continue;
-    const label = (level.lab.config as Record<string, unknown>).simulatedDataLabel;
+    const label = config.simulatedDataLabel;
     return {
       text: best.text,
       tokens: best.tokens,
       sourceLabel: typeof label === "string" ? label : "Precomputed token split",
       levelTitle: level.title,
     };
+  }
+  if (bench !== null) {
+    // demoTokenize marks spaces with ␣; the artefact convention is a
+    // real leading space (renderers substitute the visible mark).
+    const tokens = demoTokenize(bench.text).map((t) => t.text.replace(/␣/g, " "));
+    if (tokens.length > 0) return { ...bench, tokens };
   }
   return null;
 }
@@ -278,6 +323,43 @@ function samplingShapeArtefact(
     }));
     return { prompt: DEFAULT_PROMPT, entries, levelTitle: level.title };
   }
+  // Fallback (v1.0.1 defect 3c): the Next-Token Dial (World 1 L1) is a
+  // tokenizer-type lab, so completing it never fed this panel even
+  // though the learner surveyed a candidate wheel there. Any
+  // completed level whose config carries a {token, p} probability
+  // vector surveys the wheel.
+  for (const level of levels) {
+    if (level.type !== "level") continue;
+    const state = progress.levels[level.id];
+    if (!state?.labCompleted) continue;
+    const config = level.lab.config as Record<string, unknown>;
+    const raw = config.candidates;
+    if (!Array.isArray(raw)) continue;
+    const rows: { token: string; probability: number }[] = [];
+    let sane = true;
+    for (const c of raw) {
+      if (
+        !isRecord(c) ||
+        typeof c.token !== "string" ||
+        typeof c.p !== "number" ||
+        !Number.isFinite(c.p) ||
+        c.p < 0 ||
+        c.p > 1
+      ) {
+        sane = false;
+        break;
+      }
+      rows.push({ token: c.token, probability: c.p });
+    }
+    if (!sane || rows.length < 2) continue;
+    const sum = rows.reduce((n, r) => n + r.probability, 0);
+    if (sum <= 0) continue;
+    return {
+      prompt: typeof config.prompt === "string" ? config.prompt : DEFAULT_PROMPT,
+      entries: rows.map((r) => ({ token: r.token, probability: r.probability / sum })),
+      levelTitle: level.title,
+    };
+  }
   return null;
 }
 
@@ -306,6 +388,28 @@ function bossRecallArtefact(
 /* Builder                                                             */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The one status line for a world row (v1.0.1 defect 3b): the SVG
+ * card and the text summary both take it from here, so a world with
+ * waypoints charted can never be labelled "not charted" by one
+ * renderer while the other counts them.
+ */
+export function worldStatusLabel(world: {
+  passed: boolean;
+  levelsCharted: number;
+}): string {
+  if (world.passed) return "GATEKEEPER PASSED — SEAL EARNED";
+  if (world.levelsCharted > 0) return "CHARTING UNDER WAY";
+  return "NOT CHARTED";
+}
+
+/** Plain-language form of worldStatusLabel for the text summary. */
+export function worldStatusText(world: { passed: boolean; levelsCharted: number }): string {
+  if (world.passed) return "Gatekeeper passed";
+  if (world.levelsCharted > 0) return "charting under way";
+  return "not charted";
+}
+
 export function buildChartModel(
   progress: ProgressV1,
   worlds: readonly WorldInfo[],
@@ -315,6 +419,11 @@ export function buildChartModel(
   const regular = levels.filter((l) => l.type === "level");
   const rows: ChartWorldRow[] = worlds.map((world) => {
     const inWorld = regular.filter((l) => l.worldId === world.id);
+    // A world's total is its declared route (spine + fork group from
+    // worlds.json) even before its level files ship — forthcoming
+    // worlds show their real totals, never "0 of 0" (defect 3d).
+    // Loaded levels win if content ever outgrows the declaration.
+    const routeTotal = world.route ? world.route.spineCount + world.route.forkGroupSize : 0;
     return {
       worldId: world.id,
       order: world.order,
@@ -324,7 +433,7 @@ export function buildChartModel(
       levelsCharted: inWorld.filter(
         (l) => progress.levels[l.id]?.challengePassed,
       ).length,
-      levelsTotal: inWorld.length,
+      levelsTotal: Math.max(inWorld.length, routeTotal),
     };
   });
   const artefacts: ChartArtefacts = {
@@ -338,6 +447,8 @@ export function buildChartModel(
   // coast from the seed alone (a gentle default walk).
   const effectiveSeries = series.length > 0 ? series : [0.4, 0.6, 0.5, 0.55, 0.45];
   const { coastlinePath, contourPaths } = coastlineFrom(effectiveSeries, seed);
+  const levelsCharted = rows.reduce((n, r) => n + r.levelsCharted, 0);
+  const levelsTotal = rows.reduce((n, r) => n + r.levelsTotal, 0);
   return {
     rankName: rankForProgress(progress, worlds.map((w) => w.id)).name,
     lifetimeXp: progress.lifetimeXp,
@@ -345,13 +456,16 @@ export function buildChartModel(
     expeditionDays: progress.streak.longest,
     currentStreak: progress.streak.current,
     worlds: rows,
-    levelsCharted: rows.reduce((n, r) => n + r.levelsCharted, 0),
-    levelsTotal: rows.reduce((n, r) => n + r.levelsTotal, 0),
+    levelsCharted,
+    levelsTotal,
     artefacts,
     seed,
     coastlinePath,
     contourPaths,
-    routeInk: worlds.length > 0 ? progress.bossesPassed.length / worlds.length : 0,
+    // Route ink is the charted share of the route itself (defect 3a:
+    // "1 of 8 waypoints charted; the route is 0% inked" — the old
+    // bosses/worlds ratio contradicted the counts beside it).
+    routeInk: levelsTotal > 0 ? levelsCharted / levelsTotal : 0,
   };
 }
 
@@ -623,7 +737,7 @@ export function chartTextSummary(model: ChartModel): string[] {
   ];
   for (const w of model.worlds) {
     lines.push(
-      `World ${w.order}, ${w.territoryName} (${w.title}): ${w.passed ? "Gatekeeper passed" : "not charted"} — ${w.levelsCharted} of ${w.levelsTotal} waypoints charted.`,
+      `World ${w.order}, ${w.territoryName} (${w.title}): ${worldStatusText(w)} — ${w.levelsCharted} of ${w.levelsTotal} waypoints charted.`,
     );
   }
   const split = model.artefacts.tokenSplit;

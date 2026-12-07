@@ -21,6 +21,17 @@ import { SETTLE } from "../../labs/motion";
 import { AnswerSurface, type SetMatchCandidate } from "./AnswerSurface";
 import { answerReady, initialAnswer, toSubmission } from "./player-lib";
 
+/**
+ * The challenge outcome already on record in the save (v1.0.1,
+ * defect 4). Supplied by the player ONLY for results banked before
+ * this session — an in-session pass keeps the live verdict instead.
+ */
+export interface PriorChallengeResult {
+  passed: boolean;
+  bestScore01: number;
+  attempts: number;
+}
+
 export interface ChallengePanelProps {
   /** Stable seed for the initial answer (level id) — also remount identity. */
   seedKey: string;
@@ -35,6 +46,14 @@ export interface ChallengePanelProps {
   /** Called with every graded result, pass or fail, from the submit handler. */
   onGraded: (result: GradeResult) => void;
   submitLabel?: string;
+  /**
+   * The recorded result from an earlier expedition. When it is a
+   * pass, the panel presents that completed state — score, attempts,
+   * and a deliberate Replay affordance — instead of a silently
+   * cleared answer surface. Replays re-grade through the same
+   * onGraded path; the engine keeps XP banked and lets the grade rise.
+   */
+  priorResult?: PriorChallengeResult | null;
 }
 
 export function ChallengePanel({
@@ -48,9 +67,11 @@ export function ChallengePanel({
   reducedMotion,
   onGraded,
   submitLabel = "Submit survey",
+  priorResult = null,
 }: ChallengePanelProps) {
   const [answer, setAnswer] = useState<unknown>(() => initialAnswer(spec, seedKey));
   const [verdict, setVerdict] = useState<GradeResult | null>(null);
+  const [replaying, setReplaying] = useState(false);
   const verdictRef = useRef<HTMLDivElement | null>(null);
 
   const ready = answerReady(spec, answer, labState);
@@ -64,12 +85,53 @@ export function ChallengePanel({
     requestAnimationFrame(() => verdictRef.current?.focus({ preventScroll: false }));
   };
 
+  // Completed state (v1.0.1 defect 4): a pass banked on an earlier
+  // expedition is PRESENTED — never silently cleared. The interactive
+  // surface returns only through the deliberate Replay button (or
+  // once a fresh verdict exists in this session).
+  if (priorResult?.passed && !replaying && verdict === null) {
+    return (
+      <div>
+        <p className="leading-relaxed">{prompt}</p>
+        <p className="mt-1 font-mono text-[0.75rem] uppercase tracking-[0.04em] text-inkmuted">
+          Artefact: {artefactLabel} · Reward {passXp} XP · No attempt cap
+        </p>
+        <div
+          role="status"
+          className="mt-4 rounded-[var(--radius-instrument)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3"
+        >
+          <p className="font-display text-lg font-bold">Survey proved on an earlier expedition.</p>
+          <p className="mt-1 font-mono text-[0.8rem] text-inkmuted">
+            Best score {(priorResult.bestScore01 * 100).toFixed(0)}% · {priorResult.attempts}{" "}
+            attempt{priorResult.attempts === 1 ? "" : "s"} on record · XP banked at the first pass
+          </p>
+          <p className="mt-2 text-sm text-inkmuted">
+            Replaying can raise the survey grade; it never earns the XP twice.
+          </p>
+          <button
+            type="button"
+            onClick={() => setReplaying(true)}
+            className="mt-3 rounded-[var(--radius-instrument)] border-2 border-[var(--accent)] px-4 py-2 font-display font-bold text-[var(--accent)]"
+          >
+            Replay the challenge
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
       <p className="leading-relaxed">{prompt}</p>
       <p className="mt-1 font-mono text-[0.75rem] uppercase tracking-[0.04em] text-inkmuted">
         Artefact: {artefactLabel} · Reward {passXp} XP · No attempt cap
       </p>
+      {priorResult && !priorResult.passed && priorResult.attempts > 0 && (
+        <p role="status" className="mt-2 font-mono text-[0.8rem] text-inkmuted">
+          On record: {priorResult.attempts} attempt{priorResult.attempts === 1 ? "" : "s"} · best
+          score {(priorResult.bestScore01 * 100).toFixed(0)}% — the survey is still open.
+        </p>
+      )}
       <div className="mt-4">
         <AnswerSurface
           spec={spec}

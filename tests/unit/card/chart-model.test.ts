@@ -80,11 +80,12 @@ describe("World-1-complete chart", () => {
     expect(model.rankName).toBe("Surveyor");
     expect(model.lifetimeXp).toBe(780);
     expect(model.levelsCharted).toBe(8);
-    // Total counts every loaded world's levels: only World 1 is
-    // published in v1.0.0 (8 levels), so 8 — Worlds 2–3 carry written
-    // content but are forthcoming and never load. Charted stays 8:
-    // the fixture save completed World 1.
-    expect(model.levelsTotal).toBe(8);
+    // Total counts every world's declared route (v1.0.1 defect 3d):
+    // 6 worlds × (5 spine + 3 fork) = 48 — forthcoming worlds show
+    // their real totals even though their level files never load.
+    // (v1.1.0: Worlds 1-3 published and loaded; the route-based total
+    // is unchanged.) Charted stays 8: the fixture save completed W1.
+    expect(model.levelsTotal).toBe(48);
     expect(model.worlds[0].passed).toBe(true);
     expect(model.worlds[0].levelsCharted).toBe(8);
     expect(model.routeInk).toBeCloseTo(1 / 6);
@@ -94,10 +95,12 @@ describe("World-1-complete chart", () => {
     const split = w1Model().artefacts.tokenSplit;
     expect(split).not.toBeNull();
     // The richest example in the tokenizer level's lab config is the
-    // code line (11 pieces) — a split the Sorting Machine itself
-    // produces for that sentence.
-    expect(split!.text).toBe("def tokenize(text): return text.split()");
-    expect(split!.tokens).toHaveLength(11);
+    // sentence (10 pieces) — the first completed tokenizer lab's
+    // richest authored example (L1's dial level, since v1.0.1
+    // authored its real GPT-2 split; L2's code line is the fallback
+    // when only L2 is complete).
+    expect(split!.text).toBe("Tokenization is not the same as splitting words!");
+    expect(split!.tokens).toHaveLength(10);
     expect(split!.tokens.join("")).toBe(split!.text);
   });
 
@@ -156,6 +159,104 @@ describe("generative coastline (M1-11 acceptance)", () => {
     expect(model.routeInk).toBe(0);
     expect(model.levelsCharted).toBe(0);
     expect(model.coastlinePath).toMatch(/^M/);
+  });
+});
+
+describe("v1.0.1 defect 3 — the chart agrees with itself", () => {
+  /** A save with exactly the given levels' labs (+optionally challenges) done. */
+  const progressWith = (
+    entries: Record<string, { lab: boolean; challenge: boolean }>,
+  ): ProgressV1 => {
+    const base = createFreshProgress(new Date("2026-12-06T12:00:00Z"));
+    const states: Record<string, LevelState> = {};
+    for (const [id, e] of Object.entries(entries)) {
+      states[id] = {
+        status: e.challenge ? "completed" : "in-progress",
+        labCompleted: e.lab,
+        challengePassed: e.challenge,
+        bestScore01: e.challenge ? 1 : 0,
+        extrasBanked: false,
+        attempts: e.challenge ? 1 : 0,
+        completedAt: e.challenge ? "2026-12-06T00:00:00.000Z" : null,
+        contentVersion: 1,
+      };
+    }
+    return { ...base, levels: states };
+  };
+
+  it("3a: route ink equals charted/total — 1 of 48 inked at ~2%, never 0%", () => {
+    const model = buildChartModel(
+      progressWith({ "w1-l1": { lab: true, challenge: true } }),
+      worlds,
+      levels,
+      "2026-12-07",
+    );
+    expect(model.levelsCharted).toBe(1);
+    expect(model.levelsTotal).toBe(48);
+    expect(model.routeInk).toBeCloseTo(1 / 48);
+    const summary = chartTextSummary(model);
+    expect(summary[1]).toBe("1 of 48 waypoints charted; the route is 2% inked.");
+  });
+
+  it("3b: a world with a charted waypoint is 'charting under way', not 'not charted'", () => {
+    const model = buildChartModel(
+      progressWith({ "w1-l1": { lab: true, challenge: true } }),
+      worlds,
+      levels,
+      "2026-12-07",
+    );
+    expect(model.worlds[0].levelsCharted).toBe(1);
+    const summary = chartTextSummary(model).join("\n");
+    expect(summary).toContain("charting under way — 1 of 8 waypoints charted");
+    expect(summary).not.toContain("The Token Coast (Foundations): not charted");
+  });
+
+  it("3c: completing ONLY the L1 dial lab surveys BOTH artefacts", () => {
+    const model = buildChartModel(
+      progressWith({ "w1-l1": { lab: true, challenge: true } }),
+      worlds,
+      levels,
+      "2026-12-07",
+    );
+    const split = model.artefacts.tokenSplit;
+    expect(split).not.toBeNull();
+    expect(split!.text).toBe("Tokenization is not the same as splitting words!");
+    expect(split!.tokens).toHaveLength(10);
+    expect(split!.tokens.join("")).toBe(split!.text);
+    const shape = model.artefacts.samplingShape;
+    expect(shape).not.toBeNull();
+    expect(shape!.prompt).toBe("The cat");
+    const top = shape!.entries.reduce((a, b) => (b.probability > a.probability ? b : a));
+    expect(top.token).toBe(" sat");
+    expect(top.probability).toBeCloseTo(0.42);
+  });
+
+  it("3c: a tokenizer lab with no authored examples still surveys the bench split", () => {
+    const model = buildChartModel(
+      progressWith({ "w1-l3": { lab: true, challenge: false } }),
+      worlds,
+      levels,
+      "2026-12-07",
+    );
+    const split = model.artefacts.tokenSplit;
+    expect(split).not.toBeNull();
+    expect(split!.text).toBe("Tokenization is not the same as splitting words!");
+    expect(split!.tokens.length).toBeGreaterThan(5);
+    expect(split!.tokens.join("")).toBe(split!.text);
+  });
+
+  it("3d: forthcoming worlds show their real route totals, never 0 of 0", () => {
+    const model = buildChartModel(
+      progressWith({ "w1-l1": { lab: true, challenge: true } }),
+      worlds,
+      levels,
+      "2026-12-07",
+    );
+    for (const row of model.worlds) {
+      expect(row.levelsTotal).toBe(8);
+    }
+    const summary = chartTextSummary(model).join("\n");
+    expect(summary).not.toContain("of 0 waypoints");
   });
 });
 
@@ -277,8 +378,8 @@ describe("chart text alternative (a11y M-2)", () => {
     expect(text).toContain("Rank Surveyor, 780 lifetime XP.");
     expect(text).toContain("World 1, The Token Coast");
     expect(text).toContain("Gatekeeper passed");
-    expect(text).toContain("def tokenize(text): return text.split()");
-    expect(text).toContain("11 pieces");
+    expect(text).toContain("Tokenization is not the same as splitting words!");
+    expect(text).toContain("10 pieces");
     expect(text).toContain("%");
     expect(text).toContain("80% of the fault set");
     expect(text).toContain("survey grade");

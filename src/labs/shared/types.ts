@@ -16,6 +16,7 @@
 
 import type { ComponentType } from "react";
 import type { Lab, LabType } from "../../content/types";
+import type { SavedPrediction } from "./prediction";
 
 export type { Lab, LabType };
 
@@ -56,6 +57,25 @@ export interface LabProps {
   onStateChange?: (state: unknown) => void;
   /** Optional state to restore (e.g. re-entering a level mid-attempt). */
   initialState?: unknown;
+  /**
+   * The learner's previously committed prediction for this level,
+   * restored from the save (v1.0.1, defect 4): the shell's gate
+   * presents it as the completed state — committed call, verdict,
+   * readout, machine unlocked — instead of a silent reset.
+   */
+  savedPrediction?: SavedPrediction | null;
+  /**
+   * True when this level's challenge is already passed in the save:
+   * the gate never re-locks the machine on a charted level, even if
+   * no prediction was ever committed there.
+   */
+  charted?: boolean;
+  /**
+   * Called when the learner commits (or re-commits) a prediction, so
+   * the player can record it in the save. Predictions pay no XP; this
+   * is the calibration record only.
+   */
+  onPredictionCommit?: (answer: number, passed: boolean) => void;
 }
 
 export type LabComponent = ComponentType<LabProps>;

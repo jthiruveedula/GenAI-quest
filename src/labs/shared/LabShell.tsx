@@ -20,8 +20,10 @@
  * here, in the shell, so EVERY lab gets the identical pre-state; a lab
  * never re-implements it. (The tokenizer lab's per-task predict-reveal
  * exercises are a separate, lab-internal practice mechanic and stay.)
- * Gate verdicts are shown inline only — they are not lab state, pay no
- * XP, and never change a challenge's pass condition.
+ * Gate verdicts pay no XP and never change a challenge's pass
+ * condition; since v1.0.1 the committed call itself is recorded in
+ * the save (via the player's onPredictionCommit) so a return visit
+ * restores the gate's completed state instead of resetting it.
  */
 
 import { useEffect, useState, type ReactNode } from "react";
@@ -29,7 +31,12 @@ import type { Lab } from "../../content/types";
 import { grade } from "../../graders/grade";
 import type { GradeResult } from "../../graders/types";
 import { LAB_BUTTON_STYLE, LAB_INPUT_STYLE, LAB_ROW_STYLE } from "./controls";
-import { parsePrediction, type PredictionConfig } from "./prediction";
+import {
+  parsePrediction,
+  type PredictionConfig,
+  type PredictionReadoutEntry,
+  type SavedPrediction,
+} from "./prediction";
 import { probeCapabilities, resolveTier } from "./probe";
 import type { TierInfo } from "./types";
 /* Range-thumb sizing for every lab (Accessibility M-5) — imported here
@@ -48,6 +55,12 @@ export interface LabShellProps {
   realLabel?: string;
   /** World accent colour for the panel's lit part (design-system §4.2). */
   accent?: string;
+  /** Restored committed prediction (v1.0.1) — forwarded to the gate. */
+  savedPrediction?: SavedPrediction | null;
+  /** Level already charted in the save — the gate never re-locks. */
+  charted?: boolean;
+  /** Records a committed prediction in the save (player-supplied). */
+  onPredictionCommit?: (answer: number, passed: boolean) => void;
   children: ReactNode;
 }
 
@@ -75,23 +88,113 @@ export function TierBanner({ tier }: { tier: TierInfo }) {
   );
 }
 
+/** Visible-space token label (the atlas convention: ␣ marks a space). */
+function tokenLabel(token: string): string {
+  return token.replace(/ /g, "␣");
+}
+
+/**
+ * The candidate readout (v1.0.1 defect 1): the reveal copy promises
+ * "the candidate readout appears beside your committed call", but the
+ * gate only ever printed the verdict line. The readout is the lab
+ * config's own candidate vector — every candidate with its
+ * probability, the model's top call named, and the learner's
+ * committed call marked on its row. Rendered ONLY after a commit:
+ * before that it would give the prediction away.
+ */
+export function CandidateReadout({
+  entries,
+  committedLabel,
+}: {
+  entries: PredictionReadoutEntry[];
+  /** The learner's committed call, as a display label (option text / number). */
+  committedLabel: string | null;
+}) {
+  const top = entries.reduce((a, b) => (b.probability > a.probability ? b : a), entries[0]);
+  return (
+    <div style={{ margin: "8px 0 0" }}>
+      <p
+        style={{
+          margin: "0 0 4px",
+          fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+          fontSize: 12,
+          textTransform: "uppercase",
+          letterSpacing: "0.04em",
+        }}
+      >
+        Candidate readout
+      </p>
+      <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+        {entries.map((e) => {
+          const isCall = committedLabel !== null && e.token === committedLabel;
+          const pct = Math.round(e.probability * 1000) / 10;
+          return (
+            <li
+              key={e.token}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                fontSize: 13,
+                margin: "2px 0",
+              }}
+            >
+              <span style={{ minWidth: 90 }}>{tokenLabel(e.token)}</span>
+              <span
+                aria-hidden="true"
+                style={{
+                  display: "inline-block",
+                  height: 10,
+                  width: `${Math.max(2, e.probability * 160)}px`,
+                  background: "var(--accent, #96460a)",
+                  opacity: isCall ? 1 : 0.45,
+                }}
+              />
+              <span>{pct}%</span>
+              {e === top && <span style={{ fontSize: 12 }}>· the model’s top call</span>}
+              {isCall && <span style={{ fontSize: 12 }}>· your call</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 /**
  * The Predict-Then-Play pre-state gate (M1-4). Until the learner commits
  * a call, the lab renders inside a disabled fieldset — visible (the
  * machine is right there, waiting) but untouchable. Committing grades
  * the call with the real grader and unlocks the machine in the same
  * interaction; the verdict + reveal stay pinned above the lab.
+ *
+ * Completed state (v1.0.1 defect 4): a committed call is recorded in
+ * the save (the player's `recordPrediction`), and on a return visit
+ * the gate restores it — committed call, verdict, readout, machine
+ * unlocked — with a deliberate "commit a new call" replay affordance
+ * instead of a silent reset. A level whose challenge is already
+ * charted never re-locks the machine, even if no call was ever
+ * committed there.
  */
 export function PredictionGate({
   prediction,
+  saved = null,
+  charted = false,
+  onCommit,
   children,
 }: {
   prediction: PredictionConfig;
+  saved?: SavedPrediction | null;
+  charted?: boolean;
+  onCommit?: (answer: number, passed: boolean) => void;
   children: ReactNode;
 }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [numericText, setNumericText] = useState("");
   const [verdict, setVerdict] = useState<GradeResult | null>(null);
+  const [freshCall, setFreshCall] = useState<SavedPrediction | null>(null);
+  const [repredicting, setRepredicting] = useState(false);
 
   const spec = prediction.grader as unknown as Record<string, unknown>;
   const isMc = spec.kind === "multiple-choice";
@@ -99,9 +202,31 @@ export function PredictionGate({
   const unit = typeof spec.unit === "string" ? spec.unit : undefined;
   const ready = isMc ? selected !== null : numericText.trim() !== "" && Number.isFinite(Number(numericText));
 
+  // The completed state on display: this session's fresh commit wins;
+  // otherwise the restored record — unless the learner deliberately
+  // chose to re-predict, which returns the gate to its form.
+  const done: SavedPrediction | null = freshCall ?? (repredicting ? null : saved);
+  const locked = done === null && verdict === null && !charted;
+
+  const answerLabel = (answer: number): string =>
+    isMc ? (options[answer] ?? `#${answer}`) : `${answer}${unit ? ` ${unit}` : ""}`;
+
   const commit = () => {
     if (!ready) return;
-    setVerdict(grade(prediction.grader, isMc ? (selected as number) : Number(numericText)));
+    const answer = isMc ? (selected as number) : Number(numericText);
+    const result = grade(prediction.grader, answer);
+    setVerdict(result);
+    setFreshCall({ answer, passed: result.pass });
+    setRepredicting(false);
+    onCommit?.(answer, result.pass);
+  };
+
+  const startRepredict = () => {
+    setRepredicting(true);
+    setFreshCall(null);
+    setVerdict(null);
+    setSelected(null);
+    setNumericText("");
   };
 
   return (
@@ -117,7 +242,36 @@ export function PredictionGate({
       >
         <h4 style={{ margin: "0 0 6px" }}>Predict, then play</h4>
         <p style={{ margin: "0 0 8px" }}>{prediction.prompt}</p>
-        {verdict === null ? (
+        {done !== null || verdict !== null ? (
+          <div aria-live="polite">
+            <p style={{ margin: "0 0 6px" }}>
+              <strong>
+                {(verdict ? verdict.pass : done!.passed) ? "Your call landed." : "Not this time."}
+              </strong>{" "}
+              Your call: <strong>{answerLabel((freshCall ?? done)!.answer)}</strong>.
+              {prediction.reveal ? ` ${prediction.reveal}` : ""}
+            </p>
+            {prediction.readout && (
+              <CandidateReadout
+                entries={prediction.readout}
+                committedLabel={isMc ? answerLabel((freshCall ?? done)!.answer) : null}
+              />
+            )}
+            {prediction.calibrationNote && (
+              <p style={{ fontSize: 12, margin: "8px 0 0" }}>{prediction.calibrationNote}</p>
+            )}
+            {saved !== null && (
+              <p style={{ margin: "8px 0 0" }}>
+                <button type="button" onClick={startRepredict} style={LAB_BUTTON_STYLE}>
+                  Commit a new call
+                </button>{" "}
+                <span style={{ fontSize: 12 }}>
+                  A fresh call replaces the one on your calibration record.
+                </span>
+              </p>
+            )}
+          </div>
+        ) : (
           <>
             {isMc ? (
               <fieldset style={{ border: "none", margin: 0, padding: 0 }}>
@@ -153,25 +307,16 @@ export function PredictionGate({
               Commit your call
             </button>
             <p style={{ fontSize: 12, margin: "8px 0 0" }}>
-              The machine stays untouched until you commit — a call you can be wrong about is the
-              lesson.
+              {charted
+                ? "This waypoint is already charted — the machine stays open either way. A call you can be wrong about is still the lesson."
+                : "The machine stays untouched until you commit — a call you can be wrong about is the lesson."}
             </p>
           </>
-        ) : (
-          <div aria-live="polite">
-            <p style={{ margin: "0 0 6px" }}>
-              <strong>{verdict.pass ? "Your call landed." : "Not this time."}</strong>
-              {prediction.reveal ? ` ${prediction.reveal}` : ""}
-            </p>
-            {prediction.calibrationNote && (
-              <p style={{ fontSize: 12, margin: 0 }}>{prediction.calibrationNote}</p>
-            )}
-          </div>
         )}
       </section>
       <fieldset
-        disabled={verdict === null}
-        aria-label={verdict === null ? "Lab locked until you commit your prediction" : undefined}
+        disabled={locked}
+        aria-label={locked ? "Lab locked until you commit your prediction" : undefined}
         style={{ border: "none", margin: 0, padding: 0, minWidth: 0 }}
       >
         {children}
@@ -187,6 +332,9 @@ export function LabShell({
   loadFailed = false,
   realLabel,
   accent,
+  savedPrediction = null,
+  charted = false,
+  onPredictionCommit,
   children,
 }: LabShellProps) {
   const prediction = parsePrediction(lab);
@@ -234,7 +382,14 @@ export function LabShell({
         </p>
       )}
       {prediction ? (
-        <PredictionGate prediction={prediction}>{children}</PredictionGate>
+        <PredictionGate
+          prediction={prediction}
+          saved={savedPrediction}
+          charted={charted}
+          onCommit={onPredictionCommit}
+        >
+          {children}
+        </PredictionGate>
       ) : (
         children
       )}

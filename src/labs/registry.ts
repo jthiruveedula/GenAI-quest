@@ -40,6 +40,26 @@ const REGISTRY: Partial<Record<LabType, LabRegistration>> = {
     hasRealPath: false,
     load: () => import("./sampling/SamplingLab"),
   },
+  "prompt-builder": {
+    labType: "prompt-builder",
+    hasRealPath: false,
+    load: () => import("./prompt-builder/PromptBuilderLab"),
+  },
+  "embedding-map": {
+    labType: "embedding-map",
+    hasRealPath: false,
+    load: () => import("./embedding-map/EmbeddingMapLab"),
+  },
+  "chunking-retrieval": {
+    labType: "chunking-retrieval",
+    hasRealPath: false,
+    load: () => import("./chunking-retrieval/ChunkingRetrievalLab"),
+  },
+  "pipeline-debug": {
+    labType: "pipeline-debug",
+    hasRealPath: false,
+    load: () => import("./pipeline-debug/PipelineDebugLab"),
+  },
 };
 
 /** All labTypes with a registered component (validator + diagnostics). */

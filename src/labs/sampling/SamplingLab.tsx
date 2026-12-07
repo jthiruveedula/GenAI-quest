@@ -140,7 +140,14 @@ function RouletteWheelSvg({
   );
 }
 
-export default function SamplingLab({ lab, onStateChange, initialState }: LabProps) {
+export default function SamplingLab({
+  lab,
+  onStateChange,
+  initialState,
+  savedPrediction,
+  charted,
+  onPredictionCommit,
+}: LabProps) {
   const config = useMemo(() => parseConfig(lab), [lab]);
   const restored = (initialState ?? {}) as Partial<SamplingParams> &
     Record<string, Partial<SamplingParams>>;
@@ -251,7 +258,14 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
   }, [draws, histogram]);
 
   return (
-    <LabShell lab={lab} hasRealPath={false} accent={WORLD1_ACCENT}>
+    <LabShell
+      lab={lab}
+      hasRealPath={false}
+      accent={WORLD1_ACCENT}
+      savedPrediction={savedPrediction}
+      charted={charted}
+      onPredictionCommit={onPredictionCommit}
+    >
       <p>
         Prompt: <strong>“{config.prompt} …”</strong>
       </p>
