@@ -1,7 +1,12 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { levelsForWorld, loadLevelsAsync, loadWorlds } from "../content/loader";
 import type { Level } from "../content/types";
-import { deriveLevelStatus, isWorldUnlocked, worldPartition } from "../engine";
+import {
+  deriveLevelStatus,
+  getLevelState,
+  isWorldUnlocked,
+  worldPartition,
+} from "../engine";
 import { InstallCard } from "../components/InstallCard";
 import { useProgress } from "../components/progress-context";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
@@ -13,6 +18,10 @@ const STATE_LABEL = {
   available: "Uncharted — ready",
   locked: "Locked",
 } as const;
+
+// Level 0 (panel M1-5) is a lazy chunk: the landing playground must
+// never weigh down the entry bundle it sits on.
+const LevelZero = lazy(() => import("../features/level0/LevelZero"));
 
 /**
  * The Atlas (route `/`) — home = syllabus = save file (design-system §8.1).
@@ -55,6 +64,22 @@ export default function MapHome() {
   const worlds = loadWorlds();
   const structure = buildStructure();
   const placed = progress.placement !== null;
+  // Level 0 (M1-5) is for first-time visitors only: a fresh chart —
+  // no XP, nothing charted, no boss faced. Once the expedition has
+  // begun, the map is the landing.
+  const fresh =
+    progress.lifetimeXp === 0 &&
+    progress.bossesPassed.length === 0 &&
+    !Object.values(progress.levels).some((l) => l.status !== "locked");
+  const firstLevelId = structure[0]?.levelIds[0];
+  const firstLevelPath = firstLevelId
+    ? `/world/${structure[0].worldId}/level/${firstLevelId}`
+    : "/world/world-01";
+  // Placement entry point (M1-14): the door exists only after Level 1
+  // is complete — never as an equal-weight door on screen two.
+  const levelOneDone = firstLevelId
+    ? getLevelState(progress, firstLevelId).challengePassed
+    : false;
   // Panel R2 (Narrative F1): the Expedition Brief states the through-line
   // once and then lives here as the map header's standing text. It is
   // content (worlds.json, World 1), not shell copy.
@@ -81,6 +106,18 @@ export default function MapHome() {
         </p>
       )}
 
+      {fresh && (
+        <Suspense
+          fallback={
+            <p role="status" className="mt-6 font-mono text-sm text-inkmuted">
+              Winding up the Sorting Machine…
+            </p>
+          }
+        >
+          <LevelZero firstLevelPath={firstLevelPath} />
+        </Suspense>
+      )}
+
       {!placed && (
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <ViewTransitionLink
@@ -92,17 +129,30 @@ export default function MapHome() {
               Start with World 1 — Foundations, from the first token.
             </span>
           </ViewTransitionLink>
-          <ViewTransitionLink
-            to="/placement"
-            className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4"
-          >
-            <strong className="font-display">
-              Experienced? Challenge a Gatekeeper
-            </strong>
-            <span className="mt-1 block text-sm text-inkmuted">
-              Take the Placement Survey and prove your way forward.
-            </span>
-          </ViewTransitionLink>
+          {levelOneDone ? (
+            <ViewTransitionLink
+              to="/placement"
+              className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4"
+            >
+              <strong className="font-display">
+                Experienced? Challenge a Gatekeeper
+              </strong>
+              <span className="mt-1 block text-sm text-inkmuted">
+                Take the Placement Survey and prove your way forward.
+              </span>
+            </ViewTransitionLink>
+          ) : (
+            <div
+              aria-disabled="true"
+              className="rounded-[var(--radius-card)] border border-dashed border-[var(--border)] bg-[var(--surface)] p-4 opacity-80"
+            >
+              <strong className="font-display">Placement Survey</strong>
+              <span className="mt-1 block text-sm text-inkmuted">
+                Unlocks after Waypoint 1 — the survey is only offered once
+                you have worked a machine yourself.
+              </span>
+            </div>
+          )}
         </div>
       )}
 

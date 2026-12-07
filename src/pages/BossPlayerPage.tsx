@@ -33,7 +33,9 @@ import {
   gradeForLevel,
   gradeHasExtras,
   isBossAttemptable,
+  markWorldSkipped,
   passBoss,
+  placementChallengeWorld,
   purchaseHint,
   recordChallengeAttempt,
   recordOpenerOutcome,
@@ -52,6 +54,7 @@ import { HintSheet } from "../components/player/HintSheet";
 import { OpenerSlot } from "../components/player/OpenerSlot";
 import { PlateFrame } from "../components/player/PlateFrame";
 import { PressYourSeal } from "../components/player/PressYourSeal";
+import { FirstBossSavePrompt } from "../features/profile/FirstBossSavePrompt";
 import {
   localToday,
   nextAfterBoss,
@@ -133,7 +136,18 @@ function BossSession({ worldId }: { worldId?: string }) {
   const boss = getLevel(world.bossId);
   const structure = currentStructure();
   const passed = progress.bossesPassed.includes(world.id);
-  const attemptable = isBossAttemptable(progress, structure, world.id);
+  // The placement proof challenge (§7.6, panel M1-15): a learner whose
+  // recorded placement recommends the NEXT world may attempt THIS
+  // world's Gatekeeper cold — the engine's one lab-gate bypass. T10
+  // wires the flag the engine already supports; without it, a placed
+  // learner following the survey's own action hit a locked gate.
+  const placementChallenge =
+    progress.placement !== null &&
+    placementChallengeWorld(progress.placement.recommendedWorld, structure) ===
+      world.id;
+  const attemptable = isBossAttemptable(progress, structure, world.id, {
+    viaPlacementChallenge: placementChallenge,
+  });
   const mastery = boss ? parseMastery(boss) : null;
   const bossGrade = boss ? gradeForLevel(progress, boss.id, mastery?.thresholds) : null;
   const opener = boss ? parseOpener(boss) : null;
@@ -244,7 +258,16 @@ function BossSession({ worldId }: { worldId?: string }) {
         score01: result.score01,
         extrasBanked: gradeHasExtras(result),
       });
-      next = seedLeitnerConcepts(bossResult.progress, boss.concepts, today);
+      next = bossResult.progress;
+      // A cold pass under the placement challenge is a boss-skip
+      // (§7.2): the world is marked skipped so its levels become
+      // available-not-completed. markWorldSkipped itself refuses when
+      // the learner passed levels honestly, so this cannot mislabel a
+      // worked-through world.
+      if (placementChallenge) {
+        next = markWorldSkipped(next, world.id, nowIso, structure);
+      }
+      next = seedLeitnerConcepts(next, boss.concepts, today);
       setSessionPass({ xpAwarded: bossResult.xpAwarded });
       playWaypointCharted();
     } else {
@@ -427,6 +450,14 @@ function BossSession({ worldId }: { worldId?: string }) {
             alreadySet={sessionPass === null}
             reducedMotion={reducedMotion}
           />
+          {/* Panel M1-14: the install/export ask lives HERE — the
+              session of the first Gatekeeper fall, framed as a win —
+              and nowhere earlier. */}
+          {sessionPass !== null && progress.bossesPassed.length === 1 && (
+            <FirstBossSavePrompt
+              territoryName={world.territoryName ?? world.title}
+            />
+          )}
           {boss.departureLine && (
             <p className="mx-auto mt-2 max-w-[520px] text-center italic leading-relaxed">
               {boss.departureLine}

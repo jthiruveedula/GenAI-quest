@@ -1,18 +1,40 @@
-import { loadWorlds } from "../content/loader";
+import { useEffect, useState } from "react";
+import { loadLevelsAsync, loadPlacement, loadWorlds } from "../content/loader";
 import { useProgress } from "../components/progress-context";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
+import { PlacementRunner } from "../features/placement/PlacementRunner";
+import { placementAvailable } from "../features/placement/placement-lib";
+import { buildStructure } from "./structure";
 
 /**
- * Placement Survey (route `/placement`) — SHELL STUB toward M1-T10
- * (src/features/placement). The intro and the honest result framing are
- * the shell's; the diagnostic items + mini-labs + scoring are T10's,
- * driven by content/placement.json and engine/placement.ts.
- * TODO(T10): mount the survey runner here.
+ * Placement Survey (route `/placement`) — M1-T10 runner mounted.
+ *
+ * The gate is the panel's (M1-14 / synthesis §2.5): the survey is
+ * offered only after Level 1 is complete — never before the learner
+ * has touched a machine. The runner (src/features/placement) works
+ * the v2 content: 5 Gatekeeper mini-labs + the MC screen, verdicts
+ * from the engine alone, placement provisional until the boss falls.
  */
 export default function PlacementPage() {
-  const { progress } = useProgress();
+  const { progress, update } = useProgress();
   const worlds = loadWorlds();
+  const [levelsLoaded, setLevelsLoaded] = useState(false);
+  const [runId, setRunId] = useState(0);
+  const [running, setRunning] = useState(false);
   const placed = progress.placement;
+
+  useEffect(() => {
+    let live = true;
+    void loadLevelsAsync().then(() => {
+      if (live) setLevelsLoaded(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const structure = levelsLoaded ? buildStructure() : [];
+  const available = levelsLoaded && placementAvailable(progress, structure);
 
   return (
     <div className="mx-auto max-w-[720px] px-4 py-6 sm:px-6">
@@ -23,11 +45,11 @@ export default function PlacementPage() {
         Challenge a Gatekeeper
       </h1>
       <p className="mt-3 max-w-[65ch]">
-        12–15 questions plus 2 mini-labs — about 8 minutes. Placement is
-        partly performance, never pure recall: you will read a distribution,
-        pick the broken chunking, spot the injection. You can stop anytime;
-        partial results place you at the highest world whose foundations you
-        proved.
+        Five Gatekeeper trials plus a short screen of questions — about 8
+        minutes. Placement is performance, never pure recall: you will work
+        the tokenizer, set a decoding station, pick the chunks that answer a
+        question, order an agent's trace, and price a feature. You can stop
+        anytime; partial results place you at the last boundary you proved.
       </p>
       <p className="mt-3 max-w-[65ch] text-inkmuted">
         The skip is not final until the boss falls: placed worlds show as
@@ -36,7 +58,42 @@ export default function PlacementPage() {
         the world simply opens for normal play.
       </p>
 
-      {placed ? (
+      {!levelsLoaded ? (
+        <p role="status" className="mt-6 font-mono text-sm text-inkmuted">
+          Unrolling the chart…
+        </p>
+      ) : !available ? (
+        <section
+          aria-labelledby="placement-locked-title"
+          className="mt-6 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4"
+        >
+          <h2 id="placement-locked-title" className="font-display text-xl font-bold">
+            The survey opens after Waypoint 1
+          </h2>
+          <p className="mt-2 leading-relaxed">
+            Placement is a surveyor's shortcut, and it is only offered once
+            you have worked a machine yourself — chart the first waypoint of
+            the Token Coast and this door opens. Everyone starts at Level 0;
+            no one is asked to prove anything before they have touched the
+            equipment.
+          </p>
+          <ViewTransitionLink
+            to="/world/world-01"
+            className="mt-4 inline-flex min-h-11 items-center rounded-[var(--radius-card)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-brand)]"
+          >
+            To the Token Coast
+          </ViewTransitionLink>
+        </section>
+      ) : running ? (
+        <PlacementRunner
+          key={runId}
+          index={loadPlacement()}
+          structure={structure}
+          worlds={worlds}
+          update={update}
+          onRestart={() => setRunId((n) => n + 1)}
+        />
+      ) : placed ? (
         <section
           aria-labelledby="placement-result"
           className="mt-6 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4"
@@ -46,8 +103,10 @@ export default function PlacementPage() {
           </h2>
           <p className="mt-2 font-mono text-sm">
             Placed:{" "}
-            {worlds.find((w) => w.id === placed.recommendedWorld)?.title ??
-              placed.recommendedWorld}
+            {worlds.find((w) => w.id === placed.recommendedWorld)?.territoryName ??
+              worlds.find((w) => w.id === placed.recommendedWorld)?.title ??
+              placed.recommendedWorld}{" "}
+            — Gatekeeper unchallenged
           </p>
           <p className="mt-1 text-sm text-inkmuted">
             Taken {new Date(placed.takenAt).toLocaleDateString()}. Worlds
@@ -55,24 +114,48 @@ export default function PlacementPage() {
             {placed.skippedViaBoss.length > 0
               ? placed.skippedViaBoss
                   .map(
-                    (id) => worlds.find((w) => w.id === id)?.title ?? id,
+                    (id) =>
+                      worlds.find((w) => w.id === id)?.territoryName ??
+                      worlds.find((w) => w.id === id)?.title ??
+                      id,
                   )
                   .join(", ")
               : "none yet"}
             .
           </p>
-          <ViewTransitionLink
-            to="/"
-            className="mt-4 inline-flex min-h-11 items-center rounded-[var(--radius-card)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-brand)]"
-          >
-            Return to the Atlas
-          </ViewTransitionLink>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <ViewTransitionLink
+              to="/"
+              className="inline-flex min-h-11 items-center rounded-[var(--radius-card)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-brand)]"
+            >
+              Return to the Atlas
+            </ViewTransitionLink>
+            <button
+              type="button"
+              onClick={() => {
+                setRunId((n) => n + 1);
+                setRunning(true);
+              }}
+              className="min-h-11 rounded-[var(--radius-card)] border border-[var(--border)] px-4 text-sm"
+            >
+              Retake the survey
+            </button>
+          </div>
+          <p className="mt-2 text-sm text-inkmuted">
+            Retaking replaces the recommendation; worlds already charted by a
+            cold boss pass stay charted.
+          </p>
         </section>
       ) : (
-        <p className="mt-6 rounded-[var(--radius-instrument)] border border-dashed border-[var(--border)] p-3 font-mono text-[0.8rem] text-inkmuted">
-          Survey runner — the diagnostic arrives with the profile wave
-          (M1-T10).
-        </p>
+        <div className="mt-6">
+          <button
+            type="button"
+            onClick={() => setRunning(true)}
+            className="min-h-11 rounded-[var(--radius-card)] bg-[var(--brand)] px-5 text-sm font-semibold text-[var(--on-brand)]"
+          >
+            Take the Placement Survey
+          </button>
+        </div>
       )}
     </div>
   );
