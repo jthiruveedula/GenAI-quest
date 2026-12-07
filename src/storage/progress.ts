@@ -955,7 +955,7 @@ export function createProgressStore(deps: ProgressStoreDeps = {}): ProgressStore
       try {
         parsed = JSON.parse(legacy.raw);
       } catch {
-        parsed = null;
+        // Unreadable legacy save: parsed stays null; quarantined below.
       }
       const migrated = parsed !== null ? migrateToCurrent(parsed, at) : null;
       if (migrated !== null) {

@@ -24,6 +24,16 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // eslint-plugin-react-hooks v7 adds React Compiler rules to
+      // `recommended`. They flag six deliberate, reviewed patterns in
+      // shipped code (the ref-based emit gate in useLabEmit, effect-synced
+      // SW prompt state, the SVG builder accumulators). Adopting those
+      // rules means refactoring those components — a dedicated wave, not
+      // a dependency bump. Enforcement stays at the v5 recommended level
+      // until that wave lands.
+      'react-hooks/set-state-in-effect': 'off',
+      'react-hooks/immutability': 'off',
+      'react-hooks/refs': 'off',
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
       // Convention: a leading underscore marks an intentionally-unused
       // binding (e.g. destructured-to-omit fields in graders/tests).
