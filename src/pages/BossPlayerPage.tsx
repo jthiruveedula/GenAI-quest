@@ -53,13 +53,13 @@ import { OpenerSlot } from "../components/player/OpenerSlot";
 import { PlateFrame } from "../components/player/PlateFrame";
 import { PressYourSeal } from "../components/player/PressYourSeal";
 import {
-  buildPlayerStructure,
   localToday,
   nextAfterBoss,
   openerConceptTag,
   parseMastery,
   parseOpener,
 } from "../components/player/player-lib";
+import { buildStructureFrom } from "../routes/structure";
 
 export default function BossPlayerPage() {
   const { worldId } = useParams();
@@ -70,7 +70,7 @@ function currentStructure(): QuestStructure {
   const worlds = loadWorlds();
   const byWorld: Record<string, Level[]> = {};
   for (const w of worlds) byWorld[w.id] = levelsForWorld(w.id);
-  return buildPlayerStructure(worlds, byWorld);
+  return buildStructureFrom(worlds, byWorld);
 }
 
 function BossSession({ worldId }: { worldId?: string }) {

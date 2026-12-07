@@ -9,12 +9,12 @@
  * this file exists so the logic is unit-testable without a DOM (repo
  * convention: Vitest in node env).
  *
- * Why a second structure builder: `src/routes/structure.ts` (shell)
- * builds the engine's QuestStructure WITHOUT the M1-16 fork fields
- * (spineLevelIds / fork / shortcutLevelIds), so fork gating cannot run
- * through it. The builder here derives those fields from the content
- * the panel waves authored (level `role`/`forkGroup`, worlds.json
- * `route`, `lab.config.shortcutVariant`). Flagged in the T8 report.
+ * Structure note: the fork-aware QuestStructure builder now lives in
+ * the shell's shared module (`src/routes/structure.ts`,
+ * `buildStructureFrom`) so map, world page, and player all derive the
+ * M1-16 fork fields (spineLevelIds / fork / shortcutLevelIds) from the
+ * same code. `buildPlayerStructure` below is a thin delegate kept for
+ * this module's existing callers and tests — it holds no logic.
  */
 
 import type { Level, WorldInfo } from "../../content/types";
@@ -22,7 +22,8 @@ import type { GraderSpec } from "../../graders/types";
 import { shuffleWithSeed } from "../../graders/rng";
 import type { GradeThresholds } from "../../engine/grades";
 import { dueConcepts } from "../../engine/leitner";
-import type { QuestStructure, WorldStructure } from "../../engine/unlock";
+import type { QuestStructure } from "../../engine/unlock";
+import { buildStructureFrom } from "../../routes/structure";
 import type { ProgressV1 } from "../../storage/progress";
 
 /* ------------------------------------------------------------------ */
@@ -43,37 +44,15 @@ export const HINT_FRAME =
 
 /**
  * Build the engine's QuestStructure from content, WITH the fork split.
- * `levelsByWorld` maps worldId → that world's levels (boss included);
- * worlds with no loaded content contribute an empty level list but keep
- * their position, so world indices (the unlock chain) stay correct.
+ * Delegate to the shared builder in `src/routes/structure.ts` — see
+ * the structure note in this file's header. Kept under this name so
+ * the player's callers and tests keep their seam.
  */
 export function buildPlayerStructure(
   worlds: readonly WorldInfo[],
   levelsByWorld: Readonly<Record<string, readonly Level[]>>,
 ): QuestStructure {
-  return worlds.map((world) => {
-    const levels = [...(levelsByWorld[world.id] ?? [])].sort((a, b) => a.order - b.order);
-    const regular = levels.filter((l) => l.type === "level");
-    const structure: WorldStructure = {
-      worldId: world.id,
-      levelIds: regular.map((l) => l.id),
-      bossLevelId: world.bossId,
-    };
-    const spine = regular.filter((l) => l.role === "spine").map((l) => l.id);
-    const forkLevels = regular.filter((l) => l.role === "fork");
-    if (world.route && spine.length > 0 && forkLevels.length > 0) {
-      structure.spineLevelIds = spine;
-      structure.fork = {
-        levelIds: forkLevels.map((l) => l.id),
-        required: world.route.forkQuota,
-      };
-    }
-    const shortcuts = regular
-      .filter((l) => parseShortcut(l) !== null)
-      .map((l) => l.id);
-    if (shortcuts.length > 0) structure.shortcutLevelIds = shortcuts;
-    return structure;
-  });
+  return buildStructureFrom(worlds, levelsByWorld);
 }
 
 /* ------------------------------------------------------------------ */

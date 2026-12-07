@@ -54,7 +54,6 @@ import { OpenerSlot } from "../components/player/OpenerSlot";
 import { PlateFrame } from "../components/player/PlateFrame";
 import { PressYourSeal } from "../components/player/PressYourSeal";
 import {
-  buildPlayerStructure,
   localToday,
   nextAfterLevel,
   openerConceptTag,
@@ -62,6 +61,7 @@ import {
   parseOpener,
   parseShortcut,
 } from "../components/player/player-lib";
+import { buildStructureFrom } from "../routes/structure";
 
 export default function LevelPlayerPage() {
   const { worldId, levelId } = useParams();
@@ -72,7 +72,7 @@ function currentStructure(): QuestStructure {
   const worlds = loadWorlds();
   const byWorld: Record<string, Level[]> = {};
   for (const w of worlds) byWorld[w.id] = levelsForWorld(w.id);
-  return buildPlayerStructure(worlds, byWorld);
+  return buildStructureFrom(worlds, byWorld);
 }
 
 function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string }) {

@@ -1,9 +1,11 @@
-import { loadWorlds, levelsForWorld } from "../content/loader";
-import { deriveLevelStatus, isWorldUnlocked } from "../engine";
+import { useEffect, useState } from "react";
+import { levelsForWorld, loadLevelsAsync, loadWorlds } from "../content/loader";
+import type { Level } from "../content/types";
+import { deriveLevelStatus, isWorldUnlocked, worldPartition } from "../engine";
 import { InstallCard } from "../components/InstallCard";
 import { useProgress } from "../components/progress-context";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
-import { buildStructure } from "./structure";
+import { bossGateState, buildStructure } from "./structure";
 
 const STATE_LABEL = {
   completed: "Charted",
@@ -14,14 +16,42 @@ const STATE_LABEL = {
 
 /**
  * The Atlas (route `/`) — home = syllabus = save file (design-system §8.1).
- * SHELL STUB toward M1-T8 (src/features/map): territories and waypoints are
- * a real list of links in DOM order (the drawn route is T8's presentational
- * SVG layer, aria-hidden); states are text-labelled, never colour-only.
- * TODO(T8): contour terrain per world, drawn route with M-02 inking,
- * fog layers, node discs with pulse on the current waypoint.
+ * Territories and waypoints are a real list of links in DOM order (the
+ * drawn route is a presentational SVG layer, aria-hidden); states are
+ * text-labelled, never colour-only.
+ *
+ * Content loads per world: the page awaits `loadLevelsAsync()` before
+ * reading the sync accessors (the loader's contract — reading first
+ * can render an empty cache on first paint). Waypoints render from
+ * the shared fork-aware structure (M1-16): the spine as the route,
+ * the fork group as side surveys, and the boss card carries the same
+ * gate state the boss player itemises.
  */
 export default function MapHome() {
   const { progress } = useProgress();
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    void loadLevelsAsync().then(() => {
+      if (live) setLoaded(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  if (!loaded) {
+    return (
+      <p
+        role="status"
+        className="mx-auto max-w-[1120px] px-4 py-10 font-mono text-sm text-inkmuted"
+      >
+        Unrolling the chart…
+      </p>
+    );
+  }
+
   const worlds = loadWorlds();
   const structure = buildStructure();
   const placed = progress.placement !== null;
@@ -86,6 +116,57 @@ export default function MapHome() {
         const levels = levelsForWorld(world.id).filter(
           (l) => l.type === "level",
         );
+        const entry = structure.find((w) => w.worldId === world.id);
+        const partition = entry ? worldPartition(entry) : null;
+        const byId = new Map(levels.map((l) => [l.id, l]));
+        const inOrder = (ids: readonly string[]): Level[] =>
+          ids
+            .map((id) => byId.get(id))
+            .filter((l): l is Level => l !== undefined);
+        const spineLevels = partition ? inOrder(partition.spine) : levels;
+        const forkLevels =
+          partition?.forked === true ? inOrder(partition.fork) : [];
+        const gate = entry ? bossGateState(progress, structure, world.id) : null;
+
+        const waypointRow = (level: Level, fork: boolean) => {
+          const state = deriveLevelStatus(
+            progress,
+            structure,
+            world.id,
+            level.id,
+          );
+          return (
+            <li key={level.id}>
+              <ViewTransitionLink
+                to={`/world/${world.id}/level/${level.id}`}
+                className="flex min-h-11 items-center gap-3 rounded-[var(--radius-card)] border border-[var(--border)] px-3 py-2"
+                aria-label={`${fork ? "Side survey waypoint" : "Waypoint"} ${level.order}: ${level.title} — ${STATE_LABEL[state]}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`grid size-8 shrink-0 place-items-center rounded-full border-2 font-display text-sm font-bold ${
+                    state === "completed"
+                      ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--bg)]"
+                      : state === "locked"
+                        ? "border-dashed border-[var(--border)] text-inkmuted"
+                        : "border-[var(--accent)] text-[var(--accent)]"
+                  }`}
+                >
+                  {state === "completed" ? "✓" : level.order}
+                </span>
+                <span className="flex-1">
+                  <span className="block font-medium">{level.title}</span>
+                  <span className="block text-[0.75rem] uppercase tracking-[0.04em] text-inkmuted">
+                    {STATE_LABEL[state]}
+                    {fork ? " · Side survey" : ""} · {level.estimatedMinutes}{" "}
+                    min · {level.xpReward} XP
+                  </span>
+                </span>
+              </ViewTransitionLink>
+            </li>
+          );
+        };
+
         return (
           <section
             key={world.id}
@@ -126,48 +207,27 @@ export default function MapHome() {
                   : `Locked — pass World ${world.order - 1} boss to chart this territory`}
               </p>
 
-              {levels.length > 0 ? (
-                <ol className="mt-4 space-y-2">
-                  {levels.map((level) => {
-                    const state = deriveLevelStatus(
-                      progress,
-                      structure,
-                      world.id,
-                      level.id,
-                    );
-                    return (
-                      <li key={level.id}>
-                        <ViewTransitionLink
-                          to={`/world/${world.id}/level/${level.id}`}
-                          className="flex min-h-11 items-center gap-3 rounded-[var(--radius-card)] border border-[var(--border)] px-3 py-2"
-                          aria-label={`Waypoint ${level.order}: ${level.title} — ${STATE_LABEL[state]}`}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={`grid size-8 shrink-0 place-items-center rounded-full border-2 font-display text-sm font-bold ${
-                              state === "completed"
-                                ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--bg)]"
-                                : state === "locked"
-                                  ? "border-dashed border-[var(--border)] text-inkmuted"
-                                  : "border-[var(--accent)] text-[var(--accent)]"
-                            }`}
-                          >
-                            {state === "completed" ? "✓" : level.order}
-                          </span>
-                          <span className="flex-1">
-                            <span className="block font-medium">
-                              {level.title}
-                            </span>
-                            <span className="block text-[0.75rem] uppercase tracking-[0.04em] text-inkmuted">
-                              {STATE_LABEL[state]} · {level.estimatedMinutes}{" "}
-                              min · {level.xpReward} XP
-                            </span>
-                          </span>
-                        </ViewTransitionLink>
-                      </li>
-                    );
-                  })}
-                </ol>
+              {spineLevels.length > 0 || forkLevels.length > 0 ? (
+                <>
+                  <ol className="mt-4 space-y-2">
+                    {spineLevels.map((level) => waypointRow(level, false))}
+                  </ol>
+                  {partition?.forked === true && forkLevels.length > 0 && (
+                    <div className="mt-5">
+                      <h3 className="font-mono text-[0.75rem] font-bold uppercase tracking-[0.05em]">
+                        Side surveys — fork branches
+                      </h3>
+                      <p className="mt-1 text-sm text-inkmuted">
+                        Chart any {partition.forkRequired} of{" "}
+                        {partition.fork.length} branches for the Gatekeeper;
+                        the rest stay open afterwards.
+                      </p>
+                      <ol className="mt-2 space-y-2">
+                        {forkLevels.map((level) => waypointRow(level, true))}
+                      </ol>
+                    </div>
+                  )}
+                </>
               ) : (
                 <p className="mt-4 text-sm text-inkmuted">
                   Waypoints for this territory are being surveyed.
@@ -183,9 +243,20 @@ export default function MapHome() {
                   {world.bossTitle}
                 </span>
                 <span className="ml-auto font-mono text-[0.75rem] uppercase text-inkmuted">
-                  {bossPassed ? "Passed ✓" : "Not yet passed"}
+                  {gate?.passed
+                    ? "Passed ✓"
+                    : gate?.attemptable
+                      ? "Gate open"
+                      : "Not yet passed"}
                 </span>
               </ViewTransitionLink>
+              {gate?.forked === true && !gate.passed && (
+                <p className="mt-2 font-mono text-[0.75rem] text-inkmuted">
+                  Gatekeeper gate: spine labs charted {gate.spineCharted} of{" "}
+                  {gate.spineTotal} · side surveys charted {gate.forkCharted}{" "}
+                  of {gate.forkTotal} (any {gate.forkRequired} needed)
+                </p>
+              )}
             </div>
           </section>
         );
