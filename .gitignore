@@ -1,0 +1,33 @@
+# Dependencies & build output
+node_modules/
+dist/
+dev-dist/
+
+# PWA / service-worker build artefacts that should never be hand-committed
+# (dist/ itself is ignored above; these guard against stray copies)
+sw.js
+workbox-*.js
+
+# Tests & coverage
+coverage/
+test-results/
+playwright-report/
+blob-report/
+
+# Tooling caches
+.codegraph/
+.vite/
+*.tsbuildinfo
+
+# Env & secrets — never commit keys (BYO keys are memory-only, architecture §10)
+.env
+.env.*
+!.env.example
+
+# Logs & editor/OS noise
+*.log
+npm-debug.log*
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json

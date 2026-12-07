@@ -1,13 +1,18 @@
 # Motion Design — GenAI Quest
 
 **Owner:** Creative Design Lead · **Companion:** `design-system.md` (identity), `ux-flows.md` (where each moment fires)
-**Budget law:** initial JS <200 KB total for the app. Motion must be nearly free: **CSS transitions/animations + WAAPI (`element.animate`) only in the core bundle. No spring/physics library in M1.** Heavy or decorative motion is code-split per world or pre-rendered by Remotion (see `remotion-plan.md`). If a motion idea needs a library, it waits or it ships as video.
+**Budget law:** initial JS <200 KB total for the app. **Decided motion stack (Creative Skills Orchestrator, verified in `docs/research/creative-skills-deep-search.md` — this stack is locked, do not re-litigate in build):**
+1. **Tailwind CSS v4 CSS motion** (`@theme --animate-*` tokens, `motion-safe:` variants) — 0 JS; carries ~80% of all motion in this catalogue.
+2. **Motion via LazyMotion** (`motion` package — *not* the deprecated framer-motion alias — `LazyMotion` + strict mode, **~4.6 KB gz**) — the spring/presence layer: stamps, `AnimatePresence` for sheets and route exits, `layoutId` for the node→level shared element. Always wrapped in `<MotionConfig reducedMotion="user">`.
+3. **Native View Transitions API** — route/world transitions, 0 KB (see M-09; must be *manually* skipped under reduced motion — the API does not do it automatically).
+4. **WAAPI** — only for tiny dynamic one-offs (number tweens, the `+N XP` float) where a component would be overkill.
+**Explicitly rejected for the shipped site (budget, Bar 5):** Three.js/R3F (~150–256 KB gz), Rive (222 KB+ brotli alone), GSAP alongside Motion (two rAF loops, ~60 KB, and a proprietary license), lottie-web (dotLottie is the M2 lazy option if an authored loop ever beats inline SVG). Heavy/decorative motion beyond this stack is code-split per world or pre-rendered by Remotion (see `remotion-plan.md`).
 
 ---
 
 ## 1. Principles
 
-1. **Motion is cartography happening.** Things don't bounce for cuteness; they *draw, ink, stamp, route, and survey*. The signature verb of this product is **a line being drawn** (route inking, contour tracing, trace lines). Every animation should be describable as something a cartographer or an instrument does.
+1. **Motion is cartography happening — and machines working.** Things don't bounce for cuteness; they *draw, ink, stamp, route, and survey*, and the Anatomy machines (design-system §1A) *operate*: the sorter sorts, the wheel spins, the crane lifts. The signature verb of this product is **a line being drawn** (route inking, contour tracing, trace lines). Every animation should be describable as something a cartographer, an instrument, or one of the machines does — lab motion (M-12…M-19) is the machine's working cycle, driven by the learner's hand, never a cutscene.
 2. **Motion explains state change, or it doesn't ship.** XP gain, unlock, pass/fail, retrieval hit, attention shift — motion is the explanation. Purely decorative loops are banned except the two ambient moments explicitly listed (M-09, M-10), both pausable and reduced-motion-off.
 3. **Fast and interruptible.** UI motion ≤560 ms, most ≤320 ms. Every animation can be interrupted by the next tap — no input lockouts, no unskippable celebrations. A learner who taps through fast gets instant states, never a queue of animations.
 4. **The learner's hand is the cause.** Lab motion is *driven* (slider → distribution reshapes in the same frame), not *played at* the learner. Cause-effect latency for direct manipulation: 0 ms — readouts update synchronously with input; animation only smooths between states.
@@ -28,7 +33,18 @@
 --ease-stamp: cubic-bezier(.2,1.4,.3,1);    /* stamp press: slight overshoot, used ONLY on seals/stamps */
 --ease-route: cubic-bezier(.45,0,.15,1);    /* route tracing: even, deliberate */
 ```
-Springs: where a spring *feel* is wanted (stamp, node pulse settle), approximate with `--ease-stamp` overshoot in CSS/WAAPI keyframes. **Trade-off named:** a real spring lib (Motion/Framer Motion ≈ 30–50 KB gz, React Spring larger) would give better interruptible physics, but it would consume ~25% of the entire JS budget for feel that keyframed overshoot approximates at 0 KB. Revisit only if M2 learner testing shows celebrations feel dead — and then it loads code-split inside the celebration chunk, never in the shell.
+Springs: real springs come from **Motion LazyMotion** (stamp press M-05, node settle, sheet presence) — LazyMotion's ~4.6 KB gz buys interruptible physics for ~2% of the budget, which is why the stack decision reversed this doc's earlier no-library stance. CSS `--ease-stamp` overshoot remains the fallback for elements not wrapped in Motion components, and the two must never animate the same property of the same element (one owner per property — Motion for transform/opacity on interactive components, CSS for hover/press/state classes).
+
+**Per-world motion personalities** (from the LottieFiles `motion-design-skill` duration/easing tables, MIT — credit in `NOTICE`): one token set, tuned per world so motion itself signals difficulty. Multipliers apply to `--dur-draw`/`--dur-scene` and spring stiffness:
+- **W1 Foundations — "Playful"** (1.15× duration, softest springs): forgiving, exploratory.
+- **W2 Prompting — "Playful→Crisp"** (1.05×).
+- **W3 Embeddings & RAG — "Crisp"** (1.0×, the reference tuning).
+- **W4 Agents — "Crisp"** (1.0×, but stepper timing is learner-controlled, M-17).
+- **W5 Production — "Precise"** (0.9×, minimal overshoot — instruments don't bounce).
+- **W6 Advanced — "Precise"** (0.85×, stamp overshoot halved): expert territory feels machined.
+Personalities change *feel only* — never duration of information-bearing sequences beyond these bounds, and never under reduced motion (all collapse to instant, §3).
+
+**Reduced-motion system (one system, not per-library):** (1) a global CSS kill-switch block (`@media (prefers-reduced-motion: reduce)` — animations/transitions to ~0 ms, scroll-behavior auto), (2) `MotionConfig reducedMotion="user"` so Motion disables transform/layout animations itself, (3) one `usePrefersReducedMotion()` hook gating the JS-driven extras: confetti (skip), View Transitions (skip — call the router navigation directly), WAAPI tweens (jump to final), autoplay stingers (never load, poster shows). Every catalogue entry below still names its equivalent so reviewers can test moment-by-moment.
 
 **Performance rules (non-negotiable):**
 - Animate `transform` and `opacity` only. Route inking uses SVG `stroke-dashoffset` (compositor-friendly on the paths we use, small path counts). **Never** animate width/height/top/left/margin on layout elements — the XP bar fill is a `transform: scaleX` on a full-width track, origin left, not a width animation.
@@ -68,8 +84,8 @@ Reduced: values change instantly; sheet content appears; aria-live announces "Fi
 
 **M-05 · Rank promotion (the stamp)**
 Trigger: XP crosses a rank threshold.
-Motion: the new rank seal presses onto the header atlas plate: scale 1.6→1 with `--ease-stamp` overshoot + opacity, 320 ms, with a one-ring ink ripple (scale + fade on a border ring, transform/opacity only). This is the *only* overshoot in the product — stamps earn it.
-Tech: WAAPI (sequenced after M-01 completes; if interrupted, jump to end state).
+Motion: the new rank seal presses onto the header atlas plate: scale 1.6→1 with a Motion spring (stiffness per world personality, §2) + opacity, ~320 ms, with a one-ring ink ripple (scale + fade on a border ring, transform/opacity only). This is the *only* overshoot in the product — stamps earn it.
+Tech: Motion LazyMotion spring, sequenced after M-01 completes; if interrupted, jump to end state (springs are interruptible by design — a second award mid-press retargets, never queues).
 Reduced: seal appears; text banner "Rank: Surveyor" + aria-live.
 
 **M-06 · Expedition log (streak) stamp**
@@ -93,9 +109,9 @@ Reduced: all end states instant; result line is text (it always was — motion n
 ### Transitions
 
 **M-09 · World → level (enter a waypoint)**
-Motion: 240 ms cross-fade + 6 px rise on the level scaffold. The map does not zoom (map-zoom transitions are the #1 jank + motion-sickness source on mobile web, and they lie about spatial relationships on a single-column map).
-Tech: CSS on route mount; view-transitions API only as progressive enhancement where supported, with the CSS fallback identical in timing.
-Reduced: instant swap, focus to level H1.
+Motion: 240 ms cross-fade + 6 px rise on the level scaffold; where the tapped waypoint node can be matched, Motion `layoutId` carries the node disc into the level header (shared-element — the learner *follows their waypoint in*). The map does not zoom (map-zoom transitions are the #1 jank + motion-sickness source on mobile web, and they lie about spatial relationships on a single-column map).
+Tech: **View Transitions API** for the route change (decided stack), with the CSS fade-rise as the identical-timing fallback where unsupported; `layoutId` via Motion LazyMotion.
+Reduced: View Transitions are **manually skipped** under reduced motion (the API does not auto-skip — the hook in §2 gates the call); instant swap, focus to level H1.
 Ambient exception: the current waypoint node on the map has a slow double-ring pulse (2.4 s, opacity only, subtle). It stops under reduced motion, stops after first tap into the level, and never runs on more than one node.
 
 **M-10 · Territory transition (scrolling the Atlas between worlds)**
@@ -132,8 +148,8 @@ Reduced: gate shown open/passed statically; a text summary carries everything ("
 
 ## 4. What we are NOT doing, and why (trade-offs on record)
 
-- **No runtime spring/physics library in M1** — 0 KB beats marginal feel; overshoot keyframes cover the two stamp moments that need it.
-- **No confetti / particle bursts** — wrong voice (field journal, not arcade), particle canvases cost frames on low-end phones, and flashing particle fields are a photosensitivity risk. Our celebration *is* the route inking — it's also the artefact the learner keeps.
+- **No second animation library, ever** — Motion (LazyMotion) is the one JS motion layer; GSAP/Three/Rive rejections and reasons are in the stack decision above and in the research doc's Bar-5 table.
+- **Confetti: permitted, demoted, and fenced.** Per the wiring plan, `canvas-confetti` (~5 KB gz, ISC) may fire **only** on boss pass and world completion, **dynamic-imported at that moment** (never in any bundle a learner downloads before winning something), with `disableForReducedMotion: true`. It is garnish on top of the real celebration — the route inking + seal stamp (M-08/M-11/M-20) — never a substitute for it, and it uses world-accent + gold particles at low count/velocity (no full-screen storm; photosensitivity rules in §2 still govern). If learner testing finds it tonally wrong for the field-journal voice, it is deleted in one commit — nothing depends on it.
 - **No page-transition choreography beyond M-09's fade-rise** — routing motion is where PWA jank lives; restraint here buys smoothness everywhere else.
 - **No animated backgrounds, parallax, or auto-playing ambient loops** beyond the single node pulse (M-09) — battery, vestibular safety, and the contour texture must stay paper-still to read as paper.
 - **No motion that teaches a wrong model** — attention doesn't flow in time (M-16), sampling isn't a slot machine (M-13's sweep is a cumulative-probability marker, labelled as such), embeddings don't "fly" between meanings (M-14 lerps are labelled as projection changes).

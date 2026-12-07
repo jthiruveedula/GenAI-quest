@@ -1,7 +1,11 @@
 # Remotion Plan — GenAI Quest
 
 **Owner:** Creative Design Lead · **Status:** scope verdict for M1–M3
-**The one rule:** Remotion is a **build-time/CI rendering tool only**. It is never imported by the Vite app, never in `package.json` dependencies of the site bundle, and contributes **0 bytes** to the <200 KB initial JS budget. It lives in a separate `video/` workspace folder with its own dependencies, rendered on demand in GitHub Actions (manual `workflow_dispatch`, plus on release tags) — **not on every push** (render time is CI minutes and money-adjacent; see §5).
+**The one rule:** Remotion is a **build-time/CI rendering tool only**. It is never imported by the Vite app, never in `package.json` dependencies of the site bundle, and contributes **0 bytes** to the <200 KB initial JS budget. It lives in a separate `video/` workspace folder with its own dependencies, rendered on demand in GitHub Actions (manual `workflow_dispatch`, plus on release tags) — **not on every push** (render time is CI minutes and money-adjacent; see §5). `@remotion/player` is banned from the site bundle entirely (research Bar 5).
+
+**License flag (verified, Creative Skills research):** Remotion is **source-available, not OSI open-source** — free only for organisations of ≤3 people; beyond that a Company License applies. Jagadeesh as solo builder fits the free tier; **if the team ever grows past 3, this must be re-checked before further renders.** Recorded here so nobody discovers it from an invoice.
+
+**M2 renderer bake-off (decided process, not decided outcome):** **HyperFrames** (heygen-com/hyperframes, Apache-2.0, HTML→video, agent-oriented, API-verified in the research doc) is the M2 alternative. At M2 we evaluate Remotion vs HyperFrames and **pick ONE pipeline** — running two video pipelines is refused. Until that decision: **all video assets are designed renderer-agnostically wherever it's cheap** — storyboards are frame/timing tables (not Remotion code), scenes are built from the shared SVG machine components + the shared design-token JSON (§1 asset needs), and no storyboard may depend on a Remotion-only API. Switching renderers should cost a re-implementation of composition glue, not a redesign of any asset.
 
 ## 0. Scope verdict
 
@@ -34,7 +38,7 @@
 | 6 | 19.0–22.0 s | Boss gate: double rules draw, seal stamps — "Boss passed. World 4 unlocked." Fog lifts | M-11 + M-03 |
 | 7 | 22.0–25.0 s | The Chart (completion card) assembles; final caption strip, mono: "Free · No API key · Works offline · Beginner → Advanced" + URL `jthiruveedula.github.io/GenAI-quest` | M-20; hold last frame ≥1.5 s for screenshot use |
 
-**Asset needs:** the design system's SVG motifs + contour patterns (shared source files with the app — one source of truth, imported by both Vite and Remotion), Space Grotesk + mono fonts as local files in `video/assets/`, world accent tokens imported from the same CSS-token JSON the app uses. **No screen recordings** — everything is vector recreation, so the trailer can be re-rendered when the UI changes and never shows a stale build.
+**Asset needs:** the design system's **Anatomy machine components** (§1A of `design-system.md` — the Sorting Machine, Roulette Wheel, Archive Crane etc. as shared SVG source) + contour patterns (one source of truth, imported by both Vite and the renderer), Space Grotesk + mono fonts as local files in `video/assets/`, world accent tokens imported from the same token JSON the app uses. Because scenes are machine components + tokens + timing tables, they are **renderer-agnostic by construction** (see the M2 bake-off note above). **No screen recordings** — everything is vector recreation, so the trailer can be re-rendered when the UI changes and never shows a stale build.
 **Static fallback:** poster WebP + the scene-7 final frame as the repo social-preview image (1280×640 crop composition `SocialPreview`, rendered in the same job).
 
 ## 2. (b) Per-world intro stingers

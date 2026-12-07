@@ -28,6 +28,41 @@ Why this metaphor, and why it is ownable:
 
 ---
 
+## 1A. The Anatomy grammar — the actual visual system (the machine IS the lesson)
+
+The Latent Atlas is the *world*; **Anatomy is how everything in it is drawn.** This is Jagadeesh's own proven teaching system (his `local-anatomy-teaching` skill, standing preference since 2026-11-18, adapted from wheresryan22/anatomy, MIT) — promoted here from lesson widgets to the product's entire visual grammar. It is also the biggest creative unlock in the research: every competitor teaches LLMs with boxes-and-arrows; we teach them as **machines you operate**.
+
+**The grammar (non-negotiable rules, from the skill):**
+1. **The object is the explanation.** Each concept = **one invented, recognisable machine** whose *working* is the concept. No boxes-and-arrows diagrams, no floating labels, no picture-beside-bullets.
+2. **Truth first.** Each machine is drawn from the lab's truth-model (the same numbers the grader uses). Drawing, live readout, and caption can never disagree — if the readout says 8 tokens, the sorting machine shows 8 pieces.
+3. **Built from many small parts.** Isometric feel (30° corner view), solids painted back-to-front, 4 tones by facing (lighter top), **exactly one lit accent part** — in our system the lit part is always the **world accent colour** (§4), which is how the Anatomy grammar and the Atlas identity fuse: the accent literally lights the part to watch.
+4. **One interaction only per machine** — the learner *operates* it (wind it, feed it, compact it, evict from it). That operation **is** the lab's core manipulation (R2: manipulable within 60 seconds).
+5. **Words stay out of the drawing.** Title, one-sentence "what moves", live mono readout, ≤3 short lines around it. At most one tiny engraved label on the object.
+6. **Inline SVG, 0 bundle KB.** Machines are SVG components — no images, no canvas requirement, no WebGL in the shipped site. The full Anatomy skill (hero-grade, 40–150+ parts) is a Mac-side tool installed **only at Jagadeesh's tap** — used, if he taps, for world-map hero art and boss illustrations, exported as static SVG into the repo.
+
+**The machine cast (one per lab — builders implement exactly these metaphors):**
+
+| Lab | The machine | What moves = what it means | Lit part |
+|---|---|---|---|
+| Tokenizer playground | **The Sorting Machine** — a brass sorter with a feed chute and sized slots | Text goes in the chute; pieces drop through slots sized by the merge table; piece size/count = tokens | The slot the current piece is falling through |
+| Sampling (temperature/top-p) | **The Roulette Wheel** (the skill's own example) | Pocket width = probability; temperature re-cuts the pockets; top-p fences off the tail pockets | The pocket the draw landed in |
+| Context window (W1 L5) | **The Workbench** (skill's example) | Paper piles = history re-read every turn; bench edge = window limit; compacting = sweeping piles into one summary sheet | The pile about to fall off the bench |
+| Embeddings map | **The Star Plotter** — a cartographer's plotting table with pins and taut string | Pin position = vector; string length query→pin = distance; near pins cluster | The query pin |
+| Chunking bench | **The Paper Guillotine** — a slicing bench with a sliding blade stop | Blade stop position = chunk size; the blade cuts the scroll; a cut through a table is visibly a *broken* cut | The blade stop |
+| Retrieval / RAG pipeline | **The Archive Crane & Lighthouse** — crane lifts candidate scrolls from the archipelago stacks; lighthouse beam re-orders the lifted pile | Crane reach = top-k retrieval; beam sweep = reranking; a scroll placed in the answer tray must carry its citation tag | The scroll under the beam |
+| Attention heatmap | **The Switchboard** — a cord switchboard, one cord per head | Plugging a cord token→token = attention weight (cord thickness); switching boards = switching heads | The cord being plugged |
+| Agent-loop stepper | **The Workshop Loop** — benches around a loop track (Plan bench, Tool bench, Observation bench) off one main bench (skill's subagent image) | A workpiece travels bench→bench; each stop stamps its log card Thought/Action/Observation; the loop counter = step count, the red line on the floor = the step cap | The bench currently working |
+| Prompt-injection game | **The Customs Gate** — a gatehouse on the vault road with inspection tables | Messages are parcels; filters are inspection tables in sequence; a parcel stamped BLOCKED stops at the table that caught it; in defend mode the learner *staffs* the tables | The table doing the current inspection |
+| Cost & latency calculator | **The Toll Meter** — a mechanical meter with input/output dials and a fare drum | Tokens turn the dials; the fare drum = $/1k requests; the second hand = latency, TTFT marked as the first tick | The fare drum |
+
+World art and boss illustrations use the same cast at larger scale: the Gatekeeper at each boss gate is that world's machine, oversized and idle — on boss entry it *starts working*, and the scenario is that it is working *wrongly* (planted faults = visibly mis-set parts: the guillotine stop at 4,000, the crane lifting from the wrong stack, the toll meter's drum mis-priced). This is what "boss = planted-fault scenario" looks like in our grammar — the fault is a machine part you can point at.
+
+**One component library, four surfaces.** The same SVG machine components (parameterised by world accent + truth-model state) render in: (1) lessons, (2) labs, (3) world-map/boss art, (4) **Remotion trailers/stingers** (the `video/` workspace imports the same SVG source — see `remotion-plan.md`). No surface gets its own illustration style. If a machine can't be reused in the trailer, it's drawn wrong.
+
+**Critic's check (from the skill, applied at review):** does it read as a *thing* at phone size? Is the lit part obvious? Do the readout numbers match the picture? If it reads as boxes/arrows — rebuild the object, don't add labels. The creative reviewer applies this check to every lab in M1.
+
+---
+
 ## 2. Native vocabulary (use these words in UI, never the generic ones)
 
 | Generic | GenAI Quest term | Why |
@@ -208,3 +243,12 @@ Rank is shown as a stamped seal-ring next to the learner's mark, filling with in
 ## 10. What this system deliberately refuses
 
 Default-template tells, banned by name: purple-blue gradient hero, glassmorphism cards, generic 3D mascot, stock "AI brain" imagery, emoji bullets, identical card grids for levels, confetti as the only celebration language (we have a better one — the route inking itself, see motion doc). If a screenshot could be mistaken for another product's, it fails review.
+
+## 11. Design process — the `frontend-design` two-pass discipline (adopted)
+
+Per the Creative Skills findings, the shell and every world build follow **anthropics/skills `frontend-design`** process (Apache-2.0 per skill folder; credit in `NOTICE`; install via the canonical `npx skills add` path only — never aggregator mirrors):
+
+- **Pass 1 — tokens & wireframe before any component code:** the builder states the design tokens used (from §4–§6), the wireframe of the screen, and which Anatomy machine + lit part the screen centres on. Orchestrator/creative reviewer approves Pass 1 before Pass 2 exists. This document *is* Pass 1 for M1.
+- **Pass 2 — build to the ban-list:** the skill's generic-AI-default ban-list applies verbatim, merged with §10's product-specific bans. A screen that hits a banned default is a review finding, not a taste disagreement.
+- **Consistency enforcement:** a project-local `genai-quest-content` skill (authored with `skill-creator` after architecture lands, per the wiring plan) encodes this design system + the level schema + motion tokens, so parallel content builders can't drift. Design Lead reviews its design sections before it is used.
+- **Pattern sources, audited:** MagicUI components may be *copied individually* (MIT, credit in `NOTICE`, ≤3 in M1, each read before use) for world-map/badge micro-moments — never installed wholesale. Nothing else enters the bundle from the trending list without passing the research doc's 5-bar adoption test.
