@@ -10,7 +10,8 @@
 import { createElement, type ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { LatexMath, latexToPlainText, parseLatex } from "../../../src/components/player/Latex";
+import { LatexMath } from "../../../src/components/player/Latex";
+import { latexToPlainText, parseLatex } from "../../../src/components/player/latex-math";
 
 const ssr = (el: ReactElement): string => renderToString(el).replace(/<!-- -->/g, "");
 const textOf = (html: string): string => html.replace(/<[^>]+>/g, "");

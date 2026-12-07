@@ -28,6 +28,35 @@ export function useOsReducedMotion(): boolean {
   return reduced;
 }
 
+/**
+ * Live connectivity (v1.0.1 defect 5): `navigator.onLine` plus the
+ * window online/offline events. Initial value reads the browser's
+ * current state (true when the signal is unavailable, e.g. SSR), so
+ * an offline notice can only ever appear when the browser itself
+ * reports offline — never as a first-load guess.
+ */
+export function useOnlineStatus(): boolean {
+  const [online, setOnline] = useState<boolean>(
+    () => typeof navigator === "undefined" || navigator.onLine !== false,
+  );
+
+  useEffect(() => {
+    const goOnline = () => setOnline(true);
+    const goOffline = () => setOnline(false);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    // Re-sync on mount: the state may have changed between the
+    // initial render and the listeners attaching.
+    setOnline(navigator.onLine !== false);
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
+
+  return online;
+}
+
 /** Live OS colour-scheme signal, for resolving theme setting "system". */
 export function useOsDarkScheme(): boolean {
   const [dark, setDark] = useState<boolean>(

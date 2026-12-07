@@ -137,6 +137,22 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
     [levelId, update],
   );
 
+  /**
+   * Prediction commits (v1.0.1 defect 4): recorded in the save so a
+   * return visit restores the gate's completed state. Stable identity
+   * (route params + the ref pattern) — the lab seam must never see a
+   * fresh callback per render (P0 fix discipline).
+   */
+  const handlePredictionCommit = useCallback(
+    (answer: number, predictionPassed: boolean) => {
+      if (!levelId) return;
+      const next = recordPrediction(progressRef.current, levelId, answer, predictionPassed);
+      progressRef.current = next;
+      update(() => next);
+    },
+    [levelId, update],
+  );
+
   const world: WorldInfo | undefined = worldId ? getWorld(worldId) : undefined;
   const level: Level | undefined = levelId ? getLevel(levelId) : undefined;
   const structure = buildStructure();
@@ -212,22 +228,6 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
     next = evaluateBadges(next, { worlds: structure }, nowIso).progress;
     applyNext(next);
   };
-
-  /**
-   * Prediction commits (v1.0.1 defect 4): recorded in the save so a
-   * return visit restores the gate's completed state. Stable identity
-   * (route params + the ref pattern) — the lab seam must never see a
-   * fresh callback per render (P0 fix discipline).
-   */
-  const handlePredictionCommit = useCallback(
-    (answer: number, predictionPassed: boolean) => {
-      if (!levelId) return;
-      const next = recordPrediction(progressRef.current, levelId, answer, predictionPassed);
-      progressRef.current = next;
-      update(() => next);
-    },
-    [levelId, update],
-  );
 
   const handleOpenerAnswer = (correct: boolean): number => {
     if (!opener) return 0;
