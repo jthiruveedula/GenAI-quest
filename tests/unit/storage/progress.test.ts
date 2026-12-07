@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   BACKUP_KEY,
   MAIN_KEY,
+  MAX_IMPORT_CHARS,
+  MAX_XP,
   buildExportEnvelope,
   createFreshProgress,
   createProgressStore,
   migrateToCurrent,
   normalizeProgress,
 } from "../../../src/storage/progress";
+import { awardReviewBonus } from "../../../src/engine/xp";
 import type { PersistenceLike, ProgressV1, StorageLike } from "../../../src/storage/progress";
 import v0Fixture from "./fixtures/v0.json";
 
@@ -490,5 +493,291 @@ describe("storage: R2 wave — LevelState.extrasBanked (filled within v1, no ver
     const states = Object.values(migrated?.levels ?? {});
     expect(states.length).toBeGreaterThan(0);
     for (const s of states) expect(s.extrasBanked).toBe(false);
+  });
+});
+
+describe("storage: import hardening — size + collection caps (security L-01)", () => {
+  it("rejects an import longer than MAX_IMPORT_CHARS before parsing; the current save is untouched", () => {
+    const { store } = makeStore();
+    expect(store.saveProgress(sampleProgress())).toEqual({ ok: true });
+    const env = buildExportEnvelope(sampleProgress(), T0);
+    const oversized = JSON.stringify({ ...env, padding: "x".repeat(MAX_IMPORT_CHARS) });
+    expect(oversized.length).toBeGreaterThan(MAX_IMPORT_CHARS);
+    expect(store.importProgress(oversized)).toEqual({ ok: false, reason: "invalid-data" });
+    expect(store.loadProgress().xp).toBe(sampleProgress().xp);
+  });
+
+  it("accepts an import at exactly MAX_IMPORT_CHARS and rejects one char over", () => {
+    const { store } = makeStore();
+    const env = buildExportEnvelope(sampleProgress(), T0);
+    const skeleton = JSON.stringify({ ...env, padding: "" });
+    const pad = MAX_IMPORT_CHARS - skeleton.length;
+    const atCap = JSON.stringify({ ...env, padding: "x".repeat(pad) });
+    expect(atCap.length).toBe(MAX_IMPORT_CHARS);
+    expect(store.importProgress(atCap).ok).toBe(true);
+    const overCap = JSON.stringify({ ...env, padding: "x".repeat(pad + 1) });
+    expect(store.importProgress(overCap)).toEqual({ ok: false, reason: "invalid-data" });
+  });
+
+  it("rejects a levels record larger than the 54 units that exist", () => {
+    const levels: Record<string, unknown> = {};
+    for (let i = 0; i < 55; i += 1) levels[`junk-${i}`] = {};
+    expect(normalizeProgress({ version: 1, xp: 0, lifetimeXp: 0, levels }, T0)).toBeNull();
+  });
+
+  it("rejects over-cap badges, leitner, bossesPassed and survey-kit collections", () => {
+    const badges: Record<string, string> = {};
+    for (let i = 0; i < 65; i += 1) badges[`badge-${i}`] = T0.toISOString();
+    expect(normalizeProgress({ version: 1, xp: 0, lifetimeXp: 0, badges }, T0)).toBeNull();
+
+    const leitner: Record<string, unknown> = {};
+    for (let i = 0; i < 513; i += 1) {
+      leitner[`concept-${i}`] = { box: 1, dueOn: "2026-12-07" };
+    }
+    expect(normalizeProgress({ version: 1, xp: 0, lifetimeXp: 0, leitner }, T0)).toBeNull();
+
+    expect(
+      normalizeProgress(
+        { version: 1, xp: 0, lifetimeXp: 0, bossesPassed: Array(7).fill("world-01") },
+        T0,
+      ),
+    ).toBeNull();
+
+    const surveyKit = {
+      ownedInstrumentIds: Array.from({ length: 33 }, (_, i) => `inst-${i}`),
+      equippedByWorld: {},
+    };
+    expect(normalizeProgress({ version: 1, xp: 0, lifetimeXp: 0, surveyKit }, T0)).toBeNull();
+  });
+
+  it("rejects thousands of junk keys via the raw-count check, without walking them", () => {
+    const leitner: Record<string, unknown> = {};
+    for (let i = 0; i < 5000; i += 1) leitner[`junk-${i}`] = null;
+    expect(normalizeProgress({ version: 1, xp: 0, lifetimeXp: 0, leitner }, T0)).toBeNull();
+  });
+});
+
+describe("storage: import hardening — prototype-safe records (security L-02)", () => {
+  const ISO = "2026-12-06T12:00:00.000Z";
+  const levelState = {
+    status: "completed",
+    labCompleted: true,
+    challengePassed: true,
+    bestScore01: 1,
+    extrasBanked: false,
+    attempts: 1,
+    completedAt: ISO,
+    contentVersion: 1,
+  };
+
+  function expectCleanPrototype(record: Record<string, unknown>, ownKeys: string[]) {
+    expect(Object.getPrototypeOf(record)).toBe(Object.prototype);
+    expect(Object.prototype.hasOwnProperty.call(record, "__proto__")).toBe(false);
+    expect(Object.keys(record).sort()).toEqual([...ownKeys].sort());
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect((Object.prototype as Record<string, unknown>).polluted).toBeUndefined();
+  }
+
+  it("__proto__ in levels: prototype untouched, legit entries survive as own keys", () => {
+    const raw = JSON.parse(
+      `{"version":1,"xp":0,"lifetimeXp":0,"levels":{"__proto__":{"polluted":true},"w1-l1":${JSON.stringify(levelState)}}}`,
+    ) as unknown;
+    const normalized = normalizeProgress(raw, T0);
+    expect(normalized).not.toBeNull();
+    expectCleanPrototype(normalized!.levels, ["w1-l1"]);
+    expect(normalized!.levels["w1-l1"].bestScore01).toBe(1);
+  });
+
+  it("__proto__ in badges: not silently dropped into the prototype, legit badges survive", () => {
+    const raw = JSON.parse(
+      `{"version":1,"xp":0,"lifetimeXp":0,"badges":{"__proto__":"${ISO}","boss-world-01":"${ISO}"}}`,
+    ) as unknown;
+    const normalized = normalizeProgress(raw, T0);
+    expect(normalized).not.toBeNull();
+    expectCleanPrototype(normalized!.badges, ["boss-world-01"]);
+  });
+
+  it("__proto__ in hintsUsed and leitner: same guarantees", () => {
+    const raw = JSON.parse(
+      `{"version":1,"xp":0,"lifetimeXp":0,` +
+        `"hintsUsed":{"__proto__":[1],"w1-l1":[1,2]},` +
+        `"leitner":{"__proto__":{"box":1,"dueOn":"2026-12-07"},"tokens":{"box":2,"dueOn":"2026-12-07","lastReviewedOn":null,"lastBonusOn":null}}}`,
+    ) as unknown;
+    const normalized = normalizeProgress(raw, T0);
+    expect(normalized).not.toBeNull();
+    expectCleanPrototype(normalized!.hintsUsed, ["w1-l1"]);
+    expect(normalized!.hintsUsed["w1-l1"]).toEqual([1, 2]);
+    expectCleanPrototype(normalized!.leitner, ["tokens"]);
+    expect(normalized!.leitner["tokens"].box).toBe(2);
+  });
+
+  it("__proto__ in surveyKit.equippedByWorld: same guarantees", () => {
+    const raw = JSON.parse(
+      `{"version":1,"xp":0,"lifetimeXp":0,"surveyKit":{"ownedInstrumentIds":[],"equippedByWorld":{"__proto__":["x"],"world-01":["lens"]}}}`,
+    ) as unknown;
+    const normalized = normalizeProgress(raw, T0);
+    expect(normalized).not.toBeNull();
+    expectCleanPrototype(normalized!.surveyKit.equippedByWorld, ["world-01"]);
+    expect(normalized!.surveyKit.equippedByWorld["world-01"]).toEqual(["lens"]);
+  });
+
+  it("importProgress end-to-end: a __proto__-laden export imports and pollutes nothing", () => {
+    const { store } = makeStore();
+    const data = JSON.parse(
+      `{"version":1,"xp":5,"lifetimeXp":5,"levels":{"__proto__":{"polluted":true}},"badges":{"__proto__":"${ISO}","boss-world-01":"${ISO}"}}`,
+    ) as unknown;
+    const json = JSON.stringify({
+      app: "genai-quest",
+      kind: "progress-export",
+      exportedAt: ISO,
+      storageVersion: 1,
+      contentVersionMax: 0,
+      data,
+    });
+    const result = store.importProgress(json);
+    expect(result.ok).toBe(true);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(store.loadProgress().xp).toBe(5);
+  });
+
+  it("the v0 migration drops __proto__ and other non-allowlisted ids", () => {
+    const v0 = {
+      version: 0,
+      xp: 10,
+      completedLevels: ["__proto__", "w1-l1", "not-a-level"],
+      badges: ["__proto__", "boss-world-01"],
+      bossesPassed: ["__proto__", "world-01"],
+      streak: 1,
+      lastActivityDate: "2026-11-30",
+    };
+    const migrated = migrateToCurrent(v0, T0);
+    expect(migrated).not.toBeNull();
+    expect(Object.keys(migrated!.levels)).toEqual(["w1-l1"]);
+    expect(Object.keys(migrated!.badges)).toEqual(["boss-world-01"]);
+    expect(migrated!.bossesPassed).toEqual(["world-01"]);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it("constructor/prototype keys are dropped from records too", () => {
+    const raw = JSON.parse(
+      `{"version":1,"xp":0,"lifetimeXp":0,"badges":{"constructor":"${ISO}","prototype":"${ISO}","budget-hawk":"${ISO}"}}`,
+    ) as unknown;
+    const normalized = normalizeProgress(raw, T0);
+    expect(normalized).not.toBeNull();
+    expectCleanPrototype(normalized!.badges, ["budget-hawk"]);
+  });
+});
+
+describe("storage: domain clamps (security L-03 / code review M-4)", () => {
+  it("clamps bestScore01 above 1 to 1, and repairs non-finite scores to 0", () => {
+    const base = sampleProgress();
+    const over = {
+      ...base,
+      levels: { "w1-l1": { ...base.levels["w1-l1"], bestScore01: 5 } },
+    };
+    expect(normalizeProgress(over, T0)?.levels["w1-l1"].bestScore01).toBe(1);
+    const inf = {
+      ...base,
+      levels: { "w1-l1": { ...base.levels["w1-l1"], bestScore01: Number.POSITIVE_INFINITY } },
+    };
+    expect(normalizeProgress(inf, T0)?.levels["w1-l1"].bestScore01).toBe(0);
+    const nan = {
+      ...base,
+      levels: { "w1-l1": { ...base.levels["w1-l1"], bestScore01: Number.NaN } },
+    };
+    expect(normalizeProgress(nan, T0)?.levels["w1-l1"].bestScore01).toBe(0);
+  });
+
+  it("clamps imported XP near Number.MAX_VALUE to MAX_XP instead of carrying it", () => {
+    const normalized = normalizeProgress(
+      { version: 1, xp: Number.MAX_VALUE, lifetimeXp: Number.MAX_VALUE },
+      T0,
+    );
+    expect(normalized?.xp).toBe(MAX_XP);
+    expect(normalized?.lifetimeXp).toBe(MAX_XP);
+  });
+
+  it("rejects non-finite core XP outright (Infinity / NaN make the save invalid)", () => {
+    expect(
+      normalizeProgress({ version: 1, xp: Number.POSITIVE_INFINITY, lifetimeXp: 0 }, T0),
+    ).toBeNull();
+    expect(normalizeProgress({ version: 1, xp: 0, lifetimeXp: Number.NaN }, T0)).toBeNull();
+  });
+
+  it("the demonstrated overflow chain is dead: max import → award → save → reload stays valid", () => {
+    const { store, storage } = makeStore();
+    const json = JSON.stringify({
+      app: "genai-quest",
+      kind: "progress-export",
+      exportedAt: T0.toISOString(),
+      storageVersion: 1,
+      contentVersionMax: 0,
+      data: { version: 1, xp: Number.MAX_VALUE, lifetimeXp: Number.MAX_VALUE },
+    });
+    const imported = store.importProgress(json);
+    expect(imported.ok).toBe(true);
+    if (!imported.ok) return;
+    expect(imported.progress.lifetimeXp).toBe(MAX_XP);
+
+    const awarded = awardReviewBonus(imported.progress);
+    expect(Number.isFinite(awarded.lifetimeXp)).toBe(true);
+    expect(awarded.lifetimeXp).toBe(MAX_XP);
+
+    expect(store.saveProgress(awarded)).toEqual({ ok: true });
+    const storedRaw = (storage as FakeStorage).getItem(MAIN_KEY);
+    const stored = JSON.parse(storedRaw!) as { lifetimeXp: unknown };
+    // Before the fix this was null: JSON.stringify(Infinity) → null,
+    // and the next load rejected the save it had just written.
+    expect(typeof stored.lifetimeXp).toBe("number");
+    expect(store.loadProgress().lifetimeXp).toBe(MAX_XP);
+  });
+
+  it("floors fractional XP and streak counters (counters are whole units)", () => {
+    const normalized = normalizeProgress(
+      {
+        version: 1,
+        xp: 10.9,
+        lifetimeXp: 20.5,
+        streak: {
+          lastActivityDate: "2026-12-06",
+          current: 3.7,
+          longest: 9.2,
+          freezesBanked: 1.5,
+          freezesUsed: [],
+        },
+      },
+      T0,
+    );
+    expect(normalized?.xp).toBe(10);
+    expect(normalized?.lifetimeXp).toBe(20);
+    expect(normalized?.streak.current).toBe(3);
+    expect(normalized?.streak.longest).toBe(9);
+    expect(normalized?.streak.freezesBanked).toBe(1);
+  });
+
+  it("repairs out-of-shape date strings instead of carrying them", () => {
+    const base = sampleProgress();
+    const normalized = normalizeProgress(
+      {
+        ...base,
+        createdAt: "not a timestamp",
+        streak: { ...base.streak, lastActivityDate: "yesterday" },
+        levels: { "w1-l1": { ...base.levels["w1-l1"], completedAt: "soon" } },
+      },
+      T0,
+    );
+    expect(normalized?.createdAt).toBe(T0.toISOString()); // fell back to the fresh default
+    expect(normalized?.streak.lastActivityDate).toBe("");
+    expect(normalized?.levels["w1-l1"].completedAt).toBeNull();
+  });
+
+  it("a leitner entry with a non-date dueOn is structurally wrong (save rejected)", () => {
+    const broken = {
+      version: 1,
+      xp: 0,
+      lifetimeXp: 0,
+      leitner: { tokens: { box: 1, dueOn: "next week" } },
+    };
+    expect(normalizeProgress(broken, T0)).toBeNull();
   });
 });

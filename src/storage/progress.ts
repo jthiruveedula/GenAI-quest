@@ -264,6 +264,92 @@ function isFiniteNonNegative(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v) && v >= 0;
 }
 
+/* ------------------------------------------------------------------ */
+/* Domain bounds — import-boundary hardening                           */
+/*                                                                     */
+/* Security review L-01/L-02/L-03 + code review M-4. A save file is    */
+/* untrusted input (a learner can be handed one to import), so the     */
+/* normaliser — the one choke point load, import and migration all     */
+/* pass through — enforces the game's real domain:                     */
+/*  - collections are capped at counts the game can actually produce   */
+/*    (checked on the RAW entry count, before any per-entry walk, so   */
+/*    a million-entry file is rejected in O(1)-ish time);              */
+/*  - record keys are allowlisted per record, so attacker keys can     */
+/*    never become own properties — and records are accumulated in     */
+/*    null-prototype objects and converted once at the end, so even    */
+/*    a key that slipped the allowlist could not invoke the            */
+/*    `__proto__` setter (L-02: plain assignment into `{}` replaced    */
+/*    the record's prototype / silently dropped the entry);            */
+/*  - numbers are clamped/floored to their domain (bestScore01 to      */
+/*    [0, 1]; XP and counters to safe integer maxima), so an extreme   */
+/*    import can no longer overflow into Infinity on the next award    */
+/*    and corrupt the save via JSON.stringify(Infinity) → null (L-03); */
+/*  - date/timestamp strings must match their shapes, and every        */
+/*    string field in ProgressV1 is one of those or an allowlisted     */
+/*    id, so all strings are bounded by construction.                  */
+/* Entries whose keys fail a record's allowlist are dropped (they can  */
+/* never be legitimate game data); that drop IS the repair, and the    */
+/* legitimate sibling entries are preserved — see the L-02 regression  */
+/* tests. Values with wrong types keep each block's existing           */
+/* repair/reject semantics.                                            */
+/* ------------------------------------------------------------------ */
+
+/** Import rejects payloads longer than this before parsing (L-01). */
+export const MAX_IMPORT_CHARS = 1_048_576; // 1 MiB of text
+/** XP ceiling: generous vs the game's real supply (~5k), far below 2^53. */
+export const MAX_XP = 10_000_000;
+
+const MAX_LEVEL_STATES = 54; // 6 worlds × (8 levels + 1 boss) — every unit that exists
+const MAX_BOSSES_PASSED = 6;
+const MAX_BADGES = 64; // the catalogue is 15 today; headroom, still bounded
+const MAX_HINT_LEVELS = MAX_LEVEL_STATES;
+const MAX_HINT_TIERS = 8; // real hint tables: 3 tiers (levels) / 4 (boss)
+const MAX_LEITNER_ENTRIES = 512; // ~150 concept tags exist across all content
+const MAX_FREEZES_USED = 1024;
+const MAX_STREAK_DAYS = 100_000;
+const MAX_ATTEMPTS = 1_000_000;
+const MAX_CONTENT_VERSION = 100_000;
+const MAX_INSTRUMENTS = 32; // the Survey Kit has 5 instruments (FULL-4)
+const MAX_EQUIPPED_PER_WORLD = 8;
+const MAX_MODEL_CACHE_BYTES = 1_099_511_627_776; // 1 TiB — a bound, not a target
+
+const LEVEL_ID_RE = /^w[1-6]-(?:l[1-8]|boss)$/;
+const WORLD_ID_RE = /^world-0[1-6]$/;
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const LOCAL_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})$/;
+
+/** Keys that must never be written into a record built from parsed JSON. */
+function isDangerousKey(key: string): boolean {
+  return key === "__proto__" || key === "constructor" || key === "prototype";
+}
+
+function isLevelIdKey(key: string): boolean {
+  return !isDangerousKey(key) && LEVEL_ID_RE.test(key);
+}
+
+function isWorldIdKey(key: string): boolean {
+  return !isDangerousKey(key) && WORLD_ID_RE.test(key);
+}
+
+/** Badge ids, concept tags, instrument ids: bounded kebab-case slugs. */
+function isSlugKey(key: string): boolean {
+  return !isDangerousKey(key) && key.length <= 64 && SLUG_RE.test(key);
+}
+
+function isLocalDateString(v: unknown): v is string {
+  return typeof v === "string" && LOCAL_DATE_RE.test(v);
+}
+
+function isIsoTimestampString(v: unknown): v is string {
+  return typeof v === "string" && ISO_TIMESTAMP_RE.test(v);
+}
+
+/** Floor + clamp a finite non-negative count to its domain maximum. */
+function clampCount(v: number, max: number): number {
+  return Math.min(max, Math.floor(v));
+}
+
 function defaultLevelState(): LevelState {
   return {
     status: "locked",
@@ -295,18 +381,23 @@ function normalizeLevelState(raw: unknown): LevelState | null {
     labCompleted: typeof raw.labCompleted === "boolean" ? raw.labCompleted : base.labCompleted,
     challengePassed:
       typeof raw.challengePassed === "boolean" ? raw.challengePassed : base.challengePassed,
-    bestScore01: isFiniteNonNegative(raw.bestScore01) ? raw.bestScore01 : base.bestScore01,
+    // bestScore01 is a [0, 1] score by contract (code review M-4 /
+    // security L-03): a finite value above 1 is clamped, not carried —
+    // the completion Chart renders it directly as boss recall.
+    bestScore01: isFiniteNonNegative(raw.bestScore01)
+      ? Math.min(1, raw.bestScore01)
+      : base.bestScore01,
     // extrasBanked was added within v1 (R2 fix wave): a missing or
     // non-boolean value means "none banked" — filled, not migrated (§6.4).
     extrasBanked: typeof raw.extrasBanked === "boolean" ? raw.extrasBanked : base.extrasBanked,
     attempts:
       isFiniteNonNegative(raw.attempts) && Number.isInteger(raw.attempts)
-        ? raw.attempts
+        ? Math.min(MAX_ATTEMPTS, raw.attempts)
         : base.attempts,
-    completedAt: typeof raw.completedAt === "string" ? raw.completedAt : null,
+    completedAt: isIsoTimestampString(raw.completedAt) ? raw.completedAt : null,
     contentVersion:
       isFiniteNonNegative(raw.contentVersion) && Number.isInteger(raw.contentVersion)
-        ? raw.contentVersion
+        ? Math.min(MAX_CONTENT_VERSION, raw.contentVersion)
         : base.contentVersion,
   };
 }
@@ -322,43 +413,62 @@ export function normalizeProgress(raw: unknown, now: Date): ProgressV1 | null {
   if (!isFiniteNonNegative(raw.xp) || !isFiniteNonNegative(raw.lifetimeXp)) return null;
 
   const fresh = createFreshProgress(now);
-  const out: ProgressV1 = { ...fresh, xp: raw.xp, lifetimeXp: raw.lifetimeXp };
-  if (typeof raw.createdAt === "string") out.createdAt = raw.createdAt;
-  if (typeof raw.updatedAt === "string") out.updatedAt = raw.updatedAt;
+  // XP is a count: floored, and clamped to MAX_XP so an imported value
+  // near Number.MAX_VALUE cannot overflow to Infinity on the next
+  // award and corrupt the save on serialise (security L-03).
+  const out: ProgressV1 = {
+    ...fresh,
+    xp: clampCount(raw.xp, MAX_XP),
+    lifetimeXp: clampCount(raw.lifetimeXp, MAX_XP),
+  };
+  if (isIsoTimestampString(raw.createdAt)) out.createdAt = raw.createdAt;
+  if (isIsoTimestampString(raw.updatedAt)) out.updatedAt = raw.updatedAt;
 
   if (raw.levels !== undefined) {
     if (!isRecord(raw.levels)) return null;
-    const levels: Record<LevelId, LevelState> = {};
-    for (const [id, st] of Object.entries(raw.levels)) {
+    const entries = Object.entries(raw.levels);
+    if (entries.length > MAX_LEVEL_STATES) return null;
+    // Null-prototype accumulation + key allowlist (L-02): an attacker
+    // key can neither mutate this record's prototype nor be carried
+    // into the save; non-level keys are dropped as the repair.
+    const levels: Record<LevelId, LevelState> = Object.create(null) as Record<
+      LevelId,
+      LevelState
+    >;
+    for (const [id, st] of entries) {
+      if (!isLevelIdKey(id)) continue;
       const norm = normalizeLevelState(st);
       if (norm === null) return null;
       levels[id] = norm;
     }
-    out.levels = levels;
+    out.levels = { ...levels };
   }
 
   if (raw.bossesPassed !== undefined) {
     if (!Array.isArray(raw.bossesPassed) || !raw.bossesPassed.every((w) => typeof w === "string")) {
       return null;
     }
-    out.bossesPassed = [...new Set(raw.bossesPassed as string[])];
+    if (raw.bossesPassed.length > MAX_BOSSES_PASSED) return null;
+    // Only real world ids are carried; junk strings are dropped.
+    out.bossesPassed = [...new Set((raw.bossesPassed as string[]).filter(isWorldIdKey))];
   }
 
   if (raw.placement !== undefined && raw.placement !== null) {
     const p = raw.placement;
     if (
       !isRecord(p) ||
-      typeof p.takenAt !== "string" ||
-      typeof p.recommendedWorld !== "string" ||
+      !isIsoTimestampString(p.takenAt) ||
+      !(typeof p.recommendedWorld === "string" && isWorldIdKey(p.recommendedWorld)) ||
       !Array.isArray(p.skippedViaBoss) ||
-      !p.skippedViaBoss.every((w) => typeof w === "string")
+      !p.skippedViaBoss.every((w) => typeof w === "string") ||
+      p.skippedViaBoss.length > MAX_BOSSES_PASSED
     ) {
       return null;
     }
     out.placement = {
       takenAt: p.takenAt,
-      recommendedWorld: p.recommendedWorld,
-      skippedViaBoss: [...new Set(p.skippedViaBoss as string[])],
+      recommendedWorld: p.recommendedWorld as WorldId,
+      skippedViaBoss: [...new Set((p.skippedViaBoss as string[]).filter(isWorldIdKey))],
     };
   }
 
@@ -372,60 +482,80 @@ export function normalizeProgress(raw: unknown, now: Date): ProgressV1 | null {
     ) {
       return null;
     }
+    if (Array.isArray(s.freezesUsed) && s.freezesUsed.length > MAX_FREEZES_USED) return null;
     out.streak = {
-      lastActivityDate: typeof s.lastActivityDate === "string" ? s.lastActivityDate : "",
-      current: s.current,
-      longest: s.longest,
-      freezesBanked: Math.min(2, s.freezesBanked),
+      // Dates are local YYYY-MM-DD strings; anything else is repaired
+      // to "no activity" / dropped (security L-03).
+      lastActivityDate: isLocalDateString(s.lastActivityDate) ? s.lastActivityDate : "",
+      // Streak counters are whole days (code review M-4): floored + capped.
+      current: clampCount(s.current, MAX_STREAK_DAYS),
+      longest: clampCount(s.longest, MAX_STREAK_DAYS),
+      freezesBanked: Math.min(2, Math.floor(s.freezesBanked)),
       freezesUsed: Array.isArray(s.freezesUsed)
-        ? s.freezesUsed.filter((d): d is string => typeof d === "string")
+        ? s.freezesUsed.filter((d): d is string => isLocalDateString(d))
         : [],
     };
   }
 
   if (raw.badges !== undefined) {
     if (!isRecord(raw.badges)) return null;
-    const badges: Record<BadgeId, string> = {};
-    for (const [id, at] of Object.entries(raw.badges)) {
-      if (typeof at !== "string") return null;
+    const entries = Object.entries(raw.badges);
+    if (entries.length > MAX_BADGES) return null;
+    // Null-prototype accumulation + slug allowlist (L-02), as for levels.
+    const badges: Record<BadgeId, string> = Object.create(null) as Record<BadgeId, string>;
+    for (const [id, at] of entries) {
+      if (!isSlugKey(id)) continue;
+      if (!isIsoTimestampString(at)) return null;
       badges[id] = at;
     }
-    out.badges = badges;
+    out.badges = { ...badges };
   }
 
   if (raw.hintsUsed !== undefined) {
     if (!isRecord(raw.hintsUsed)) return null;
-    const hints: Record<LevelId, number[]> = {};
-    for (const [id, tiers] of Object.entries(raw.hintsUsed)) {
-      if (!Array.isArray(tiers) || !tiers.every((t) => Number.isInteger(t) && (t as number) > 0)) {
+    const entries = Object.entries(raw.hintsUsed);
+    if (entries.length > MAX_HINT_LEVELS) return null;
+    const hints: Record<LevelId, number[]> = Object.create(null) as Record<LevelId, number[]>;
+    for (const [id, tiers] of entries) {
+      if (!isLevelIdKey(id)) continue;
+      if (
+        !Array.isArray(tiers) ||
+        tiers.length > MAX_HINT_TIERS ||
+        !tiers.every((t) => Number.isInteger(t) && (t as number) > 0 && (t as number) <= MAX_HINT_TIERS)
+      ) {
         return null;
       }
       hints[id] = [...(tiers as number[])];
     }
-    out.hintsUsed = hints;
+    out.hintsUsed = { ...hints };
   }
 
   if (raw.leitner !== undefined) {
     if (!isRecord(raw.leitner)) return null;
-    const leitner: ProgressV1["leitner"] = {};
-    for (const [tag, entry] of Object.entries(raw.leitner)) {
+    const entries = Object.entries(raw.leitner);
+    if (entries.length > MAX_LEITNER_ENTRIES) return null;
+    // Null-prototype accumulation + slug allowlist (L-02), as for levels.
+    const leitner: ProgressV1["leitner"] = Object.create(null) as ProgressV1["leitner"];
+    for (const [tag, entry] of entries) {
+      if (!isSlugKey(tag)) continue;
       if (
         !isRecord(entry) ||
         ![1, 2, 3, 4, 5].includes(entry.box as number) ||
-        typeof entry.dueOn !== "string"
+        !isLocalDateString(entry.dueOn)
       ) {
         return null;
       }
       // lastReviewedOn / lastBonusOn were added within v1 (M1-6):
       // missing means "never" — filled, not migrated (§6.4). A present
-      // but non-string/non-null value is structurally wrong.
+      // value must be null or a local-date string; anything else is
+      // structurally wrong.
       if (
         (entry.lastReviewedOn !== undefined &&
           entry.lastReviewedOn !== null &&
-          typeof entry.lastReviewedOn !== "string") ||
+          !isLocalDateString(entry.lastReviewedOn)) ||
         (entry.lastBonusOn !== undefined &&
           entry.lastBonusOn !== null &&
-          typeof entry.lastBonusOn !== "string")
+          !isLocalDateString(entry.lastBonusOn))
       ) {
         return null;
       }
@@ -436,7 +566,7 @@ export function normalizeProgress(raw: unknown, now: Date): ProgressV1 | null {
         lastBonusOn: typeof entry.lastBonusOn === "string" ? entry.lastBonusOn : null,
       };
     }
-    out.leitner = leitner;
+    out.leitner = { ...leitner };
   }
 
   if (raw.surveyKit !== undefined) {
@@ -452,13 +582,29 @@ export function normalizeProgress(raw: unknown, now: Date): ProgressV1 | null {
     ) {
       return null;
     }
-    const equippedByWorld: Record<WorldId, string[]> = {};
+    if (
+      kit.ownedInstrumentIds.length > MAX_INSTRUMENTS ||
+      !(kit.ownedInstrumentIds as unknown[]).every((id) => isSlugKey(id as string)) ||
+      Object.keys(kit.equippedByWorld).length > MAX_BOSSES_PASSED
+    ) {
+      return null;
+    }
+    // Null-prototype accumulation + world-id allowlist (L-02), as for levels.
+    const equippedByWorld: Record<WorldId, string[]> = Object.create(null) as Record<
+      WorldId,
+      string[]
+    >;
     for (const [worldId, ids] of Object.entries(kit.equippedByWorld)) {
-      equippedByWorld[worldId] = [...(ids as string[])];
+      if (!isWorldIdKey(worldId)) continue;
+      const list = ids as string[];
+      if (list.length > MAX_EQUIPPED_PER_WORLD || !list.every((id) => isSlugKey(id))) {
+        return null;
+      }
+      equippedByWorld[worldId] = [...list];
     }
     out.surveyKit = {
       ownedInstrumentIds: [...new Set(kit.ownedInstrumentIds as string[])],
-      equippedByWorld,
+      equippedByWorld: { ...equippedByWorld },
     };
   }
 
@@ -480,12 +626,14 @@ export function normalizeProgress(raw: unknown, now: Date): ProgressV1 | null {
     const mc = raw.modelCache;
     out.modelCache = {
       embedding: mc.embedding === "cached" ? "cached" : "none",
-      sizeBytes: isFiniteNonNegative(mc.sizeBytes) ? mc.sizeBytes : null,
-      cachedAt: typeof mc.cachedAt === "string" ? mc.cachedAt : null,
+      sizeBytes: isFiniteNonNegative(mc.sizeBytes)
+        ? clampCount(mc.sizeBytes, MAX_MODEL_CACHE_BYTES)
+        : null,
+      cachedAt: isIsoTimestampString(mc.cachedAt) ? mc.cachedAt : null,
     };
   }
 
-  out.lastExportAt = typeof raw.lastExportAt === "string" ? raw.lastExportAt : null;
+  out.lastExportAt = isIsoTimestampString(raw.lastExportAt) ? raw.lastExportAt : null;
   return out;
 }
 
@@ -508,10 +656,14 @@ export const migrations: Record<number, (old: unknown) => unknown> = {
   0: (old) => {
     const o = isRecord(old) ? old : {};
     const xp = isFiniteNonNegative(o.xp) ? o.xp : 0;
-    const levels: Record<string, unknown> = {};
+    // Migration output is rebuilt by normalizeProgress afterwards, but
+    // the same key allowlists apply here (L-02): a legacy id that is
+    // not a real level/badge id — "__proto__" included — never becomes
+    // a record key. Null-prototype accumulation, converted at return.
+    const levels: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
     if (Array.isArray(o.completedLevels)) {
       for (const id of o.completedLevels) {
-        if (typeof id === "string") {
+        if (typeof id === "string" && isLevelIdKey(id)) {
           levels[id] = {
             status: "completed",
             labCompleted: true,
@@ -525,10 +677,10 @@ export const migrations: Record<number, (old: unknown) => unknown> = {
         }
       }
     }
-    const badges: Record<string, string> = {};
+    const badges: Record<string, string> = Object.create(null) as Record<string, string>;
     if (Array.isArray(o.badges)) {
       for (const id of o.badges) {
-        if (typeof id === "string") badges[id] = UNKNOWN_TIME;
+        if (typeof id === "string" && isSlugKey(id)) badges[id] = UNKNOWN_TIME;
       }
     }
     const streakCount = isFiniteNonNegative(o.streak) ? o.streak : 0;
@@ -538,9 +690,9 @@ export const migrations: Record<number, (old: unknown) => unknown> = {
       updatedAt: UNKNOWN_TIME,
       xp,
       lifetimeXp: xp, // best known lower bound from a v0 save
-      levels,
+      levels: { ...levels },
       bossesPassed: Array.isArray(o.bossesPassed)
-        ? o.bossesPassed.filter((w): w is string => typeof w === "string")
+        ? o.bossesPassed.filter((w): w is string => typeof w === "string" && isWorldIdKey(w))
         : [],
       placement: null,
       streak: {
@@ -550,7 +702,7 @@ export const migrations: Record<number, (old: unknown) => unknown> = {
         freezesBanked: 0,
         freezesUsed: [],
       },
-      badges,
+      badges: { ...badges },
       hintsUsed: {},
       leitner: {},
       surveyKit: createEmptySurveyKit(), // FULL-4 reservation (M1 panel wave)
@@ -842,6 +994,13 @@ export function createProgressStore(deps: ProgressStoreDeps = {}): ProgressStore
   }
 
   function importProgress(json: string): ImportResult {
+    // Size cap BEFORE parsing (security L-01): a real export is a few
+    // KiB; a multi-megabyte "save" is rejected by length alone, so the
+    // tab never freezes in JSON.parse / normalisation. The store does
+    // not trust its caller to have checked the file size.
+    if (typeof json !== "string" || json.length > MAX_IMPORT_CHARS) {
+      return { ok: false, reason: "invalid-data" };
+    }
     let envelope: unknown;
     try {
       envelope = JSON.parse(json);
