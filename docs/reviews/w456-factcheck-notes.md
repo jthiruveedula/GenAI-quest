@@ -134,3 +134,26 @@ is that test only).
 3. MCP revision pin (2025-06-18): confirm no newer revision has superseded it at sign-off; the lessons
    teach the pinned revision explicitly, so a newer revision does not invalidate them, but the
    "current revision" framing in w4-l5 should be re-read.
+
+---
+
+## Sign-off (Wave F2, 2026-12-07)
+
+All 27 files flipped to `factCheck: {status: "signed-off", reviewer: "W456 fact-check
+(overnight wave)", date: "2026-12-07"}` after an independent spot re-verification:
+
+- **Recomputed from scratch (all match the notes above):** κ = 0.70 (0.85/0.50) and 0.50
+  (0.80/0.60); MRR = 0.5833 ([2,1,4]) and 0.6111 ([1,3,2]); LoRA r(d+k) = 65,536 /
+  32,768 / 8,192 / 131,072; KV bytes/token = 524,288 / 131,072 / 16,384; softmax
+  T=3 first class 0.5315; speculative E = 2.7731; 0.9⁴ = 0.6561; 0.95⁶ ≈ 0.7351;
+  workhorse $9.00/1k and flagship $36.00/1k (2,000/500); latency 6.8 s; INT4 70B =
+  35 GB (FP16 140 GB); W5 boss chain $0.080 → redesign $0.0084.
+- **MCP pin re-resolved:** modelcontextprotocol.io/specification/2025-06-18 is live and
+  confirms JSON-RPC 2.0, hosts/clients/servers, server tools/resources/prompts, client
+  sampling/roots/elicitation, and "hosts must obtain explicit user consent before
+  invoking any tool" — exactly the charter w4-l5 teaches. No newer revision was found
+  superseding it in the spec index as of the check.
+- **Pricing snapshot re-resolved:** OpenAI's published pricing (developers.openai.com
+  pricing page, standard short-context rates) lists gpt-6.2-sol at $2.00/$10.00/$0.10
+  and gpt-6.2-astra at $8.00/$40.00/$0.40 per 1M (input/output/cached) — the bench
+  rate card matches; `verifiedOn` stands at 2026-12-07.
