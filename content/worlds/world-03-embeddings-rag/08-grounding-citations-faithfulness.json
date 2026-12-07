@@ -1,0 +1,229 @@
+{
+  "challenge": {
+    "artefactLabel": "Entailment audit of six claims",
+    "grader": {
+      "allowExtras": false,
+      "expected": [
+        "claim-last-ferry",
+        "claim-vehicle-fare",
+        "claim-charter-term"
+      ],
+      "kind": "set-match",
+      "labels": {
+        "claim-charter-term": "The charter renews every five years",
+        "claim-ferry-free": "Foot passengers ride free",
+        "claim-first-ferry": "The first ferry leaves at 06:00",
+        "claim-last-ferry": "The last ferry leaves at 18:30",
+        "claim-storm-refunds": "Storm cancellations are refunded",
+        "claim-vehicle-fare": "The vehicle fare is 12 coins"
+      }
+    },
+    "passXp": 55,
+    "prompt": "The Lighthouse keeper has drafted six claims, each with a citation marker. Audit them against the three scrolls on the bench: select exactly the claims whose cited span actually entails them \u2014 no more, no fewer."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "The last machine of the Archipelago is not a machine. It is an oath, sworn at the Lighthouse: every answer shows the scroll it rests on \u2014 or it does not sail. Grounding is the discipline of tying each claim in an answer to a retrieved span, and faithfulness is the audit that checks the knot. RAG reduces hallucination; it does not eliminate it. A model with the right scroll on its bench can still misread it, blend it with its weights, or state more than the scroll says."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "entailed-or-not-said"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A citation is a claim about a claim: 'this span supports this sentence.' It is valid only if the span entails the sentence \u2014 a reader given just the span would have to agree the sentence follows. A marker stapled to the nearest scroll is decoration, not evidence; audits of real systems keep finding citations whose spans say something else, something less, or nothing on the matter at all."
+      },
+      {
+        "kind": "paragraph",
+        "text": "And when the bench holds no span that supports an answer, the oath has a second clause: 'not in the documents' is an allowed answer. Abstention is not the pipeline failing \u2014 it is the pipeline reporting its own chart honestly, the way a cartographer leaves white water white. Systems that must always answer will eventually answer from invention; systems that may abstain can be trusted precisely where they do speak."
+      },
+      {
+        "kind": "callout",
+        "text": "Retrieval quality and answer quality are separate audits (the RAGAS framework scores them separately for a reason): recall asks whether the right scroll reached the bench; faithfulness asks whether the answer stayed on it. A pipeline can pass either one and fail the other.",
+        "variant": "key"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "grounding",
+    "citations",
+    "faithfulness",
+    "abstention"
+  ],
+  "contentVersion": 1,
+  "departureLine": "The Oath is sworn: cite the scroll, or stay silent. Ahead stands the Gatekeeper of the Vector Archipelago \u2014 and an archive that breaks its oath in five directions at once.",
+  "difficulty": "intermediate",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": null,
+    "reviewer": null,
+    "status": "pending"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Es et al.",
+      "note": "RAGAS: reference-free evaluation of RAG \u2014 faithfulness, answer relevance, context precision and recall scored separately, so the two audits never blur into one number.",
+      "status": "verified",
+      "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2309.15217",
+      "verifiedOn": "2026-12-06",
+      "year": 2023
+    },
+    {
+      "authorsOrOrg": "Lewis et al.",
+      "note": "The RAG paper \u2014 read its results with this level's eyes: retrieval gave the generator evidence; what the generator owed the evidence was the next decade's problem.",
+      "status": "verified",
+      "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2005.11401",
+      "verifiedOn": "2026-12-06",
+      "year": 2020
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Work claim by claim. For each one, point at the exact words in a span that would force a reader to agree. If you cannot point, the claim does not sail.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example on a different bench: the span says 'The harbour office opens at 09:00.' The claim 'The harbour office opens at 09:00' is entailed; the claim 'The harbour office is the oldest building in the harbour' is \u27e6 entailed / not entailed \u27e7 \u2014 the span is silent about age. Your artefact is six claims audited with the same pointing finger.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your artefact, nearly complete: the 18:30 departure claim \u2713 and the 12-coin fare claim \u2713 \u2014 both spans say exactly that. Three of the remaining four claims name facts no span mentions at all. The last one turns on whether 'renews every five years' is in a span \u2014 \u27e6 check the clause scroll \u27e7 \u2014 then select exactly the entailed set.",
+      "tier": 3
+    }
+  ],
+  "id": "w3-l8",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "claims": [
+        {
+          "citedSpan": "S1",
+          "entailed": true,
+          "id": "claim-last-ferry",
+          "text": "The last ferry to Gull Island departs at 18:30."
+        },
+        {
+          "citedSpan": "S2",
+          "entailed": true,
+          "id": "claim-vehicle-fare",
+          "text": "The vehicle fare for the crossing is 12 coins."
+        },
+        {
+          "citedSpan": "S1",
+          "entailed": false,
+          "id": "claim-ferry-free",
+          "text": "Foot passengers ride free."
+        },
+        {
+          "citedSpan": "S3",
+          "entailed": true,
+          "id": "claim-charter-term",
+          "text": "The harbour charter renews every five years under clause E-4519."
+        },
+        {
+          "citedSpan": "S1",
+          "entailed": false,
+          "id": "claim-first-ferry",
+          "text": "The first ferry to Gull Island departs at 06:00."
+        },
+        {
+          "citedSpan": "S2",
+          "entailed": false,
+          "id": "claim-storm-refunds",
+          "text": "Storm cancellations are refunded in full."
+        }
+      ],
+      "mastery": {
+        "metric": "score01 (set-match recall over the entailed claims)",
+        "note": "score01 = recall over the three entailed claims with zero extras banked for S. A pass is the exact entailed set; grades reward partial audits banked on the way.",
+        "thresholds": {
+          "A": 1.0,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "entailment-check",
+      "opener": {
+        "grader": {
+          "correctIndex": 1,
+          "explanation": "The archive is the non-parametric memory: an external index the pipeline fetches from at question time. The weights are the parametric memory \u2014 they carry the language, not the library.",
+          "kind": "multiple-choice",
+          "options": [
+            "Inside the model's weights, memorised during training",
+            "Outside the model, in the index it fetches from at question time",
+            "In the KV cache, kept between conversations",
+            "Nowhere \u2014 the pipeline re-reads the raw scrolls from disk on every question with no index"
+          ]
+        },
+        "id": "w3-l8-opener",
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level.",
+        "prompt": "Retrieval opener (from The RAG Pipeline End-to-End): in the pipeline you charted, where does the archive live?",
+        "sourceLevel": "w3-l6",
+        "xpBonus": 5
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction \u2014 most learners are most wrong exactly when most confident.",
+        "grader": {
+          "correctIndex": 2,
+          "explanation": "The oath's second clause: with no supporting span, the grounded answer is abstention. Answering anyway means inventing; blaming the retriever out loud leaks the machine's internals instead of reporting the chart.",
+          "kind": "multiple-choice",
+          "options": [
+            "Answer from its weights anyway \u2014 a fluent answer beats an honest gap",
+            "Refuse every question for the rest of the session",
+            "Say the documents don't cover it \u2014 abstain, and leave the water white",
+            "Blame the Crane and describe the retrieval scores to the user"
+          ]
+        },
+        "id": "w3-l8-prediction",
+        "prompt": "Before you run the machine: a question arrives and the Crane lifts nothing that supports an answer. What does the Lighthouse do?",
+        "reveal": "The keeper's bench shows the empty lift beside your committed call \u2014 and the answer the oath permits."
+      },
+      "simulatedDataLabel": "Three fixed teaching scrolls and six drafted claims \u2014 entailment judged by hand for this lesson",
+      "spans": [
+        {
+          "id": "S1",
+          "text": "The last ferry to Gull Island departs at 18:30."
+        },
+        {
+          "id": "S2",
+          "text": "A standard vehicle fare for the crossing is 12 coins."
+        },
+        {
+          "id": "S3",
+          "text": "Clause E-4519 renews the harbour charter every five years."
+        }
+      ]
+    },
+    "instructions": "Three scrolls lie on the keeper's bench and six drafted claims carry citation markers. For each claim, find the words in its cited span that would force a reader to agree \u2014 or find that they are not there. Then watch the keeper answer a question the archive cannot support.",
+    "labType": "chunking-retrieval",
+    "title": "The Lighthouse Oath \u2014 Entailed, or Not Said"
+  },
+  "learningObjectives": [
+    "Judge whether a cited span entails a claim, and reject citations that merely decorate",
+    "State why 'not in the documents' must be an allowed answer in a grounded system"
+  ],
+  "order": 8,
+  "prerequisites": [
+    "w3-l6"
+  ],
+  "role": "spine",
+  "schemaVersion": 1,
+  "slug": "grounding-citations-faithfulness",
+  "status": "published",
+  "subtitle": "The Lighthouse Oath: cite the scroll that carries the claim \u2014 or stay silent",
+  "title": "Grounding, Citations & Faithfulness",
+  "type": "level",
+  "worldId": "world-03",
+  "xpReward": 75
+}

@@ -1,0 +1,216 @@
+{
+  "challenge": {
+    "artefactLabel": "Finder selection for four harbour questions",
+    "grader": {
+      "allowExtras": false,
+      "expected": [
+        "query-clause-number",
+        "query-error-code"
+      ],
+      "kind": "set-match",
+      "labels": {
+        "query-boat-time": "'what time does the boat leave for Gull Island'",
+        "query-car-cost": "'how much does it cost to bring a car on the boat'",
+        "query-clause-number": "'renewal text of charter clause E-4519'",
+        "query-error-code": "'engine fault code QX-209 \u2014 what does it mean'"
+      }
+    },
+    "passXp": 55,
+    "prompt": "Four questions arrive at the archive desk. Select exactly the ones the word-matcher (BM25) should lead on \u2014 the ones carrying an exact term the scroll must contain verbatim. No more, no fewer."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "The archive keeps two finders. The older one is a word-matcher: keyword search, in its modern form a scoring function called BM25. It never reads for meaning. It counts whether the query's exact terms appear in a scroll, weights rare terms far above common ones, and prefers scrolls that are not bloated with repetition. A term that appears in every scroll tells it almost nothing; a term that appears in three scrolls is a flare."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "two-finders"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The younger finder is the Plotter's: dense search. It embeds the question and every scroll into the same vector space and returns the nearest pins. It can find a scroll that shares not one content word with the question \u2014 'what time does the boat leave' reaching a scroll that says 'the ferry sails at 07:40' \u2014 because the pins were trained to land near each other. Paraphrase is its home water."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Neither finder is better. They fail in opposite directions. The word-matcher is unbeatable when the question carries an exact term \u2014 a clause number, an error code, a rare name \u2014 because the dense finder happily returns scrolls that are about the right topic and never mention the code at all. The dense finder wins when the question is phrased in different words than the scroll. Working archives therefore run both and merge the catches: hybrid search. That merger is an engineering combination, tuned per archive \u2014 not a result from any single paper."
+      },
+      {
+        "columns": [
+          "Where it wins",
+          "Where it fails"
+        ],
+        "kind": "comparison",
+        "rows": [
+          {
+            "cells": [
+              "Exact terms, IDs, codes, rare names \u2014 the scroll either contains the term or it does not",
+              "Paraphrase: a question worded differently from the scroll scores zero overlap"
+            ],
+            "label": "Keyword (BM25)"
+          },
+          {
+            "cells": [
+              "Paraphrase and topic match: finds the scroll that means the answer",
+              "Exact strings: returns topically-close scrolls that may never contain the code or name asked for"
+            ],
+            "label": "Dense (embeddings)"
+          },
+          {
+            "cells": [
+              "Mixed archives: merges both catches so neither failure mode decides alone",
+              "Costs both systems' complexity \u2014 two indexes, one merge to tune"
+            ],
+            "label": "Hybrid"
+          }
+        ]
+      },
+      {
+        "kind": "callout",
+        "text": "Survey rule: before choosing a finder, look at the question's sharpest term. If it is an exact string the scroll must contain verbatim, the word-matcher leads. If the question is all paraphrase, the Plotter leads. Most real archives need both nets in the water.",
+        "variant": "key"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "bm25",
+    "semantic-search",
+    "hybrid-search"
+  ],
+  "contentVersion": 1,
+  "departureLine": "You have seen the word-matcher win and the meaning-matcher win. Next survey: before anything can be found, the scrolls must be cut \u2014 meet the Guillotine.",
+  "difficulty": "beginner",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": null,
+    "reviewer": null,
+    "status": "pending"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Karpukhin et al.",
+      "note": "DPR showed dense retrieval beating a strong BM25 baseline on open-domain QA \u2014 on paraphrase-style questions, exactly the dense finder's home water.",
+      "status": "verified",
+      "title": "Dense Passage Retrieval for Open-Domain Question Answering",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2004.04906",
+      "verifiedOn": "2026-12-06",
+      "year": 2020
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Judge each question by its sharpest term. If the question carries an exact string the scroll must contain verbatim, the word-matcher leads; if it is all paraphrase, it does not.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example on two different questions: 'who wrote the harbour charter' is paraphrase \u2014 no exact string decides it, so the word-matcher should \u27e6 lead / not lead \u27e7. 'safety notice SN-77 full text' carries an exact notice number, so it should. Your artefact is four questions judged with the same rule.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your artefact, nearly complete: the two questions phrased as ordinary paraphrase \u2014 a boat's leaving time, a car's crossing cost \u2014 belong to the meaning-matcher. The two carrying exact identifiers \u2014 \u27e6 ______ \u27e7 \u2014 are the word-matcher's. Select exactly those two.",
+      "tier": 3
+    }
+  ],
+  "id": "w3-l2",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "challengeQueries": [
+        {
+          "id": "query-clause-number",
+          "text": "renewal text of charter clause E-4519",
+          "winningFinder": "keyword"
+        },
+        {
+          "id": "query-boat-time",
+          "text": "what time does the boat leave for Gull Island",
+          "winningFinder": "dense"
+        },
+        {
+          "id": "query-error-code",
+          "text": "engine fault code QX-209 \u2014 what does it mean",
+          "winningFinder": "keyword"
+        },
+        {
+          "id": "query-car-cost",
+          "text": "how much does it cost to bring a car on the boat",
+          "winningFinder": "dense"
+        }
+      ],
+      "exactTermPair": {
+        "query": "charter clause E-4519",
+        "reason": "The clause number is an exact string: the scroll either contains it or does not, and topical closeness is not evidence.",
+        "winningFinder": "keyword"
+      },
+      "mastery": {
+        "metric": "score01",
+        "note": "score01 = the finder choice graded against the query type. Choosing the finder that cannot see the query's sharpest term scores zero.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "finder-comparison",
+      "paraphrasePair": {
+        "document": "Departures: the ferry sails to Gull Island at 07:40",
+        "missedSynonyms": [
+          {
+            "documentWord": "ferry",
+            "queryWord": "boat"
+          },
+          {
+            "documentWord": "sails",
+            "queryWord": "leave"
+          }
+        ],
+        "query": "what time does the boat leave for Gull Island",
+        "sharedContentWordCount": 2,
+        "sharedContentWords": [
+          "gull",
+          "island"
+        ]
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction \u2014 most learners are most wrong exactly when most confident.",
+        "grader": {
+          "kind": "numeric",
+          "target": 2,
+          "tolerancePct": 0,
+          "unit": "shared content words"
+        },
+        "id": "w3-l2-prediction",
+        "prompt": "Before you run the machine: count the content words (skip the small glue words \u2014 what, does, the, to, at) shared exactly between the question 'what time does the boat leave for Gull Island' and the scroll 'Departures: the ferry sails to Gull Island at 07:40'. Commit your count first.",
+        "reveal": "The finder readout lists the two shared words \u2014 and the two synonym pairs the word-matcher walked straight past."
+      },
+      "simulatedDataLabel": "Toy harbour archive with hand-counted term overlap \u2014 not a live index"
+    },
+    "instructions": "Run both finders over the harbour archive. First, the question 'what time does the boat leave for Gull Island' against the scroll 'Departures: the ferry sails to Gull Island at 07:40' \u2014 count the shared content words yourself. Then send the clause-number question through both and compare the catches.",
+    "labType": "chunking-retrieval",
+    "title": "Two Finders \u2014 Word-Match and Meaning-Match"
+  },
+  "learningObjectives": [
+    "Explain how BM25-style keyword search scores a document by the exact terms it contains",
+    "Predict, for a given query, whether keyword, dense, or hybrid search is the right finder"
+  ],
+  "order": 2,
+  "prerequisites": [
+    "w3-l1"
+  ],
+  "role": "spine",
+  "schemaVersion": 1,
+  "slug": "semantic-vs-keyword-search",
+  "status": "published",
+  "subtitle": "Two finders walk the same archive \u2014 one matches the words, the other matches the meaning",
+  "title": "Semantic Search vs Keyword Search",
+  "type": "level",
+  "worldId": "world-03",
+  "xpReward": 75
+}
