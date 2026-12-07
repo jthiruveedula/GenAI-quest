@@ -39,6 +39,7 @@ import {
   purchaseHint,
   recordChallengeAttempt,
   recordOpenerOutcome,
+  recordPrediction,
   seedLeitnerConcepts,
   shouldPresentOpener,
 } from "../engine";
@@ -212,6 +213,22 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
     applyNext(next);
   };
 
+  /**
+   * Prediction commits (v1.0.1 defect 4): recorded in the save so a
+   * return visit restores the gate's completed state. Stable identity
+   * (route params + the ref pattern) — the lab seam must never see a
+   * fresh callback per render (P0 fix discipline).
+   */
+  const handlePredictionCommit = useCallback(
+    (answer: number, predictionPassed: boolean) => {
+      if (!levelId) return;
+      const next = recordPrediction(progressRef.current, levelId, answer, predictionPassed);
+      progressRef.current = next;
+      update(() => next);
+    },
+    [levelId, update],
+  );
+
   const handleOpenerAnswer = (correct: boolean): number => {
     if (!opener) return 0;
     const tag = openerConceptTag(progressRef.current, levelsForWorld(world.id), opener.sourceLevel);
@@ -354,7 +371,13 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
             return prediction ? `Your call first — ${prediction.prompt}` : undefined;
           })()}
         >
-          <LazyLab lab={level.lab} onStateChange={handleLabState} />
+          <LazyLab
+            lab={level.lab}
+            onStateChange={handleLabState}
+            savedPrediction={state.prediction ?? null}
+            charted={passed}
+            onPredictionCommit={handlePredictionCommit}
+          />
         </PlateFrame>
         {state.labCompleted && (
           <p className="mt-2 font-mono text-[0.75rem] uppercase text-inkmuted">
@@ -393,6 +416,14 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
             labState={labState}
             reducedMotion={reducedMotion}
             onGraded={(result) => handleGraded(result, activePassXp)}
+            priorResult={
+              // Only results banked BEFORE this session count as
+              // "prior": an in-session pass (sessionPass set) keeps
+              // the live verdict the learner just earned.
+              sessionPass === null && (passed || state.attempts > 0)
+                ? { passed, bestScore01: state.bestScore01, attempts: state.attempts }
+                : null
+            }
           />
         </div>
         <div className="mt-5">

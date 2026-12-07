@@ -11,6 +11,12 @@
 import type { Lab } from "../../content/types";
 import type { GraderSpec } from "../../graders/types";
 
+/** One row of the candidate readout: a token and its probability. */
+export interface PredictionReadoutEntry {
+  token: string;
+  probability: number;
+}
+
 /** A level's committed prediction, as authored in `lab.config.prediction`. */
 export interface PredictionConfig {
   id: string;
@@ -20,6 +26,21 @@ export interface PredictionConfig {
   reveal?: string;
   /** The calibration-record framing line, when content supplies one. */
   calibrationNote?: string;
+  /**
+   * The candidate readout the reveal promises ("the candidate readout
+   * appears beside your committed call"), parsed from the lab config's
+   * own `candidates` vector ({token, p} rows). Rendered ONLY after the
+   * commit — showing it earlier would give the prediction away.
+   * Absent when the lab config carries no probability vector.
+   */
+  readout?: PredictionReadoutEntry[];
+}
+
+/** A previously committed call, restored from the save (v1.0.1). */
+export interface SavedPrediction {
+  /** Multiple-choice index, or the numeric value for numeric gates. */
+  answer: number;
+  passed: boolean;
 }
 
 /**
@@ -46,5 +67,26 @@ export function parsePrediction(lab: Lab): PredictionConfig | null {
     grader: g as unknown as GraderSpec,
     reveal: typeof o.reveal === "string" ? o.reveal : undefined,
     calibrationNote: typeof o.calibrationNote === "string" ? o.calibrationNote : undefined,
+    readout: parseReadout((lab.config as Record<string, unknown>).candidates),
   };
+}
+
+/**
+ * Reads the lab config's candidate vector as the prediction readout.
+ * Rows are {token, p} with p a probability in [0, 1] (the Next-Token
+ * Dial's authored shape). Anything malformed — or fewer than two
+ * sane rows — yields undefined: no readout is promised then, and the
+ * gate falls back to the reveal text alone.
+ */
+function parseReadout(raw: unknown): PredictionReadoutEntry[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const entries: PredictionReadoutEntry[] = [];
+  for (const c of raw) {
+    if (!c || typeof c !== "object") return undefined;
+    const o = c as Record<string, unknown>;
+    if (typeof o.token !== "string") return undefined;
+    if (typeof o.p !== "number" || !Number.isFinite(o.p) || o.p < 0 || o.p > 1) return undefined;
+    entries.push({ token: o.token, probability: o.p });
+  }
+  return entries.length >= 2 ? entries : undefined;
 }

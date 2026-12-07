@@ -52,8 +52,29 @@ export function getLevelState(p: ProgressV1, levelId: LevelId): LevelState {
       attempts: 0,
       completedAt: null,
       contentVersion: 0,
+      prediction: null,
     }
   );
+}
+
+/**
+ * Record the learner's committed Predict-Then-Play call (v1.0.1).
+ * The gate's verdicts were originally session-only, so a charted
+ * level reopened with the prediction uncommitted and the lab
+ * re-locked — a silent reset (live-validation defect 4). The record
+ * is the calibration artefact the gate's copy promises; it pays no
+ * XP, changes no pass condition, and a deliberate re-predict simply
+ * overwrites it (the latest committed call is the record).
+ */
+export function recordPrediction(
+  p: ProgressV1,
+  levelId: LevelId,
+  answer: number,
+  passed: boolean,
+): ProgressV1 {
+  if (!Number.isFinite(answer)) return p;
+  const state = getLevelState(p, levelId);
+  return withLevel(p, levelId, { ...state, prediction: { answer, passed } });
 }
 
 function withLevel(p: ProgressV1, levelId: LevelId, state: LevelState): ProgressV1 {

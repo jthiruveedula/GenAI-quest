@@ -35,11 +35,32 @@ export type WorldId = string;
 export type BadgeId = string;
 export type ConceptTag = string;
 
+/**
+ * The learner's committed Predict-Then-Play call for a level (v1.0.1):
+ * the answer they locked in at the lab's prediction gate and whether
+ * it landed. Recorded so a charted level can present its completed
+ * state on a return visit instead of a silent reset (live-validation
+ * defect 4). Predictions pay no XP and never gate anything — this is
+ * purely the calibration record the gate's own copy promises.
+ */
+export interface PredictionRecord {
+  /** Multiple-choice index, or the numeric value for numeric gates. */
+  answer: number;
+  passed: boolean;
+}
+
 export interface LevelState {
   status: "locked" | "available" | "in-progress" | "completed";
   labCompleted: boolean;
   challengePassed: boolean;
   bestScore01: number;
+  /**
+   * The committed prediction, once the learner makes one (v1.0.1,
+   * added within v1 like extrasBanked: older saves are filled with
+   * `null` by `normalizeProgress` per §6.4 — filled, not migrated,
+   * so no version bump).
+   */
+  prediction?: PredictionRecord | null;
   /**
    * True once ANY graded attempt on this level banked false selections
    * (set-match extras — panel R2 Finding 1). Sticky: once banked it is
@@ -360,7 +381,19 @@ function defaultLevelState(): LevelState {
     attempts: 0,
     completedAt: null,
     contentVersion: 0,
+    prediction: null,
   };
+}
+
+/** Repair-or-null for the v1.0.1 prediction record (see LevelState). */
+function normalizePredictionRecord(raw: unknown): PredictionRecord | null {
+  if (!isRecord(raw)) return null;
+  if (typeof raw.passed !== "boolean") return null;
+  if (typeof raw.answer !== "number" || !Number.isFinite(raw.answer)) return null;
+  // Answers are an option index or a learner-typed number: bound the
+  // magnitude so a crafted save cannot carry an absurd display value.
+  const answer = Math.max(-1_000_000_000, Math.min(1_000_000_000, raw.answer as number));
+  return { answer, passed: raw.passed };
 }
 
 function normalizeLevelState(raw: unknown): LevelState | null {
@@ -390,6 +423,13 @@ function normalizeLevelState(raw: unknown): LevelState | null {
     // extrasBanked was added within v1 (R2 fix wave): a missing or
     // non-boolean value means "none banked" — filled, not migrated (§6.4).
     extrasBanked: typeof raw.extrasBanked === "boolean" ? raw.extrasBanked : base.extrasBanked,
+    // prediction was added within v1 (v1.0.1): a missing or malformed
+    // value means "no call committed" — filled with null, not
+    // migrated (§6.4). A present record is kept only when it is
+    // exactly {finite-number answer, boolean passed}; anything else
+    // is repaired to null (the record is a display artefact, never
+    // worth rejecting a whole save over).
+    prediction: normalizePredictionRecord(raw.prediction),
     attempts:
       isFiniteNonNegative(raw.attempts) && Number.isInteger(raw.attempts)
         ? Math.min(MAX_ATTEMPTS, raw.attempts)
