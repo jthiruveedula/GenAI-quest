@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 1,
+  "contentVersion": 2,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -12,13 +12,16 @@
   "slug": "three-stages-of-training",
   "order": 7,
   "type": "level",
+  "role": "fork",
+  "forkGroup": "w1-fork-a",
   "title": "Pretraining, Fine-tuning, RLHF — The Three Stages",
   "subtitle": "Next-token prediction builds the base; demonstrations and feedback teach it to behave",
   "estimatedMinutes": 5,
   "difficulty": "intermediate",
   "xpReward": 70,
   "prerequisites": [
-    "w1-l6"
+    "w1-l1",
+    "w1-l2"
   ],
   "learningObjectives": [
     "Order the three training stages and state what each stage changes",
@@ -77,6 +80,11 @@
             ]
           }
         ]
+      },
+      {
+        "kind": "callout",
+        "variant": "key",
+        "text": "Fork waypoint: this level is one of three branches off the spine (with Embeddings & Position and Scaling Laws). Chart any two of the three branches — plus every spine waypoint — to open the Gatekeeper. The branch you skip stays open for XP and Mastery Grades."
       }
     ]
   },
@@ -100,7 +108,52 @@
           "stage": "rlhf",
           "text": "Answer A: A token is a word. Answer B: A token is a piece of text, often smaller than a word. (Humans ranked B above A.)"
         }
-      ]
+      ],
+      "prediction": {
+        "id": "w1-l7-prediction",
+        "prompt": "Before you run the machine: which artefact must already exist before PPO optimisation can begin?",
+        "grader": {
+          "kind": "multiple-choice",
+          "options": [
+            "A larger base model",
+            "A trained reward model",
+            "A new tokenizer",
+            "A bigger context window"
+          ],
+          "correctIndex": 1,
+          "explanation": "PPO optimises the policy against a reward signal — without a trained reward model there is nothing to optimise against."
+        },
+        "reveal": "The pipeline diagram greys out every stage that cannot start yet, beside your committed call.",
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction — most learners are most wrong exactly when most confident."
+      },
+      "opener": {
+        "id": "w1-l7-opener",
+        "sourceLevel": "w1-l6",
+        "xpBonus": 5,
+        "prompt": "Retrieval opener (from Sampling): a station must quote a legal clause word-for-word. Which temperature posture does it need?",
+        "grader": {
+          "kind": "multiple-choice",
+          "options": [
+            "1.8 — variety improves accuracy",
+            "0.9 — a balanced middle",
+            "≤ 0.3 — the favourite must dominate",
+            "Temperature does not affect the wording"
+          ],
+          "correctIndex": 2,
+          "explanation": "Verbatim work is a conservative-dial job: low temperature keeps the most likely token winning almost every draw."
+        },
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level."
+      },
+      "mastery": {
+        "metric": "score01",
+        "thresholds": {
+          "C": 0.5,
+          "B": 0.75,
+          "A": 0.9,
+          "S": 1.0
+        },
+        "note": "score01 = longest-common-subsequence fraction of your pipeline order against the true order; an exact order is an S."
+      }
     },
     "completableOffline": true
   },
@@ -128,12 +181,12 @@
     {
       "tier": 2,
       "costXp": 25,
-      "text": "Worked dependency: PPO optimises against the reward model, so the reward model must be trained first — and it is trained on rankings of outputs from the SFT model."
+      "text": "Worked dependency from a kitchen: the icing needs a baked cake, and the cake needs batter — so batter comes first even though it is served last. In your pipeline, one stage eats human rankings and a later stage eats that stage's output. Final step of the example's logic: the stage that eats rankings must come ⟦ before / after ⟧ the stage it feeds. Order yours by the same dependencies."
     },
     {
       "tier": 3,
       "costXp": 50,
-      "text": "Order: pretraining → supervised fine-tuning → reward model training → PPO optimisation."
+      "text": "Your order, nearly complete: pretraining → supervised fine-tuning → reward model training → ⟦ final stage ⟧. Name the optimisation stage that closes the pipeline."
     }
   ],
   "goDeeper": [

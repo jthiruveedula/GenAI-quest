@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 1,
+  "contentVersion": 2,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -12,13 +12,16 @@
   "slug": "scaling-laws",
   "order": 8,
   "type": "level",
+  "role": "fork",
+  "forkGroup": "w1-fork-a",
   "title": "Scaling Laws & Why Bigger Helped — Then Plateaued in Value",
   "subtitle": "Power laws made growth predictable; compute-optimal training changed what 'bigger' should mean",
   "estimatedMinutes": 6,
   "difficulty": "intermediate",
   "xpReward": 75,
   "prerequisites": [
-    "w1-l7"
+    "w1-l1",
+    "w1-l2"
   ],
   "learningObjectives": [
     "Read a log-log loss curve and state what a power-law scaling claim actually says",
@@ -70,6 +73,11 @@
       {
         "kind": "paragraph",
         "text": "Why did 'just scale it' plateau in value? Power laws cut both ways: each further halving of loss demands a multiplying of compute. Add finite high-quality data, and the fact that a model's lifetime cost is dominated by inference rather than training, and the frontier question changed from 'how big can we train?' to 'what is the cheapest model that is good enough, per answer, forever?'"
+      },
+      {
+        "kind": "callout",
+        "variant": "key",
+        "text": "Fork waypoint: this level is one of three branches off the spine (with Embeddings & Position and The Three Stages). Chart any two of the three branches — plus every spine waypoint — to open the Gatekeeper. The branch you skip stays open for XP and Mastery Grades."
       }
     ]
   },
@@ -92,7 +100,47 @@
           "paramsB": 70,
           "tokensB": 1400
         }
-      ]
+      ],
+      "prediction": {
+        "id": "w1-l8-prediction",
+        "prompt": "Before you run the machine: in the Chinchilla regime (≈20 tokens per parameter), how many training tokens should a 3B-parameter model receive? Commit your number first.",
+        "grader": {
+          "kind": "numeric",
+          "target": 60,
+          "tolerancePct": 10,
+          "unit": "billion tokens"
+        },
+        "reveal": "The data-scale ledger fills in 3 × 20 = 60 beside your committed number.",
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction — most learners are most wrong exactly when most confident."
+      },
+      "opener": {
+        "id": "w1-l8-opener",
+        "sourceLevel": "w1-l7",
+        "xpBonus": 5,
+        "prompt": "Retrieval opener (from The Three Stages): a team collects human rankings of model outputs. Which training stage are they feeding?",
+        "grader": {
+          "kind": "multiple-choice",
+          "options": [
+            "Pretraining",
+            "Supervised fine-tuning",
+            "Reward model training",
+            "Tokenization"
+          ],
+          "correctIndex": 2,
+          "explanation": "Rankings of sampled outputs are exactly the training signal a reward model learns from."
+        },
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level."
+      },
+      "mastery": {
+        "metric": "score01",
+        "thresholds": {
+          "C": 0.5,
+          "B": 0.75,
+          "A": 0.9,
+          "S": 1.0
+        },
+        "note": "score01 = closeness to the compute-optimal estimate; an exact 140 is an S."
+      }
     },
     "completableOffline": true
   },
@@ -116,12 +164,12 @@
     {
       "tier": 2,
       "costXp": 25,
-      "text": "Worked example: a 1B-parameter model in this regime gets about 1 × 20 = 20 billion tokens."
+      "text": "Worked example on a smaller model: a 2B-parameter model in this regime receives 2 × 20 = ⟦ ___ ⟧ billion tokens. Finish that product — the challenge is the identical move at 7B."
     },
     {
       "tier": 3,
       "costXp": 50,
-      "text": "7 × 20 = 140 — so about 140 billion training tokens."
+      "text": "Your artefact, nearly complete: parameters 7, tokens-per-parameter ≈ 20. Final step: 7 × 20 = ⟦ ___ ⟧ — that product, in billions, is your answer."
     }
   ],
   "goDeeper": [

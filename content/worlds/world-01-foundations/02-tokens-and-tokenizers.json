@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 1,
+  "contentVersion": 2,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -12,6 +12,7 @@
   "slug": "tokens-and-tokenizers",
   "order": 2,
   "type": "level",
+  "role": "spine",
   "title": "Tokens & Tokenizers (BPE)",
   "subtitle": "Subwords and learned merges — why tokens are not words",
   "estimatedMinutes": 5,
@@ -118,7 +119,45 @@
           "count": 12,
           "note": "Five words, twelve tokens: French text tokenizes less efficiently in a tokenizer trained mostly on English."
         }
-      ]
+      ],
+      "prediction": {
+        "id": "w1-l2-prediction",
+        "prompt": "Before you run the machine: how many GPT-2 tokens is 'Tokenizers do not read words.'? Commit your count first.",
+        "grader": {
+          "kind": "numeric",
+          "target": 7,
+          "tolerancePct": 10,
+          "unit": "tokens"
+        },
+        "reveal": "The real split (Token | izers | do | not | read | words | .) appears beside your committed count.",
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction — most learners are most wrong exactly when most confident. Token-count calls are the first entry in your calibration record."
+      },
+      "shortcutVariant": {
+        "id": "w1-l2-surveyors-shortcut",
+        "label": "Surveyor's Shortcut",
+        "rule": "Same Sorting Machine, same 55 pass XP — but zero tolerance: the exact count or nothing. An exact hit banks an automatic S Mastery Grade. The shortcut is optional and never required.",
+        "challenge": {
+          "prompt": "Shortcut survey: exactly how many GPT-2 tokens is 'Antidisestablishmentarianism is not in the vocabulary, so the machine breaks it down.'?",
+          "grader": {
+            "kind": "numeric",
+            "target": 18,
+            "tolerancePct": 0,
+            "unit": "tokens"
+          },
+          "passXp": 55,
+          "artefactLabel": "Shortcut token count — exact"
+        }
+      },
+      "mastery": {
+        "metric": "score01",
+        "thresholds": {
+          "C": 0.5,
+          "B": 0.75,
+          "A": 0.9,
+          "S": 1.0
+        },
+        "note": "score01 = closeness to the true count; the standard challenge tolerates ±6%, the Surveyor's Shortcut tolerates 0% and an exact hit is an automatic S."
+      }
     },
     "completableOffline": true
   },
@@ -142,12 +181,12 @@
     {
       "tier": 2,
       "costXp": 25,
-      "text": "Worked comparison from the lab: 'unbelievable' is one word but 4 tokens, and 'Tokenizers' itself splits as Token | izers. Check each word's split before adding up."
+      "text": "Worked example on a different sentence: 'The policy was buried in the middle.' splits into 8 pieces — run it in the lab and count them. The method is two steps: split every word into its pieces, then ⟦ ______ the piece counts ⟧. Apply the same two steps to the challenge sentence."
     },
     {
       "tier": 3,
       "costXp": 50,
-      "text": "The split is: Token | izers |  split |  text |  into |  pieces | , |  and |  some |  pieces |  are |  smaller |  than |  a |  word | . — that is 16 tokens."
+      "text": "Your sentence, already split for you: Token | izers | split | text | into | pieces | , | and | some | pieces | are | smaller | than | a | word | . — every step is done except the last: the total count is ⟦ ___ ⟧."
     }
   ],
   "goDeeper": [

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 1,
+  "contentVersion": 2,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -12,13 +12,14 @@
   "slug": "the-transformer-block",
   "order": 4,
   "type": "level",
+  "role": "spine",
   "title": "The Transformer Block, Gently",
   "subtitle": "Attention moves information, the feed-forward network processes it, residuals keep it alive",
   "estimatedMinutes": 5,
   "difficulty": "intermediate",
   "xpReward": 75,
   "prerequisites": [
-    "w1-l3"
+    "w1-l2"
   ],
   "learningObjectives": [
     "Trace one decoder block in order: masked self-attention, residual and normalisation, feed-forward network, residual and normalisation",
@@ -64,7 +65,52 @@
       "simulatedDataLabel": "Hand-authored teaching trace — attention weights shown are illustrative, not a live model's",
       "mode": "block-trace",
       "sentence": "The animal didn't cross the street because it was too tired.",
-      "focusToken": "it"
+      "focusToken": "it",
+      "prediction": {
+        "id": "w1-l4-prediction",
+        "prompt": "Before you trace the block: which stage is the ONLY one where tokens exchange information with each other?",
+        "grader": {
+          "kind": "multiple-choice",
+          "options": [
+            "The feed-forward network",
+            "Masked self-attention",
+            "Layer normalisation",
+            "The residual addition"
+          ],
+          "correctIndex": 1,
+          "explanation": "Attention is the mixing stage; the feed-forward network, norms, and residuals all act on one token at a time."
+        },
+        "reveal": "The block trace lights the mixing stage in the world accent beside your committed call.",
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction — most learners are most wrong exactly when most confident."
+      },
+      "opener": {
+        "id": "w1-l4-opener",
+        "sourceLevel": "w1-l3",
+        "xpBonus": 5,
+        "prompt": "Retrieval opener (from Embeddings & Position): the same token appears at two positions with positional information OFF. Its two input vectors are…",
+        "grader": {
+          "kind": "multiple-choice",
+          "options": [
+            "Different — position is baked into the token",
+            "Identical — nothing distinguishes them",
+            "Swapped with each other",
+            "Both zero"
+          ],
+          "correctIndex": 1,
+          "explanation": "Without positional information the input is a bag of token vectors: same token, same vector, any position."
+        },
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level."
+      },
+      "mastery": {
+        "metric": "score01",
+        "thresholds": {
+          "C": 0.5,
+          "B": 0.75,
+          "A": 0.9,
+          "S": 1.0
+        },
+        "note": "score01 = longest-common-subsequence fraction of your stage order against the true order; an exact order is an S."
+      }
     },
     "completableOffline": true
   },
@@ -93,12 +139,12 @@
     {
       "tier": 2,
       "costXp": 25,
-      "text": "Worked skeleton: attention is where tokens talk; the feed-forward network is where each token thinks alone. Each is followed by the same wrap: add the residual, then normalise."
+      "text": "Worked skeleton from a cousin machine: an encoder block runs attention → add + norm → feed-forward → add + norm. Your decoder block follows the same rhythm with a mask on its attention. The worked example's final wrap is the same as yours — the step your order is missing sits at ⟦ the start / the end ⟧ of the block."
     },
     {
       "tier": 3,
       "costXp": 50,
-      "text": "Order: token + position embedding → masked self-attention → first residual + layer norm → feed-forward network → second residual + layer norm."
+      "text": "Your order, nearly complete: token + position embedding → masked self-attention → first residual + layer norm → feed-forward network → ⟦ final stage ⟧. Name the wrap that closes the block."
     }
   ],
   "goDeeper": [

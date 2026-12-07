@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 1,
+  "contentVersion": 2,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -13,30 +13,27 @@
   "order": 9,
   "type": "boss",
   "title": "The Broken Chatbot Budget",
-  "subtitle": "One flaky support bot, three planted faults — find them all",
+  "subtitle": "One flaky support bot, five planted faults — including one that only exists because two others collide",
   "estimatedMinutes": 12,
   "difficulty": "intermediate",
   "xpReward": 200,
   "prerequisites": [
     "w1-l1",
     "w1-l2",
-    "w1-l3",
     "w1-l4",
     "w1-l5",
-    "w1-l6",
-    "w1-l7",
-    "w1-l8"
+    "w1-l6"
   ],
   "learningObjectives": [
-    "Diagnose three planted faults — sampling, context stuffing, and character-based token budgeting — in one support-bot pipeline",
-    "Map each fault back to the level that taught the underlying concept"
+    "Diagnose five planted faults — sampling, context stuffing, character-based token budgeting, a retry/context combination fault, and a symptom-only stale-policy fault — in one support-bot pipeline",
+    "Map each fault back to the level that taught the underlying concept, including faults that only manifest when two taught faults interact"
   ],
   "concept": {
     "minutes": 3,
     "blocks": [
       {
         "kind": "paragraph",
-        "text": "Meet HelpDesk-1, a support bot with three complaints. Customers say it invents refund policies that do not exist. Agents say it 'forgets' the policy paragraph it was given. Finance says the monthly token bill is more than double the estimate. Three symptoms, three faults — and every fault is a mis-set part of a machine you have already met."
+        "text": "Meet HelpDesk-1, a support bot with a pile of complaints. Customers say it invents refund policies that do not exist. Agents say it 'forgets' the policy paragraph it was given — and lately it quotes last month's refund window even though the dashboard insists the new policy is loaded. Finance says the token bill spikes on busy days even when ticket counts stay flat, and the month landed at more than double the estimate. Five faults are planted in this pipeline. One of them only exists because two others collide. One announces itself only as a symptom — its surface cue points the wrong way."
       },
       {
         "kind": "tryIt",
@@ -44,14 +41,14 @@
       },
       {
         "kind": "paragraph",
-        "text": "Work like a diagnostician: check the dials (how the next token is sampled), check the bench (what is stuffed into the context window), and check the ledger (how usage was counted). Exactly one fault hides in each place. Find all three to pass the survey."
+        "text": "Work like a diagnostician: check the dials (how the next token is sampled), check the bench (what is stuffed into the context window, and what is pinned to it), check the wrapper (what happens when an answer is retried), and check the ledger (how usage was counted). The Gatekeeper opens on the spine plus any two fork branches — but this survey grades the full fault report: find all five to pass."
       }
     ]
   },
   "lab": {
     "labType": "tokenizer",
     "title": "Gatekeeper Survey — Inspect the Broken Chatbot",
-    "instructions": "Inspect the pipeline state: the sampling settings, the context packer, and the billing estimator. Select every fault you find. The fault descriptions are revealed after you pass.",
+    "instructions": "Inspect the pipeline state: the sampling settings, the context packer, the retry wrapper, and the billing estimator. Select every fault you find — there are five. The fault descriptions are revealed after you pass.",
     "config": {
       "simulatedDataLabel": "Simulated pipeline state — not a live system",
       "mode": "pipeline-inspection",
@@ -70,62 +67,137 @@
           "estimatedTokens": 11800,
           "actualTokens": 23900,
           "trafficMix": "support tickets with code snippets and French text"
+        },
+        "retryWrapper": {
+          "agreementCheck": true,
+          "maxRetries": 4,
+          "note": "When two sampled answers disagree, the wrapper re-sends the ENTIRE stuffed context and samples again, up to 4 extra times per ticket."
+        },
+        "policyPinning": {
+          "pinnedPolicyVersion": "v2.2 (last month's refund window)",
+          "loadedPolicyVersion": "v2.3 (current)",
+          "loadedPolicyPosition": "middle of the context (inside the truncated zone)",
+          "dashboardBanner": "Policy v2.3 loaded ✓"
         }
       },
       "faults": [
         {
           "id": "fault-temperature-too-high",
           "sourceLevel": "w1-l6",
-          "description": "Temperature is set to 1.8 for factual policy answers, so the bot regularly samples low-probability tokens and invents policy details. Taught in Sampling: Temperature, Top-k, Top-p (w1-l6)."
+          "description": "Temperature is set to 1.8 for factual policy answers, so the bot regularly samples low-probability tokens and invents policy details. Taught in Sampling: Temperature, Top-k, Top-p (w1-l6).",
+          "kind": "direct"
         },
         {
           "id": "fault-context-overflow",
           "sourceLevel": "w1-l5",
-          "description": "The full ticket history plus help-centre articles are stuffed to 9,640 tokens against an 8,192-token window, and the policy paragraph sits in the middle — truncated away and lost in the middle at once. Taught in Context Windows & Memory (w1-l5)."
+          "description": "The full ticket history plus help-centre articles are stuffed to 9,640 tokens against an 8,192-token window, and the policy paragraph sits in the middle — truncated away and lost in the middle at once. Taught in Context Windows & Memory (w1-l5).",
+          "kind": "direct"
         },
         {
           "id": "fault-char-pricing",
           "sourceLevel": "w1-l2",
-          "description": "Usage was estimated in characters (47,200 characters ÷ 4 ≈ 11,800 tokens), but the tickets contain code and French text that tokenize far less efficiently, so the real count is 23,900 tokens — over double the estimate. Taught in Tokens & Tokenizers (w1-l2)."
+          "description": "Usage was estimated in characters (47,200 characters ÷ 4 ≈ 11,800 tokens), but the tickets contain code and French text that tokenize far less efficiently, so the real count is 23,900 tokens — over double the estimate. Taught in Tokens & Tokenizers (w1-l2).",
+          "kind": "direct"
+        },
+        {
+          "id": "fault-compounding-retry-storm",
+          "sourceLevel": "w1-l6",
+          "description": "COMBINATION FAULT — two taught faults interacting. Temperature 1.8 (w1-l6) makes sampled answers disagree with each other, which trips the agreement-check wrapper; every retry re-sends the entire stuffed 9,640-token context (w1-l5), up to 4 extra times per ticket. Neither mis-setting alone multiplies spend — hot sampling with a lean context would be cheap, and a stuffed context sampled once is a fixed cost — but together they make the bill spike on busy days while ticket counts stay flat.",
+          "kind": "combination",
+          "interactsWith": [
+            "fault-temperature-too-high",
+            "fault-context-overflow"
+          ]
+        },
+        {
+          "id": "fault-pinned-stale-policy",
+          "sourceLevel": "w1-l5",
+          "description": "SYMPTOM-ONLY FAULT — the only surface evidence is the complaint that the bot quotes last month's refund window, plus the reassuring banner 'Policy v2.3 loaded ✓'. The banner is the misleading cue: v2.3 did load, but into the truncated middle of the context, while the packer keeps a pinned cached copy of v2.2 at the top of the bench — the text the model actually reads. Taught in Context Windows & Memory (w1-l5): what matters is what is on the bench, in a position the model can use.",
+          "kind": "symptom-only",
+          "misleadingCue": "Dashboard banner 'Policy v2.3 loaded ✓' — the current policy did load, but into the truncated middle, while the pinned v2.2 copy at the top of the bench is what the model reads."
         }
-      ]
+      ],
+      "artefactNovelty": "M1-13 rule (a): this pipeline artefact is authored fresh for the boss — no level artefact (stations, piles, snippets) is reused.",
+      "prediction": {
+        "id": "w1-boss-prediction",
+        "prompt": "Before you inspect anything: Finance says the monthly bill came in at more than double the estimate. Which single area do you bet hid the fault that doubled it?",
+        "grader": {
+          "kind": "multiple-choice",
+          "options": [
+            "The sampling dials",
+            "The context packer",
+            "The billing estimator",
+            "None — the traffic estimate was honest"
+          ],
+          "correctIndex": 2,
+          "explanation": "The estimator counted characters, not tokens: 11,800 estimated against 23,900 actual is the doubling. (The retry storm explains the busy-day spikes, not the baseline doubling.)"
+        },
+        "reveal": "Your committed bet stays on your calibration record; the inspection now tests it.",
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine."
+      },
+      "opener": {
+        "id": "w1-boss-opener",
+        "sourceLevel": "w1-l5",
+        "xpBonus": 5,
+        "prompt": "Retrieval opener (from Context Windows & Memory): a different bot stuffs 5,300 tokens into a 4,096-token window. By how many tokens does it overflow?",
+        "grader": {
+          "kind": "numeric",
+          "target": 1204,
+          "tolerancePct": 0,
+          "unit": "tokens"
+        },
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the boss."
+      },
+      "mastery": {
+        "metric": "score01 (set-match recall over the five faults)",
+        "thresholds": {
+          "C": 0.6,
+          "B": 0.8,
+          "A": 1.0,
+          "S": 1.0
+        },
+        "note": "C = 3 of 5 faults found, B = 4 of 5, A = all 5. S = all 5 with no false selections banked across attempts (the engine reads attempt history). Grades never gate the spine."
+      },
+      "gateNote": "Engine gate per the decisions.md fork rule and the M1-16 route declared in worlds.json: spine waypoints (role=spine: w1-l1, w1-l2, w1-l4, w1-l5, w1-l6) complete + any 2 of the 3 fork waypoints (role=fork, forkGroup w1-fork-a: w1-l3, w1-l7, w1-l8) charted. prerequisites[] lists the spine only — fork waypoints are gated by the route quota, never by prerequisites (validator rule boss-fork-prereq)."
     },
     "completableOffline": true
   },
   "challenge": {
-    "prompt": "Find all three planted faults in the HelpDesk-1 pipeline. Select exactly the faults — no more, no fewer.",
+    "prompt": "Find all five planted faults in the HelpDesk-1 pipeline. Select exactly the faults — no more, no fewer.",
     "grader": {
       "kind": "set-match",
       "allowExtras": false,
       "expected": [
         "fault-temperature-too-high",
         "fault-context-overflow",
-        "fault-char-pricing"
+        "fault-char-pricing",
+        "fault-compounding-retry-storm",
+        "fault-pinned-stale-policy"
       ]
     },
     "passXp": 180,
-    "artefactLabel": "Fault report — three planted faults"
+    "artefactLabel": "Fault report — five planted faults"
   },
   "hints": [
     {
       "tier": 1,
       "costXp": 10,
-      "text": "One fault lives in the dials, one on the bench, one in the ledger. Check each area once before re-checking any."
+      "text": "Five faults, four hunting grounds: the dials, the bench, the wrapper, the ledger. One fault only exists where two grounds collide; one shows up only as a customer complaint. Check each ground once before re-checking any."
     },
     {
       "tier": 2,
       "costXp": 25,
-      "text": "The temperature dial is set for brainstorming, not for quoting policy. And compare the context packer's stuffed count against the window size."
+      "text": "Worked example — a different bot, RecipeBot: its temperature is 1.6 for factual nutrition labels (a dials fault), and its bill was estimated per recipe instead of per token (a ledger fault). RecipeBot's third fault is the same family as one of HelpDesk-1's bench faults: its packer stuffs ⟦ more / fewer ⟧ tokens than its window holds, so the ingredients list is cut. Audit HelpDesk-1's packer with the same eyes before you submit."
     },
     {
       "tier": 3,
       "costXp": 50,
-      "text": "Faults one and two: temperature 1.8 on factual answers; 9,640 tokens stuffed into an 8,192 window with the policy in the middle. For the third, recount the bill in tokens, not characters — code and French tickets broke the estimate."
+      "text": "Your fault report, nearly complete: (1) temperature 1.8 on factual answers ✓; (2) usage estimated in characters, not tokens ✓; (3) 9,640 tokens stuffed into an 8,192 window with the policy mid-context ✓; (4) the agreement-retry wrapper re-sending that stuffed context whenever hot sampling disagrees with itself ✓. One fault remains — the one whose only trace is a complaint and a green dashboard banner. It lives in ⟦ which part of the packer? ⟧"
     },
     {
       "tier": 4,
       "costXp": 75,
-      "text": "All three: the sampling dial (1.8), the context packer (overflow + middle placement), and the billing estimator (characters instead of tokens)."
+      "text": "Faults (1)–(4) stand as in the previous hint. For the fifth, compare two version numbers in the pipeline state: the policy version PINNED at the top of the bench against the version the banner claims was loaded. The fault is that the pinned copy is ⟦ the current policy / last month's policy ⟧ — and the fresh one sits where the model cannot use it. Select all five fault ids."
     }
   ],
   "goDeeper": [
@@ -154,6 +226,7 @@
     "diagnosis",
     "token-budget",
     "sampling",
-    "context-window"
+    "context-window",
+    "fault-interaction"
   ]
 }

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 1,
+  "contentVersion": 2,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -12,6 +12,7 @@
   "slug": "sampling-decoding",
   "order": 6,
   "type": "level",
+  "role": "spine",
   "title": "Sampling: Temperature, Top-k, Top-p",
   "subtitle": "Three different dials on the same distribution — set them by task, not by habit",
   "estimatedMinutes": 5,
@@ -80,7 +81,42 @@
             "topP": "number 0..1"
           }
         }
-      ]
+      ],
+      "prediction": {
+        "id": "w1-l6-prediction",
+        "prompt": "You vs. The Model — the season's flagship bet. A distribution at temperature 1 gives four candidates probabilities 0.50, 0.25, 0.15, 0.10. You drop the temperature to 0.5. What probability does the TOP candidate end up with? Commit your number before you touch the dials.",
+        "grader": {
+          "kind": "numeric",
+          "target": 0.72,
+          "tolerancePct": 5,
+          "unit": "probability"
+        },
+        "reveal": "The Roulette Wheel re-normalises live: at T = 0.5 each probability is squared before normalising (0.25 / 0.345 ≈ 0.72). Your committed call stays on your calibration record either way.",
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction — most learners are most wrong exactly when most confident."
+      },
+      "opener": {
+        "id": "w1-l6-opener",
+        "sourceLevel": "w1-l5",
+        "xpBonus": 5,
+        "prompt": "Retrieval opener (from Context Windows & Memory): a 2,048-token window holds piles of 500, 900, and 400 tokens. How many tokens remain?",
+        "grader": {
+          "kind": "numeric",
+          "target": 248,
+          "tolerancePct": 2,
+          "unit": "tokens"
+        },
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level."
+      },
+      "mastery": {
+        "metric": "score01",
+        "thresholds": {
+          "C": 0.5,
+          "B": 0.75,
+          "A": 0.9,
+          "S": 1.0
+        },
+        "note": "score01 = fraction of station checks satisfied across both stations; both stations in their bands is an S."
+      }
     },
     "completableOffline": true
   },
@@ -121,12 +157,12 @@
     {
       "tier": 2,
       "costXp": 25,
-      "text": "Worked example: at temperature 0.2 the wheel is so peaked that the favourite wins almost every spin — right for extraction, useless for names. What does the opposite station need?"
+      "text": "Worked example on a different job: an invoice-extraction station is configured temperature 0.1, top-p 0.85 — the favourite dominates and the tail is fenced off, because a creative invoice is a wrong invoice. It passes its survey. Your artefact holds two stations with opposite jobs; reason from the example, then make the final call yourself: the brainstorm station's top-p belongs at ⟦ high (≥ 0.9) / low (≤ 0.5) ⟧."
     },
     {
       "tier": 3,
       "costXp": 50,
-      "text": "Set Station A: temperature ≈ 0.2 (anything ≤ 0.3). Station B: temperature ≈ 1.0 (anything ≥ 0.8) with top-p ≈ 0.95 (anything ≥ 0.9). Submit."
+      "text": "Your artefact, nearly complete: Station A — temperature 0.2, inside its band ✓. Station B — temperature 1.0, inside its band ✓. One step remains: Station B's top-p = ⟦ ___ ⟧, set so the tail survives, then submit."
     }
   ],
   "goDeeper": [

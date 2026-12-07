@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 1,
+  "contentVersion": 2,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -12,6 +12,7 @@
   "slug": "context-windows-and-memory",
   "order": 5,
   "type": "level",
+  "role": "spine",
   "title": "Context Windows & Memory",
   "subtitle": "A finite workbench measured in tokens — everything on it competes for space",
   "estimatedMinutes": 5,
@@ -81,7 +82,42 @@
           "label": "reply",
           "tokens": null
         }
-      ]
+      ],
+      "prediction": {
+        "id": "w1-l5-prediction",
+        "prompt": "Before you run the machine: a 4,096-token window already holds a 300-token system prompt, 1,200 tokens of history, and 2,000 tokens of retrieved documents. How many tokens remain for the reply? Commit your number first.",
+        "grader": {
+          "kind": "numeric",
+          "target": 596,
+          "tolerancePct": 2,
+          "unit": "tokens"
+        },
+        "reveal": "The Workbench readout shows the four piles and the remaining space beside your committed number.",
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction — most learners are most wrong exactly when most confident. Budget calls like this one return in World 5, where the season asks you to bet on cost."
+      },
+      "opener": {
+        "id": "w1-l5-opener",
+        "sourceLevel": "w1-l2",
+        "xpBonus": 5,
+        "prompt": "Retrieval opener (from Tokens & Tokenizers): how many GPT-2 tokens is 'The policy was buried in the middle.'?",
+        "grader": {
+          "kind": "numeric",
+          "target": 8,
+          "tolerancePct": 0,
+          "unit": "tokens"
+        },
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level."
+      },
+      "mastery": {
+        "metric": "score01",
+        "thresholds": {
+          "C": 0.5,
+          "B": 0.75,
+          "A": 0.9,
+          "S": 1.0
+        },
+        "note": "score01 = closeness to the true remaining budget; an exact 802 is an S."
+      }
     },
     "completableOffline": true
   },
@@ -105,12 +141,12 @@
     {
       "tier": 2,
       "costXp": 25,
-      "text": "Worked example: window 1,000, piles of 300 and 400 → 1,000 − 300 − 400 = 300 left. Same shape here, bigger numbers."
+      "text": "Worked example on smaller numbers: window 1,000, piles of 250 and 450 → 1,000 − 250 − 450 = ⟦ ___ ⟧. Finish that subtraction — the challenge is the same shape with a bigger window and three piles."
     },
     {
       "tier": 3,
       "costXp": 50,
-      "text": "8,192 − 640 − 3,800 − 2,950 = 802 tokens for the reply."
+      "text": "Your artefact, nearly complete: the window and all three piles are on the bench — 8,192 − 640 − 3,800 − 2,950 = ⟦ ___ ⟧. Do the subtraction; the result is your answer."
     }
   ],
   "goDeeper": [

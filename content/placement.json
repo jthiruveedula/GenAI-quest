@@ -1,6 +1,167 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
+  "bands": [
+    {
+      "worldId": "world-01",
+      "minScore01": 1.0
+    },
+    {
+      "worldId": "world-02",
+      "minScore01": 1.0
+    },
+    {
+      "worldId": "world-03",
+      "minScore01": 1.0
+    },
+    {
+      "worldId": "world-04",
+      "minScore01": 1.0
+    },
+    {
+      "worldId": "world-05",
+      "minScore01": 1.0
+    }
+  ],
   "items": [
+    {
+      "id": "p-gate-tokenizer",
+      "worldId": "world-01",
+      "kind": "mini-lab",
+      "labType": "tokenizer",
+      "prompt": "Gatekeeper trial — Tokens (gates World 2). Unseen text, never used in any lesson: 'The chef's knife gleamed beneath café lights.' Using the GPT-2 tokenizer, how many tokens does it produce? Commit your count.",
+      "config": {
+        "text": "The chef's knife gleamed beneath café lights.",
+        "tokenizer": "gpt2"
+      },
+      "grader": {
+        "kind": "numeric",
+        "target": 10,
+        "tolerancePct": 0,
+        "unit": "tokens"
+      }
+    },
+    {
+      "id": "p-gate-sampling",
+      "worldId": "world-02",
+      "kind": "mini-lab",
+      "labType": "sampling-visualizer",
+      "prompt": "Gatekeeper trial — Decoding (gates World 3). You are setting the decoding station of a prompt-driven summariser that must never invent facts. Leave the station in a passing state: temperature at most 0.3 AND top-p at least 0.9.",
+      "config": {
+        "station": "summariser",
+        "stateShape": {
+          "temperature": "number 0..2",
+          "topP": "number 0..1"
+        }
+      },
+      "grader": {
+        "kind": "state-predicate",
+        "checks": [
+          {
+            "path": "temperature",
+            "op": "lte",
+            "value": 0.3,
+            "message": "A no-invention summariser needs a conservative temperature (≤ 0.3)"
+          },
+          {
+            "path": "topP",
+            "op": "gte",
+            "value": 0.9,
+            "message": "Top-p must stay at or above 0.9 for this station's passing state"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-gate-retrieval",
+      "worldId": "world-03",
+      "kind": "mini-lab",
+      "labType": "chunking-retrieval",
+      "prompt": "Gatekeeper trial — Retrieval (gates World 4). Query: 'How do I reset the AquaPure filter counter?' Six candidate chunks from the AquaPure manual are in this trial's config — select exactly the chunks that answer the query.",
+      "config": {
+        "query": "How do I reset the AquaPure filter counter?",
+        "chunks": [
+          {
+            "id": "chunk-1",
+            "text": "The AquaPure filter cartridge lasts about six months under normal use."
+          },
+          {
+            "id": "chunk-2",
+            "text": "To reset the filter counter, hold the Reset button for five seconds until the indicator light blinks twice."
+          },
+          {
+            "id": "chunk-3",
+            "text": "The AquaPure jug holds 2.4 litres and fits most refrigerator doors."
+          },
+          {
+            "id": "chunk-4",
+            "text": "Replacement filter cartridges are sold in packs of three."
+          },
+          {
+            "id": "chunk-5",
+            "text": "If the counter light stays red after a reset, unplug the base for thirty seconds, then repeat the reset hold."
+          },
+          {
+            "id": "chunk-6",
+            "text": "Your AquaPure warranty covers the jug and base for two years."
+          }
+        ]
+      },
+      "grader": {
+        "kind": "set-match",
+        "expected": [
+          "chunk-2",
+          "chunk-5"
+        ],
+        "allowExtras": false
+      }
+    },
+    {
+      "id": "p-gate-agent-trace",
+      "worldId": "world-04",
+      "kind": "mini-lab",
+      "labType": "agent-stepper",
+      "prompt": "Gatekeeper trial — Agent traces (gates World 5). A research agent's trace steps are in this trial's config, scrambled. Put the five steps in the order a working agent loop must run them.",
+      "config": {
+        "steps": [
+          "compose the answer",
+          "observe the tool result",
+          "plan the steps",
+          "call the search tool",
+          "observe the request"
+        ]
+      },
+      "grader": {
+        "kind": "sequence-match",
+        "allowSubstitutions": false,
+        "expected": [
+          "observe the request",
+          "plan the steps",
+          "call the search tool",
+          "observe the tool result",
+          "compose the answer"
+        ]
+      }
+    },
+    {
+      "id": "p-gate-cost",
+      "worldId": "world-05",
+      "kind": "mini-lab",
+      "labType": "cost-calculator",
+      "prompt": "Gatekeeper trial — Cost (gates World 6). A feature sends requests averaging 1,850 input tokens and 320 output tokens. The price card for this scenario is $3.00 per million input tokens and $15.00 per million output tokens. What is the cost per 1,000 requests, in USD?",
+      "config": {
+        "avgInputTokens": 1850,
+        "avgOutputTokens": 320,
+        "inputPricePerMillion": 3.0,
+        "outputPricePerMillion": 15.0,
+        "note": "Scenario prices are stated inside the trial — they are not a claim about any vendor's current pricing."
+      },
+      "grader": {
+        "kind": "numeric",
+        "target": 10.35,
+        "tolerancePct": 5,
+        "unit": "USD per 1k requests"
+      }
+    },
     {
       "id": "p-tokens-not-words",
       "worldId": "world-01",
@@ -16,7 +177,8 @@
         ],
         "correctIndex": 1,
         "explanation": "Tokens are vocabulary pieces: frequent words are often one token, rare words split into subwords, and emoji or code can fall back to byte pieces."
-      }
+      },
+      "screenOnly": true
     },
     {
       "id": "p-temperature-zero",
@@ -33,24 +195,8 @@
         ],
         "correctIndex": 2,
         "explanation": "Temperature 0 approaches argmax, but batching, parallel hardware, and floating-point variation mean a served API does not guarantee determinism."
-      }
-    },
-    {
-      "id": "p-context-window",
-      "worldId": "world-01",
-      "kind": "multiple-choice",
-      "prompt": "A model's context-window budget must cover…",
-      "grader": {
-        "kind": "multiple-choice",
-        "options": [
-          "Only the user's latest message",
-          "The system prompt, conversation history, retrieved text, and the generated reply — everything, counted in tokens",
-          "Only the generated reply",
-          "Retrieved documents, but not the conversation history"
-        ],
-        "correctIndex": 1,
-        "explanation": "Everything the model reads or writes in a request shares the one token budget, including the reply being generated."
-      }
+      },
+      "screenOnly": true
     },
     {
       "id": "p-few-shot",
@@ -67,41 +213,8 @@
         ],
         "correctIndex": 2,
         "explanation": "Few-shot (in-context) learning works entirely through the prompt: examples in context, no gradient updates."
-      }
-    },
-    {
-      "id": "p-structured-output",
-      "worldId": "world-02",
-      "kind": "multiple-choice",
-      "prompt": "Your application needs JSON from a model. What is the safe pattern?",
-      "grader": {
-        "kind": "multiple-choice",
-        "options": [
-          "Trust JSON mode and parse without checking",
-          "Ask for JSON, validate against a schema client-side, and retry or repair when validation fails",
-          "Add 'please' to the prompt for reliability",
-          "Raise the temperature so the JSON is more creative"
-        ],
-        "correctIndex": 1,
-        "explanation": "JSON mode does not by itself guarantee schema adherence — always validate client-side and handle failure."
-      }
-    },
-    {
-      "id": "p-cot-faithfulness",
-      "worldId": "world-02",
-      "kind": "multiple-choice",
-      "prompt": "A model writes out reasoning steps before its answer. Those steps are…",
-      "grader": {
-        "kind": "multiple-choice",
-        "options": [
-          "A faithful recording of the model's internal computation",
-          "Proof that the answer is correct",
-          "Generated text: often useful for performance, but not a guaranteed faithful trace of how the answer was produced",
-          "Only produced after fine-tuning"
-        ],
-        "correctIndex": 2,
-        "explanation": "Chain-of-thought text is generated like any other text — check the steps and the answer; do not treat the trace as a recording of internal computation."
-      }
+      },
+      "screenOnly": true
     },
     {
       "id": "p-cosine",
@@ -118,41 +231,8 @@
         ],
         "correctIndex": 1,
         "explanation": "Cosine similarity is a geometric measure of direction. Similar direction does not mean relevant, entailed, or true."
-      }
-    },
-    {
-      "id": "p-chunking",
-      "worldId": "world-03",
-      "kind": "multiple-choice",
-      "prompt": "What is the best chunk size for a RAG system?",
-      "grader": {
-        "kind": "multiple-choice",
-        "options": [
-          "500 tokens, universally",
-          "2,000 tokens, universally",
-          "One chunk per document, always",
-          "There is no universal best — it depends on the corpus, the query type, and the embedding model, and it must be measured"
-        ],
-        "correctIndex": 3,
-        "explanation": "Chunking is an empirical choice per corpus and workload; anyone selling a universal number is selling a shortcut."
-      }
-    },
-    {
-      "id": "p-rag-hallucination",
-      "worldId": "world-03",
-      "kind": "multiple-choice",
-      "prompt": "Adding retrieval (RAG) to a system…",
-      "grader": {
-        "kind": "multiple-choice",
-        "options": [
-          "Eliminates hallucination",
-          "Reduces hallucination by grounding answers in retrieved text, but does not eliminate it — citations still need checking",
-          "Guarantees every answer carries a citation",
-          "Removes the need for evaluations"
-        ],
-        "correctIndex": 1,
-        "explanation": "RAG grounds generation in retrieved evidence, which reduces fabrication; a citation is only valid if the cited span actually supports the claim."
-      }
+      },
+      "screenOnly": true
     },
     {
       "id": "p-tool-calling",
@@ -169,24 +249,8 @@
         ],
         "correctIndex": 2,
         "explanation": "Models request; hosts execute. Validation, authorisation, and side effects are the host application's responsibility — arguments are untrusted input."
-      }
-    },
-    {
-      "id": "p-mcp-trust",
-      "worldId": "world-04",
-      "kind": "multiple-choice",
-      "prompt": "The Model Context Protocol (MCP) standardises how hosts connect to tool servers. It also…",
-      "grader": {
-        "kind": "multiple-choice",
-        "options": [
-          "Makes every MCP server trustworthy",
-          "Standardises the connection only — it does not make a server trustworthy, so hosts must still vet servers and validate tool arguments",
-          "Encrypts all tool outputs by itself",
-          "Replaces the need for permissions and approval gates"
-        ],
-        "correctIndex": 1,
-        "explanation": "MCP is a connection standard, not a trust guarantee."
-      }
+      },
+      "screenOnly": true
     },
     {
       "id": "p-judge-bias",
@@ -203,48 +267,8 @@
         ],
         "correctIndex": 3,
         "explanation": "LLM judges exhibit position, verbosity, and self-preference biases; report their agreement with human labels before trusting them."
-      }
-    },
-    {
-      "id": "p-cost-drivers",
-      "worldId": "world-05",
-      "kind": "multiple-choice",
-      "prompt": "The token cost of one model request is mainly…",
-      "grader": {
-        "kind": "multiple-choice",
-        "options": [
-          "A flat fee per request",
-          "Only the output tokens",
-          "Input tokens plus output tokens — output is usually priced higher — plus any retrieval or tool calls",
-          "Only the system prompt"
-        ],
-        "correctIndex": 2,
-        "explanation": "Cost is priced per token on both sides of the call, with output tokens typically more expensive, plus whatever retrieval and tools add."
-      }
-    },
-    {
-      "id": "p-tokenizer-prediction",
-      "worldId": "world-01",
-      "kind": "mini-lab",
-      "prompt": "Predict, then check with a real tokenizer: how many tokens does the GPT-2 tokenizer produce for 'The quick brown fox jumps over the lazy dog.'?",
-      "grader": {
-        "kind": "numeric",
-        "target": 10,
-        "tolerancePct": 0,
-        "unit": "tokens"
-      }
-    },
-    {
-      "id": "p-nucleus-size",
-      "worldId": "world-01",
-      "kind": "mini-lab",
-      "prompt": "A distribution over 4 candidate tokens has probabilities 0.50, 0.25, 0.15, 0.10. With top-p = 0.90, how many tokens are in the nucleus — the smallest set whose cumulative probability reaches p?",
-      "grader": {
-        "kind": "numeric",
-        "target": 3,
-        "tolerancePct": 0,
-        "unit": "tokens"
-      }
+      },
+      "screenOnly": true
     }
   ]
 }

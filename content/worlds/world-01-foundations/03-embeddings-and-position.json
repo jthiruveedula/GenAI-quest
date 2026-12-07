@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 1,
+  "contentVersion": 2,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -12,6 +12,8 @@
   "slug": "embeddings-and-position",
   "order": 3,
   "type": "level",
+  "role": "fork",
+  "forkGroup": "w1-fork-a",
   "title": "Embeddings Inside the Model & Positional Information",
   "subtitle": "Every token becomes a vector — and order has to be added on purpose",
   "estimatedMinutes": 5,
@@ -77,6 +79,11 @@
             ]
           }
         ]
+      },
+      {
+        "kind": "callout",
+        "variant": "key",
+        "text": "Fork waypoint: this level is one of three branches off the spine (with The Three Stages and Scaling Laws). Chart any two of the three branches — plus every spine waypoint — to open the Gatekeeper. The branch you skip stays open for XP and Mastery Grades."
       }
     ]
   },
@@ -95,6 +102,46 @@
         "positionAdded": true,
         "sameTokenTwoPositions": "different-vectors",
         "orderSwapChangesMeaning": true
+      },
+      "prediction": {
+        "id": "w1-l3-prediction",
+        "prompt": "Before you run the machine: with positional information OFF, can the model's input tell 'dog bites man' from 'man bites dog'?",
+        "grader": {
+          "kind": "multiple-choice",
+          "options": [
+            "Yes — each token's vector already encodes the order",
+            "No — same tokens, same vectors; nothing in the input records order",
+            "Yes — the final token changes all the others",
+            "Only when the sentences are long"
+          ],
+          "correctIndex": 1,
+          "explanation": "Token embeddings alone are a bag: identical tokens give identical vectors wherever they sit. Order only enters when positional information is added."
+        },
+        "reveal": "The lab readout shows both sentences' input vectors side by side, beside your committed call.",
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction — most learners are most wrong exactly when most confident."
+      },
+      "opener": {
+        "id": "w1-l3-opener",
+        "sourceLevel": "w1-l2",
+        "xpBonus": 5,
+        "prompt": "Retrieval opener (from Tokens & Tokenizers): how many GPT-2 tokens is the single word 'incomprehensible'?",
+        "grader": {
+          "kind": "numeric",
+          "target": 5,
+          "tolerancePct": 0,
+          "unit": "tokens"
+        },
+        "note": "60-second micro-challenge on new surface data (in | com | pre | hens | ible). Correct banks 5 XP review bonus; a miss never blocks the level."
+      },
+      "mastery": {
+        "metric": "score01",
+        "thresholds": {
+          "C": 0.5,
+          "B": 0.75,
+          "A": 0.9,
+          "S": 1.0
+        },
+        "note": "score01 = fraction of state checks satisfied. A pass is a fully correct state; grades reward partial states banked on the way."
       }
     },
     "completableOffline": true
@@ -136,12 +183,12 @@
     {
       "tier": 2,
       "costXp": 25,
-      "text": "Worked example: with position off, 'dog' in position 1 and 'dog' in position 3 are the same vector. The lab's readout shows exactly this — flip the one switch that changes it."
+      "text": "Worked example on a different pair: 'cat chases mouse' vs 'mouse chases cat', position OFF — both benches hold the same three vectors, so the readout cannot separate them. Your artefact uses the same machine with one switch changed: the final step is deciding what that switch must make true of 'dog' at two positions — ⟦ identical / different ⟧ vectors. Set the machine so the second one holds."
     },
     {
       "tier": 3,
       "costXp": 50,
-      "text": "Set: positional information ON. Then check the readouts: same token, two positions → different vectors; swapped order → different input. Submit with all three true."
+      "text": "Your artefact, nearly complete: positional information ON ✓; same token at two positions → different vectors ✓. Final step: with the word order swapped, the readout must show ⟦ ______ ⟧ — submit with the state that makes it so."
     }
   ],
   "goDeeper": [

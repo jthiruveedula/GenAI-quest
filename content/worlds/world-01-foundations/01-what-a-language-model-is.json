@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 1,
+  "contentVersion": 2,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -12,6 +12,7 @@
   "slug": "what-a-language-model-is",
   "order": 1,
   "type": "level",
+  "role": "spine",
   "title": "What a Language Model Actually Is",
   "subtitle": "A next-token probability machine — not a database, not a search engine",
   "estimatedMinutes": 5,
@@ -88,7 +89,34 @@
           "token": " (other)",
           "p": 0.2
         }
-      ]
+      ],
+      "prediction": {
+        "id": "w1-l1-prediction",
+        "prompt": "Before you run the machine: after 'The cat', which candidate does the model rate MOST likely?",
+        "grader": {
+          "kind": "multiple-choice",
+          "options": [
+            " sat",
+            " is",
+            " ran",
+            " sleeps"
+          ],
+          "correctIndex": 0,
+          "explanation": "The lab's curated distribution gives ' sat' p = 0.42 — the single most likely continuation, though far from certain."
+        },
+        "reveal": "The Sorting Machine's candidate readout appears beside your committed call.",
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction — most learners are most wrong exactly when most confident."
+      },
+      "mastery": {
+        "metric": "score01",
+        "thresholds": {
+          "C": 0.5,
+          "B": 0.75,
+          "A": 0.9,
+          "S": 1.0
+        },
+        "note": "score01 = closeness of the submitted probability to the true product; an exact 0.10 is an S."
+      }
     },
     "completableOffline": true
   },
@@ -112,12 +140,12 @@
     {
       "tier": 2,
       "costXp": 25,
-      "text": "Worked example: if P(a) = 0.5 and then P(b) = 0.5, the pair's probability is 0.5 × 0.5 = 0.25 — not 0.5 + 0.5."
+      "text": "Worked example on different numbers: if P(a) = 0.4 and then P(b) = 0.5, the pair's probability is 0.4 × 0.5 = ⟦ ___ ⟧. Finish that multiplication first — the challenge asks for exactly the same move on its own two steps."
     },
     {
       "tier": 3,
       "costXp": 50,
-      "text": "Multiply the two steps: 0.50 × 0.20 = 0.10."
+      "text": "Your artefact, nearly complete: step one contributes 0.50, step two contributes 0.20. Final step: 0.50 × 0.20 = ⟦ ___ ⟧ — that product is your answer."
     }
   ],
   "goDeeper": [
