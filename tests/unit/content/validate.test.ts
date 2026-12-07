@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 // @ts-expect-error — plain-ESM validation core shared with the CLI; no TS types ship with it.
-import { RANK_LADDER, validateAll, validateContentSet, validateLevelSchema } from "../../../scripts/lib/content-core.mjs";
+import { RANK_LADDER, parseRegisteredLabs, validateAll, validateContentSet, validateLevelSchema } from "../../../scripts/lib/content-core.mjs";
 import type { Level } from "../../../src/content/types";
 import { RANKS } from "../../../src/engine/ranks";
 import { GOOD_OPTIONS, makeForkedSet, makeLevel, makePlacementV2, makeWorlds, validSet } from "./fixtures";
@@ -838,5 +838,305 @@ describe("layer 2 — retrieval opener sources (panel R2, Game Designer #3)", ()
     const set = makeOpenerSet();
     setOpenerSource(set, "w1-l5", "w1-l9");
     expectRule(set as ReturnType<typeof validSet>, "opener-source-charted");
+  });
+});
+
+describe("layer 2 — lab.config blocks (code review H-3)", () => {
+  const cfgOf = (set: ReturnType<typeof validSet>, i = 0): Record<string, unknown> =>
+    set.levels[i].data.lab.config as Record<string, unknown>;
+  const expectNoRule = (set: ReturnType<typeof validSet>, rule: string) => {
+    const { errors } = run(set);
+    expect(errors.map((e) => e.rule), JSON.stringify(errors, null, 2)).not.toContain(rule);
+  };
+
+  /* ---- prediction ---- */
+
+  it("lab-config-prediction: a valid numeric prediction passes", () => {
+    const set = cloneSet();
+    cfgOf(set).prediction = {
+      id: "p1", prompt: "Commit a count.", reveal: "It was 7.",
+      grader: { kind: "numeric", target: 7, tolerancePct: 10, unit: "tokens" },
+    };
+    expectNoRule(set, "lab-config-prediction");
+    expect(validateLevelSchema(set.levels[0].data)).toEqual([]);
+  });
+
+  it("lab-config-prediction: a grader kind the gate cannot render fails", () => {
+    const set = cloneSet();
+    cfgOf(set).prediction = {
+      id: "p1", prompt: "Order the steps.", reveal: "The order was…",
+      grader: { kind: "sequence-match", expected: ["a", "b"], allowSubstitutions: false },
+    };
+    expectRule(set, "lab-config-prediction");
+  });
+
+  it("lab-config-prediction: a numeric prediction without a target fails", () => {
+    const set = cloneSet();
+    cfgOf(set).prediction = {
+      id: "p1", prompt: "Commit a count.", reveal: "It was 7.",
+      grader: { kind: "numeric", tolerancePct: 10, unit: "tokens" },
+    };
+    expectRule(set, "lab-config-prediction");
+  });
+
+  it("lab-config-prediction: a multiple-choice prediction with correctIndex outside its options fails", () => {
+    const set = cloneSet();
+    cfgOf(set).prediction = {
+      id: "p1", prompt: "Pick one.", reveal: "The second.",
+      grader: { kind: "multiple-choice", options: ["x", "y"], correctIndex: 5 },
+    };
+    expectRule(set, "lab-config-prediction");
+  });
+
+  it("lab-config-prediction: a prediction without a reveal fails", () => {
+    const set = cloneSet();
+    cfgOf(set).prediction = {
+      id: "p1", prompt: "Commit a count.",
+      grader: { kind: "numeric", target: 7, tolerancePct: 10, unit: "tokens" },
+    };
+    expectRule(set, "lab-config-prediction");
+  });
+
+  /* ---- mastery ---- */
+
+  it("lab-config-mastery: rungs out of order fail (C must sit below B)", () => {
+    const set = cloneSet();
+    cfgOf(set).mastery = { metric: "score01", thresholds: { C: 0.8, B: 0.75, A: 0.9, S: 1.0 } };
+    expectRule(set, "lab-config-mastery");
+  });
+
+  it("lab-config-mastery: a threshold outside 0..1 fails", () => {
+    const set = cloneSet();
+    cfgOf(set).mastery = { metric: "score01", thresholds: { C: 0.5, B: 0.75, A: 0.9, S: 1.5 } };
+    expectRule(set, "lab-config-mastery");
+  });
+
+  it("lab-config-mastery: S below A fails", () => {
+    const set = cloneSet();
+    cfgOf(set).mastery = { metric: "score01", thresholds: { C: 0.5, B: 0.75, A: 0.9, S: 0.85 } };
+    expectRule(set, "lab-config-mastery");
+  });
+
+  it("lab-config-mastery: the boss shape (no C, S equal to A) passes — S is extras-gated there", () => {
+    const set = cloneSet();
+    cfgOf(set).mastery = { metric: "score01 (set-match recall)", thresholds: { B: 0.8, A: 1.0, S: 1.0 } };
+    expectNoRule(set, "lab-config-mastery");
+  });
+
+  /* ---- shortcutVariant ---- */
+
+  it("lab-config-shortcut: a valid shortcut (tolerance 0 vs the main 5%) passes", () => {
+    const set = cloneSet();
+    cfgOf(set).shortcutVariant = {
+      id: "sc", label: "Surveyor's Shortcut", rule: "Exact or nothing.",
+      challenge: { prompt: "Exact count?", grader: { kind: "numeric", target: 42, tolerancePct: 0, unit: "tokens" }, passXp: 50 },
+    };
+    expectNoRule(set, "lab-config-shortcut");
+  });
+
+  it("lab-config-shortcut: a tolerance no tighter than the main challenge fails", () => {
+    const set = cloneSet();
+    cfgOf(set).shortcutVariant = {
+      id: "sc", label: "Shortcut", rule: "Same as the main run.",
+      challenge: { prompt: "Count?", grader: { kind: "numeric", target: 42, tolerancePct: 5, unit: "tokens" }, passXp: 50 },
+    };
+    expectRule(set, "lab-config-shortcut");
+  });
+
+  it("lab-config-shortcut: a missing tolerance fails (the runtime cannot tighten an absent one)", () => {
+    const set = cloneSet();
+    cfgOf(set).shortcutVariant = {
+      id: "sc", label: "Shortcut", rule: "Tighter, somehow.",
+      challenge: { prompt: "Count?", grader: { kind: "numeric", target: 42, unit: "tokens" }, passXp: 50 },
+    };
+    expectRule(set, "lab-config-shortcut");
+  });
+
+  /* ---- opener shape + conceptTag ---- */
+
+  const openerBase = {
+    id: "op", sourceLevel: "w1-l1", xpBonus: 5, prompt: "Recall.",
+    grader: { kind: "numeric", target: 1, tolerancePct: 5, unit: "tokens" },
+  };
+
+  it("lab-config-opener: xpBonus of zero fails (the engine pays it as the review bonus)", () => {
+    const set = cloneSet();
+    cfgOf(set, 1).opener = { ...openerBase, xpBonus: 0 };
+    expectRule(set, "lab-config-opener");
+  });
+
+  it("lab-config-opener: a missing xpBonus fails", () => {
+    const set = cloneSet();
+    cfgOf(set, 1).opener = {
+      id: "op", sourceLevel: "w1-l1", prompt: "Recall.",
+      grader: { kind: "numeric", target: 1, tolerancePct: 5, unit: "tokens" },
+    };
+    expectRule(set, "lab-config-opener");
+  });
+
+  it("lab-config-opener: a malformed sourceLevel fails", () => {
+    const set = cloneSet();
+    cfgOf(set, 1).opener = { ...openerBase, sourceLevel: "level-1" };
+    expectRule(set, "lab-config-opener");
+  });
+
+  it("opener-concept-tag: a tag the source level teaches passes; one it does not teach fails (panel R3)", () => {
+    const set = makeOpenerSet();
+    // Fixture levels teach ["llm-basics", "next-token-prediction"] (makeLevel defaults).
+    const l3 = set.levels.find((e) => e.data.id === "w1-l3");
+    if (!l3) throw new Error("fixture level w1-l3 missing");
+    const cfg = l3.data.lab.config as Record<string, unknown>;
+    cfg.opener = { ...(cfg.opener as object), conceptTag: "next-token-prediction" };
+    expect(run(set as ReturnType<typeof validSet>).errors.map((e) => e.rule)).not.toContain("opener-concept-tag");
+    cfg.opener = { ...(cfg.opener as object), conceptTag: "attention-heads" };
+    expectRule(set as ReturnType<typeof validSet>, "opener-concept-tag");
+  });
+
+  it("schema: conceptTag is accepted on an opener and an empty conceptTag is rejected (panel R3)", () => {
+    const set = cloneSet();
+    cfgOf(set, 1).opener = { ...openerBase, conceptTag: "tokens" };
+    expect(validateLevelSchema(set.levels[1].data)).toEqual([]);
+    cfgOf(set, 1).opener = { ...openerBase, conceptTag: "" };
+    expect(validateLevelSchema(set.levels[1].data).length).toBeGreaterThan(0);
+  });
+
+  /* ---- state-predicate state shape (the L3/L6 bug class) ---- */
+
+  const statePredicateChallenge = (checks: unknown[]) => ({
+    prompt: "Set the machine state.",
+    grader: { kind: "state-predicate", checks },
+    passXp: 50,
+    artefactLabel: "Machine state",
+  });
+
+  it("lab-config-state-shape: a checked path declared in targetState passes", () => {
+    const set = cloneSet();
+    set.levels[0].data.challenge = statePredicateChallenge([
+      { path: "positionAdded", op: "eq", value: true },
+    ]) as Level["challenge"];
+    cfgOf(set).targetState = { positionAdded: true };
+    expectNoRule(set, "lab-config-state-shape");
+  });
+
+  it("lab-config-state-shape: a checked path missing from targetState fails (the L3 bug)", () => {
+    const set = cloneSet();
+    set.levels[0].data.challenge = statePredicateChallenge([
+      { path: "positionAdded", op: "eq", value: true },
+    ]) as Level["challenge"];
+    cfgOf(set).targetState = { somethingElse: true };
+    expectRule(set, "lab-config-state-shape");
+  });
+
+  it("lab-config-state-shape: a state-predicate level with no declared shape at all fails", () => {
+    const set = cloneSet();
+    set.levels[0].data.challenge = statePredicateChallenge([
+      { path: "positionAdded", op: "eq", value: true },
+    ]) as Level["challenge"];
+    expectRule(set, "lab-config-state-shape");
+  });
+
+  it("lab-config-state-shape: a station field the station does not declare fails (the L6 bug)", () => {
+    const set = cloneSet();
+    set.levels[0].data.challenge = statePredicateChallenge([
+      { path: "factual.temperature", op: "lte", value: 0.3 },
+      { path: "factual.topK", op: "eq", value: 0 },
+    ]) as Level["challenge"];
+    cfgOf(set).stations = [
+      { id: "factual", label: "Station A", stateShape: { temperature: "number 0..2" } },
+    ];
+    expectRule(set, "lab-config-state-shape");
+  });
+
+  it("lab-config-state-shape: station paths fully declared in stateShape pass", () => {
+    const set = cloneSet();
+    set.levels[0].data.challenge = statePredicateChallenge([
+      { path: "factual.temperature", op: "lte", value: 0.3 },
+      { path: "creative.topP", op: "gte", value: 0.9 },
+    ]) as Level["challenge"];
+    cfgOf(set).stations = [
+      { id: "factual", label: "Station A", stateShape: { temperature: "number 0..2", topP: "number 0..1" } },
+      { id: "creative", label: "Station B", stateShape: { temperature: "number 0..2", topP: "number 0..1" } },
+    ];
+    expectNoRule(set, "lab-config-state-shape");
+  });
+
+  /* ---- prompt-builder bench modes ---- */
+
+  const promptBuilderLab = (config: Record<string, unknown>): Level["lab"] => ({
+    labType: "prompt-builder",
+    title: "Prompt Bench",
+    instructions: "Work the bench.",
+    config: { simulatedDataLabel: "Simulated", ...config },
+    completableOffline: true,
+  });
+
+  it("lab-config-mode: a prompt-builder bench with a mode and scenario data passes", () => {
+    const set = cloneSet();
+    set.levels[0].data.lab = promptBuilderLab({ mode: "role-bench", messages: [{ role: "system", text: "…" }] });
+    expectNoRule(set, "lab-config-mode");
+  });
+
+  it("lab-config-mode: a prompt-builder bench with no mode fails", () => {
+    const set = cloneSet();
+    set.levels[0].data.lab = promptBuilderLab({ messages: [{ role: "system", text: "…" }] });
+    expectRule(set, "lab-config-mode");
+  });
+
+  it("lab-config-mode: a prompt-builder bench with a mode but no scenario data fails", () => {
+    const set = cloneSet();
+    set.levels[0].data.lab = promptBuilderLab({ mode: "role-bench" });
+    expectRule(set, "lab-config-mode");
+  });
+
+  /* ---- unknown keys warn, never error ---- */
+
+  it("lab-config-unknown-key: a typo'd config block warns (and does not error)", () => {
+    const set = cloneSet();
+    cfgOf(set).prediciton = { prompt: "A typo of prediction" };
+    const { errors, warnings } = run(set);
+    expect(warnings.map((w) => w.rule)).toContain("lab-config-unknown-key");
+    expect(errors.map((e) => e.rule)).not.toContain("lab-config-unknown-key");
+  });
+
+  /* ---- figure rule honesty (code review M-3) ---- */
+
+  it("figure-registry-unimplemented: without a registry the warning says the registry does not exist", () => {
+    const set = cloneSet();
+    const { warnings } = run(set, { ...GOOD_OPTIONS, knownFigures: undefined } as typeof GOOD_OPTIONS);
+    const fig = warnings.filter((w) => w.rule === "figure-registry-unimplemented");
+    expect(fig.length).toBeGreaterThan(0);
+    expect(fig[0].message).toContain("UNIMPLEMENTED");
+  });
+});
+
+describe("parseRegisteredLabs (code review M-3)", () => {
+  it("returns exactly the REGISTRY table's top-level keys", () => {
+    const source = `
+export const REGISTERED_LAB_TYPES = ["tokenizer"];
+const REGISTRY = {
+  "tokenizer": {
+    labType: "tokenizer",
+    load: () => import("./tokenizer/TokenizerLab"),
+  },
+  "sampling-visualizer": {
+    labType: "sampling-visualizer",
+    load: () => import("./sampling/SamplingLab"),
+  },
+};`;
+    expect(parseRegisteredLabs(source)).toEqual(["tokenizer", "sampling-visualizer"]);
+  });
+
+  it("a lab type merely mentioned elsewhere in the file does not pass (the old substring bug)", () => {
+    const source = `
+// The "prompt-builder" lab arrives in M2; it is not registered yet.
+const REGISTRY = {
+  "tokenizer": { labType: "tokenizer", load: () => import("./t") },
+};`;
+    expect(parseRegisteredLabs(source)).toEqual(["tokenizer"]);
+  });
+
+  it("returns null when there is no REGISTRY block", () => {
+    expect(parseRegisteredLabs("export const x = 1;")).toBeNull();
+    expect(parseRegisteredLabs(null)).toBeNull();
   });
 });

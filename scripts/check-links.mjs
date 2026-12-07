@@ -6,12 +6,18 @@
  * sourceUrl, placement) and checks:
  *   default (offline): URL parses, protocol is https, host is not
  *     localhost/private — deterministic, safe for CI on every run.
+ *     LIMIT, stated plainly (code review M-3): offline mode CANNOT
+ *     detect dead links; it verifies syntax and host shape only, and
+ *     the run says so in its output.
  *   --online: additionally fetches each unique URL (8s timeout) and
- *     reports HTTP >= 400 or network failures as errors. Use in the
- *     scheduled link-check job, not the per-push gate (third-party
- *     sites flake; per architecture §11 the CI link check is the
- *     offline layer plus this script's online mode where scheduled).
- * Usage: node scripts/check-links.mjs [--online]
+ *     reports HTTP >= 400 or network failures as errors. Online mode
+ *     is also switched on by --release / GENAI_QUEST_RELEASE=1, so a
+ *     release build's link check really fetches. Use it in the
+ *     scheduled link-check job and for releases, not the per-push
+ *     gate (third-party sites flake; per architecture §11 the CI
+ *     link check is the offline layer plus this script's online mode
+ *     where scheduled).
+ * Usage: node scripts/check-links.mjs [--online] [--release]
  * Exit 0 = clean, 1 = errors, 2 = tooling failure.
  */
 
@@ -21,7 +27,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CONTENT = join(ROOT, "content");
-const online = process.argv.includes("--online");
+const release = process.argv.includes("--release") || process.env.GENAI_QUEST_RELEASE === "1";
+const online = process.argv.includes("--online") || release;
 
 function* walkJsonFiles(dir) {
   if (!existsSync(dir)) return;
@@ -93,6 +100,13 @@ if (online) {
   }
 }
 
+if (!online) {
+  console.warn(
+    "check-links: OFFLINE mode — link targets were NOT fetched. This run verifies URL syntax " +
+      "and host shape only and cannot detect dead links. Online verification: " +
+      "`node scripts/check-links.mjs --online` (automatic with --release / GENAI_QUEST_RELEASE=1).",
+  );
+}
 for (const e of errors) console.error(`ERROR ${e}`);
 if (errors.length > 0) {
   console.error(`check-links: ${errors.length} error(s) across ${found.length} URL occurrence(s)`);

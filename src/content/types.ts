@@ -67,9 +67,81 @@ export interface BossFault {
   misleadingCue?: string;
 }
 
+/**
+ * Predict-Then-Play (panel M1-4): the committed prediction the lab
+ * shell's PredictionGate reads from `lab.config.prediction`. Mirrors
+ * the schema's predictionConfig definition; the gate supports numeric
+ * and multiple-choice graders only (validator: lab-config-prediction).
+ */
+export interface PredictionConfig {
+  id: string;
+  prompt: string;
+  grader: GraderSpec;
+  reveal: string;
+  calibrationNote?: string;
+}
+
+/**
+ * Retrieval opener (panel R2 Game Designer #3): a micro-challenge
+ * sourced from an earlier level, fired first in its level. Mirrors
+ * the schema's openerConfig definition.
+ */
+export interface RetrievalOpener {
+  id?: string;
+  sourceLevel: string;
+  /**
+   * Panel R3: the Leitner concept this opener quizzes. The player
+   * records the opener outcome against exactly this tag, so it must
+   * name a concept the source level teaches (validator:
+   * opener-concept-tag).
+   */
+  conceptTag?: string;
+  xpBonus: number;
+  prompt: string;
+  grader: GraderSpec;
+  note?: string;
+}
+
+/** Mastery grade cut points (panel M1-17). Mirrors masteryConfig. */
+export interface MasteryConfig {
+  metric: string;
+  thresholds: Partial<Record<"C" | "B" | "A" | "S", number>>;
+  note?: string;
+}
+
+/** Surveyor's Shortcut (panel M1-16). Mirrors shortcutVariantConfig. */
+export interface ShortcutVariant {
+  id?: string;
+  label?: string;
+  rule?: string;
+  challenge: {
+    prompt: string;
+    grader: GraderSpec;
+    passXp?: number;
+    artefactLabel?: string;
+  };
+}
+
+/** One bench station of a multi-station lab. Mirrors labStation. */
+export interface LabStation {
+  id: string;
+  label?: string;
+  /** Field name → human-readable type/range, e.g. "number 0..2". */
+  stateShape: Record<string, string>;
+}
+
 export interface LabConfig {
   simulatedDataLabel: string;
   faults?: BossFault[];
+  /** Bench mode for mode-driven labs (e.g. prompt-builder benches). */
+  mode?: string;
+  prediction?: PredictionConfig;
+  opener?: RetrievalOpener;
+  mastery?: MasteryConfig;
+  shortcutVariant?: ShortcutVariant;
+  stations?: LabStation[];
+  /** Declared state shape a state-predicate challenge grades against. */
+  targetState?: Record<string, unknown>;
   [key: string]: unknown;
 }
 
