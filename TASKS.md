@@ -37,3 +37,4 @@
 - M3 upgraded: ALL Worlds 4-6 levels published (no outline-only levels; issues only for post-launch ideas)
 - All 8 labs + boss engine + MiniLM opt-in + BYOK + Leitner + Remotion renders produced
 - Polish phase: OG/social assets, README screenshots, Phase 2 profile/showcase PRs
+- [ ] M1-REL prep: switch/add release-tag trigger (v*) in .github/workflows for Pages deploy; release = tag + GitHub release notes after Jagadeesh gate approval
