@@ -50,6 +50,8 @@ export type FaultKind = "direct" | "combination" | "symptom-only";
 
 export interface BossFault {
   id: string;
+  /** Learner-facing name for fail feedback — feedback never renders the raw `id` (R2 Game Designer #1). */
+  label?: string;
   description: string;
   sourceLevel: string;
   /**
@@ -144,6 +146,15 @@ export interface Level {
   role?: "spine" | "fork";
   /** Fork-group id shared by the fork levels of one world (role "fork"). */
   forkGroup?: string;
+  /**
+   * Panel R2 (Narrative #1): the departure line that closes every level —
+   * one line in the previous-cartographer voice, read as the seal sets.
+   */
+  departureLine?: string;
+  /** Panel R2 (Narrative #2): boss-only closing beat, read after the pass. */
+  epilogue?: string;
+  /** Panel R2 (Narrative #2): boss-only one-line hook for the next world. */
+  nextWorldTeaser?: string;
 }
 
 /** Panel M1-16: a world's forked-route declaration (content expresses the quota; the engine enforces it). */

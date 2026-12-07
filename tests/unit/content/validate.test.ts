@@ -6,8 +6,9 @@
 
 import { describe, expect, it } from "vitest";
 // @ts-expect-error — plain-ESM validation core shared with the CLI; no TS types ship with it.
-import { validateAll, validateContentSet, validateLevelSchema } from "../../../scripts/lib/content-core.mjs";
+import { RANK_LADDER, validateAll, validateContentSet, validateLevelSchema } from "../../../scripts/lib/content-core.mjs";
 import type { Level } from "../../../src/content/types";
+import { RANKS } from "../../../src/engine/ranks";
 import { GOOD_OPTIONS, makeForkedSet, makeLevel, makePlacementV2, makeWorlds, validSet } from "./fixtures";
 
 interface Finding { file: string; field: string; rule: string; message: string }
@@ -48,6 +49,26 @@ describe("layer 1 — schema", () => {
     const set = cloneSet();
     (set.levels[0].data.lab as { labType: string }).labType = "holodeck";
     expectRule(set, "schema");
+  });
+
+  it("accepts the R2 narrative fields (departureLine / epilogue / nextWorldTeaser)", () => {
+    const lv = makeLevel({
+      departureLine: "The coast is charted. The terraces wait.",
+      epilogue: "The bot answers again — quietly, within budget.",
+      nextWorldTeaser: "Next: teach the machine to take instruction.",
+    });
+    expect(validateLevelSchema(lv)).toEqual([]);
+  });
+
+  it("rejects an empty departureLine", () => {
+    expect(validateLevelSchema(makeLevel({ departureLine: "" })).length).toBeGreaterThan(0);
+  });
+
+  it("accepts a learner-facing label on a boss fault (and faults without one)", () => {
+    const boss = cloneSet().levels[2].data;
+    const faults = boss.lab.config.faults ?? [];
+    faults[0] = { ...faults[0], label: "The stuffed context" };
+    expect(validateLevelSchema(boss)).toEqual([]);
   });
 });
 
@@ -255,6 +276,7 @@ describe("layer 2 — XP rules (§7.1)", () => {
         { tier: 1, costXp: 10, text: "h1" },
         { tier: 2, costXp: 25, text: "h2" },
         { tier: 3, costXp: 50, text: "h3" },
+        { tier: 4, costXp: 75, text: "h4" },
       ],
     });
     const set = {
@@ -297,6 +319,24 @@ describe("layer 2 — difficulty, hints, labs, figures", () => {
     const set = cloneSet();
     set.levels[0].data.hints = set.levels[0].data.hints.slice(0, 2);
     expectRule(set, "hints-count");
+  });
+
+  it("hints-count: a boss has exactly 4 hint tiers — the engine's boss table length (R2)", () => {
+    const short = cloneSet();
+    short.levels[2].data.hints = short.levels[2].data.hints.slice(0, 3);
+    expectRule(short, "hints-count");
+    const long = cloneSet();
+    long.levels[2].data.hints = [
+      ...long.levels[2].data.hints,
+      { tier: 5, costXp: 100, text: "A fifth tier the engine would sell with nothing behind it" },
+    ];
+    expectRule(long, "hints-count");
+  });
+
+  it("hints-cost: boss tier costs follow the boss table [10, 25, 50, 75] (R2)", () => {
+    const set = cloneSet();
+    set.levels[2].data.hints[3] = { ...set.levels[2].data.hints[3], costXp: 100 };
+    expectRule(set, "hints-cost");
   });
 
   it("generic-quiz-forbidden: no generic-quiz main lab in Worlds 3–6", () => {
@@ -564,5 +604,239 @@ describe("layer 2 — placement v2 (panel M1-15)", () => {
     });
     expect(errors).toEqual([]);
     expect(warnings.map((e) => e.rule)).toContain("placement-v1-deprecated");
+  });
+});
+
+describe("layer 2 — rank ladder drift guard (panel R2, Game Designer #2)", () => {
+  it("the validator's RANK_LADDER mirrors src/engine/ranks.ts exactly", () => {
+    expect(RANK_LADDER).toEqual(
+      RANKS.map((r) => ({ name: r.name, minLifetimeXp: r.minLifetimeXp })),
+    );
+  });
+});
+
+/** A complete world of 8 sequential levels + boss at a given passXp. */
+function makeCompleteWorld(worldNum: 1 | 2, passXp: number) {
+  const w = `w${worldNum}`;
+  const folder = worldNum === 1 ? "world-01-foundations" : "world-02-prompting";
+  const worldId = worldNum === 1 ? "world-01" : "world-02";
+  const hints = (count: number) =>
+    [10, 25, 50, 75].slice(0, count).map((costXp, i) => ({ tier: i + 1, costXp, text: `Hint ${i + 1}` }));
+  const levels: Level[] = Array.from({ length: 8 }, (_, i) =>
+    makeLevel({
+      id: `${w}-l${i + 1}`,
+      worldId: worldId as Level["worldId"],
+      slug: `supply-level-${i + 1}`,
+      order: i + 1,
+      prerequisites: i === 0 ? [] : [`${w}-l${i}`],
+      xpReward: passXp + 20,
+      challenge: {
+        prompt: "Predict the token count of the sample sentence.",
+        grader: { kind: "numeric", target: 42, tolerancePct: 5, unit: "tokens" },
+        passXp,
+        artefactLabel: "Token count prediction",
+      },
+    }),
+  );
+  const boss = makeLevel({
+    id: `${w}-boss`,
+    worldId: worldId as Level["worldId"],
+    slug: "supply-boss",
+    order: 9,
+    type: "boss",
+    xpReward: 200,
+    prerequisites: levels.map((l) => l.id),
+    lab: {
+      labType: "pipeline-debug",
+      title: "Debug",
+      instructions: "Find faults.",
+      config: {
+        simulatedDataLabel: "Simulated",
+        faults: [
+          { id: "f1", description: "d", sourceLevel: `${w}-l1`, kind: "combination", interactsWith: ["f2"] },
+          { id: "f2", description: "d", sourceLevel: `${w}-l2`, kind: "direct" },
+          { id: "f3", description: "d", sourceLevel: `${w}-l1`, kind: "symptom-only", misleadingCue: "The invoice looks like a pricing-tier change" },
+        ],
+      },
+      completableOffline: true,
+    },
+    challenge: {
+      prompt: "Find all planted faults.",
+      grader: { kind: "set-match", expected: ["f1", "f2", "f3"], allowExtras: false },
+      passXp: 180,
+      artefactLabel: "Fault report",
+    },
+    hints: hints(4) as Level["hints"],
+  });
+  return [...levels, boss].map((data) => ({
+    data,
+    file: `content/worlds/${folder}/${data.slug}.json`,
+    folder,
+  }));
+}
+
+describe("layer 2 — rank supply (panel R2, Game Designer #2)", () => {
+  it("rank-supply: a minimum-XP world cannot fund the rank its boss pass grants", () => {
+    const set = { worlds: makeWorlds(), levels: makeCompleteWorld(1, 40) };
+    const { errors } = run(set as ReturnType<typeof validSet>);
+    expect(errors.map((e) => e.rule)).toContain("rank-supply");
+    /* 680 XP is inside the §7.1 world band — the failure is the rank, not the band. */
+    expect(errors.map((e) => e.rule)).not.toContain("world-xp-total");
+  });
+
+  it("a maximum-XP world funds its rank and passes clean", () => {
+    const set = { worlds: makeWorlds(), levels: makeCompleteWorld(1, 60) };
+    const { errors } = run(set as ReturnType<typeof validSet>);
+    expect(errors).toEqual([]);
+  });
+
+  it("rank-supply is cumulative: two minimum worlds miss the second boundary too", () => {
+    const set = {
+      worlds: makeWorlds(),
+      levels: [...makeCompleteWorld(1, 40), ...makeCompleteWorld(2, 40)],
+    };
+    const { errors } = run(set as ReturnType<typeof validSet>);
+    const rankErrors = errors.filter((e) => e.rule === "rank-supply");
+    expect(rankErrors.map((e) => e.field)).toEqual(
+      expect.arrayContaining(["worlds.world-01", "worlds.world-02"]),
+    );
+  });
+
+  it("rank-supply stops at the first incomplete world (no assertion past a hole)", () => {
+    const set = cloneSet(); // validSet: 2 levels + boss — world-01 incomplete
+    const { errors } = run(set);
+    expect(errors.map((e) => e.rule)).not.toContain("rank-supply");
+  });
+});
+
+/**
+ * A route-declared World 1 mirroring the real W1 graph (R2 Finding 3):
+ * spine l1 → l2 → l4 → l5 → l6; fork group {l3, l7, l8} entering from
+ * l2; boss gated on the spine only. Every opener below is sourced to a
+ * prerequisite or a pre-fork spine level (l1/l2), so the set is valid.
+ */
+function makeOpenerSet() {
+  const worlds = makeWorlds();
+  worlds.worlds[0] = { ...worlds.worlds[0], route: { spineCount: 5, forkGroupSize: 3, forkQuota: 2 } };
+  const lab = (sourceLevel?: string): Level["lab"] => ({
+    labType: "tokenizer",
+    title: "Lab",
+    instructions: "Run the lab.",
+    config: {
+      simulatedDataLabel: "Simulated",
+      ...(sourceLevel
+        ? {
+            opener: {
+              id: "opener",
+              sourceLevel,
+              xpBonus: 5,
+              prompt: "Recall the earlier material.",
+              grader: { kind: "numeric", target: 1, tolerancePct: 5, unit: "tokens" },
+            },
+          }
+        : {}),
+    },
+    completableOffline: true,
+  });
+  const xp = {
+    xpReward: 75,
+    challenge: {
+      prompt: "Predict the token count of the sample sentence.",
+      grader: { kind: "numeric", target: 42, tolerancePct: 5, unit: "tokens" },
+      passXp: 55,
+      artefactLabel: "Token count prediction",
+    },
+  } as const;
+  const mk = (
+    id: string,
+    order: number,
+    role: "spine" | "fork",
+    prerequisites: string[],
+    openerSource?: string,
+  ): Level =>
+    makeLevel({
+      id,
+      slug: `opener-${id}`,
+      order,
+      role,
+      ...(role === "fork" ? { forkGroup: "w1-fork-a" } : {}),
+      prerequisites,
+      lab: lab(openerSource),
+      ...xp,
+    });
+  const levels: Level[] = [
+    mk("w1-l1", 1, "spine", []),
+    mk("w1-l2", 2, "spine", ["w1-l1"]),
+    mk("w1-l3", 3, "fork", ["w1-l2"], "w1-l2"),
+    mk("w1-l4", 4, "spine", ["w1-l2"], "w1-l2"),
+    mk("w1-l5", 5, "spine", ["w1-l4"], "w1-l2"),
+    mk("w1-l6", 6, "spine", ["w1-l5"], "w1-l5"),
+    mk("w1-l7", 7, "fork", ["w1-l1", "w1-l2"], "w1-l1"),
+    mk("w1-l8", 8, "fork", ["w1-l1", "w1-l2"], "w1-l2"),
+  ];
+  const bossBase = validSet().levels[2].data;
+  const boss = makeLevel({
+    ...bossBase,
+    order: 9,
+    prerequisites: ["w1-l1", "w1-l2", "w1-l4", "w1-l5", "w1-l6"],
+    lab: {
+      ...bossBase.lab,
+      config: {
+        ...bossBase.lab.config,
+        opener: {
+          id: "boss-opener",
+          sourceLevel: "w1-l5",
+          xpBonus: 5,
+          prompt: "Recall context windows.",
+          grader: { kind: "numeric", target: 1, tolerancePct: 5, unit: "tokens" },
+        },
+      },
+    },
+  });
+  return {
+    worlds,
+    levels: [...levels, boss].map((data) => ({
+      data,
+      file: `content/worlds/world-01-foundations/${data.slug}.json`,
+      folder: "world-01-foundations",
+    })),
+  };
+}
+
+function setOpenerSource(set: ReturnType<typeof makeOpenerSet>, id: string, source: string) {
+  const entry = set.levels.find((e) => e.data.id === id);
+  if (!entry) throw new Error(`fixture level ${id} missing`);
+  const config = entry.data.lab.config as { opener: { sourceLevel: string } };
+  config.opener.sourceLevel = source;
+}
+
+describe("layer 2 — retrieval opener sources (panel R2, Game Designer #3)", () => {
+  it("openers sourced to prerequisites / pre-fork spine pass clean", () => {
+    const { errors } = run(makeOpenerSet() as ReturnType<typeof validSet>);
+    expect(errors).toEqual([]);
+  });
+
+  it("opener-source-charted: a spine level may not source a fork level it never requires", () => {
+    const set = makeOpenerSet();
+    setOpenerSource(set, "w1-l4", "w1-l3"); // the real W1 violation
+    expectRule(set as ReturnType<typeof validSet>, "opener-source-charted");
+  });
+
+  it("opener-source-charted: a fork level may not source a fork sibling (any-order fork)", () => {
+    const set = makeOpenerSet();
+    setOpenerSource(set, "w1-l8", "w1-l7"); // the real W1 violation
+    expectRule(set as ReturnType<typeof validSet>, "opener-source-charted");
+  });
+
+  it("opener-source-charted: a fork level may not source spine past the fork entry", () => {
+    const set = makeOpenerSet();
+    setOpenerSource(set, "w1-l7", "w1-l6"); // the real W1 violation
+    expectRule(set as ReturnType<typeof validSet>, "opener-source-charted");
+  });
+
+  it("opener-source-charted: a source level that does not exist fails", () => {
+    const set = makeOpenerSet();
+    setOpenerSource(set, "w1-l5", "w1-l9");
+    expectRule(set as ReturnType<typeof validSet>, "opener-source-charted");
   });
 });

@@ -47,7 +47,15 @@ export const LAB_TYPES = [
   "pipeline-debug",
   "generic-quiz",
 ];
-export const HINT_COSTS = [10, 25, 50, 75, 100];
+/**
+ * Hint cost tables, mirrored from src/engine/hints.ts (`hintCosts(isBoss)`):
+ * levels sell exactly 3 tiers, bosses exactly 4. Panel R2 (Game Designer
+ * #1): authored hint tiers must match the table length EXACTLY — a table
+ * longer than the content sells a tier with nothing behind it (the W1
+ * boss's phantom 5th tier), and content longer than the table is dead.
+ */
+export const LEVEL_HINT_COSTS = [10, 25, 50];
+export const BOSS_HINT_COSTS = [10, 25, 50, 75];
 export const LAB_COMPLETION_XP = 20;
 export const LEVEL_PASS_XP_MIN = 40;
 export const LEVEL_PASS_XP_MAX = 60;
@@ -56,6 +64,23 @@ export const BOSS_XP = 200;
 export const WORLD_XP_MIN = 680;
 export const WORLD_XP_MAX = 840;
 export const WORLD5_SOURCE_MAX_AGE_DAYS = 365;
+
+/**
+ * Panel R2 (Game Designer #2): the Atlas rank ladder, duplicated from
+ * src/engine/ranks.ts (the engine's single source of truth). The
+ * validator is plain ESM and cannot import the TypeScript engine, so
+ * the ladder is mirrored here for the `rank-supply` assertion; the
+ * content suite carries a drift-guard test that imports the real
+ * RANKS and fails if the two ever disagree.
+ */
+export const RANK_LADDER = [
+  { name: "Novice Mapper", minLifetimeXp: 0 },
+  { name: "Wayfinder", minLifetimeXp: 290 },
+  { name: "Surveyor", minLifetimeXp: 780 },
+  { name: "Chartwright", minLifetimeXp: 1500 },
+  { name: "Atlas Keeper", minLifetimeXp: 2300 },
+  { name: "Grand Cartographer of the Latent Atlas", minLifetimeXp: 3100 },
+];
 
 const DIFFICULTY_RANK = { beginner: 0, intermediate: 1, advanced: 2, expert: 3 };
 
@@ -266,20 +291,21 @@ export function validateContentSet(input, options = {}) {
       errors.push(err(file, "xpReward", "xp-boss", `boss xpReward must be ${BOSS_XP} (§7.1), got ${lv.xpReward}`));
     }
 
-    /* Hints (§7.4): fixed tier costs, purchasable in order. */
+    /* Hints (§7.4 + R2 Game Designer #1): authored tiers must match the
+     * engine's cost table for the level type exactly —
+     * hints.length === hintCosts(isBoss).length — with per-tier costs
+     * taken from the same table. */
     const hints = Array.isArray(lv.hints) ? lv.hints : [];
-    if (lv.type === "level" && hints.length !== 3) {
-      errors.push(err(file, "hints", "hints-count", `levels have exactly 3 hints, got ${hints.length}`));
-    }
-    if (lv.type === "boss" && (hints.length < 3 || hints.length > 5)) {
-      errors.push(err(file, "hints", "hints-count", `bosses have 3–5 hints, got ${hints.length}`));
+    const hintTable = lv.type === "boss" ? BOSS_HINT_COSTS : LEVEL_HINT_COSTS;
+    if (hints.length !== hintTable.length) {
+      errors.push(err(file, "hints", "hints-count", `${lv.type === "boss" ? "bosses" : "levels"} author exactly ${hintTable.length} hint tiers (the engine's ${lv.type === "boss" ? "boss" : "level"} cost table [${hintTable.join(", ")}]), got ${hints.length} — a mismatch means a purchasable tier with no content, or content the engine never sells (R2 Game Designer #1)`));
     }
     hints.forEach((h, i) => {
       if (h.tier !== i + 1) {
         errors.push(err(file, `hints.${i}.tier`, "hints-tier-order", `hint ${i} has tier ${h.tier}, expected ${i + 1} (tiers are bought in order)`));
       }
-      if (h.costXp !== HINT_COSTS[i]) {
-        errors.push(err(file, `hints.${i}.costXp`, "hints-cost", `hint tier ${h.tier} must cost ${HINT_COSTS[i]} XP (§7.4), got ${h.costXp}`));
+      if (i < hintTable.length && h.costXp !== hintTable[i]) {
+        errors.push(err(file, `hints.${i}.costXp`, "hints-cost", `hint tier ${h.tier} must cost ${hintTable[i]} XP (§7.4), got ${h.costXp}`));
       }
     });
 
@@ -472,6 +498,57 @@ export function validateContentSet(input, options = {}) {
     for (const id of byId.keys()) if ((state.get(id) ?? 0) === 0) visit(id);
   }
 
+  /* Panel R2 (Game Designer #3): a retrieval opener fires as the FIRST
+   * thing in its level, so its source material must already be charted
+   * on EVERY route a learner can take to that level. A sourceLevel is
+   * legal iff it is (a) a transitive prerequisite of the level, (b) a
+   * pre-fork spine level — a spine level some fork level in the world
+   * depends on, i.e. the spine prefix every fork route has charted
+   * (for W1: w1-l1/w1-l2) — or (c) in an earlier world (worlds chart
+   * in order). The fork (M1-16) made fork levels any-order and
+   * spine/fork interleavable; openers authored against the old linear
+   * order silently broke this, so it is a build error now. */
+  {
+    const prereqClosure = (id) => {
+      const seen = new Set();
+      const walk = (cur) => {
+        for (const pre of byId.get(cur)?.prerequisites ?? []) {
+          if (seen.has(pre) || !byId.has(pre)) continue;
+          seen.add(pre);
+          walk(pre);
+        }
+      };
+      walk(id);
+      return seen;
+    };
+    const preForkSpineByWorld = new Map();
+    for (const { data: lv } of levels) {
+      if (lv.type !== "level" || lv.role !== "fork") continue;
+      if (!preForkSpineByWorld.has(lv.worldId)) preForkSpineByWorld.set(lv.worldId, new Set());
+      const spine = preForkSpineByWorld.get(lv.worldId);
+      for (const pre of prereqClosure(lv.id)) {
+        const target = byId.get(pre);
+        if (target && target.type === "level" && target.role !== "fork") spine.add(pre);
+      }
+    }
+    for (const { data: lv, file } of levels) {
+      const source = lv.lab?.config?.opener?.sourceLevel;
+      if (!source) continue;
+      const target = byId.get(source);
+      if (!target) {
+        errors.push(err(file, "lab.config.opener.sourceLevel", "opener-source-charted", `retrieval opener of ${lv.id} sources ${source}, which does not exist — the opener would quiz material no learner has charted (R2 Game Designer #3)`));
+        continue;
+      }
+      const legal =
+        worldNum(target.worldId) < worldNum(lv.worldId) ||
+        prereqClosure(lv.id).has(source) ||
+        (preForkSpineByWorld.get(lv.worldId)?.has(source) ?? false);
+      if (!legal) {
+        errors.push(err(file, "lab.config.opener.sourceLevel", "opener-source-charted", `retrieval opener of ${lv.id} sources ${source}, which is not charted on every route to ${lv.id}: it is neither a transitive prerequisite of ${lv.id} nor a pre-fork spine level — a learner who reaches ${lv.id} first can be quizzed on untaught material (R2 Game Designer #3). Re-source the opener to a prerequisite or pre-fork spine level`));
+      }
+    }
+  }
+
   /* Per-world structural rules. */
   const byWorld = new Map();
   for (const entry of levels) {
@@ -571,6 +648,38 @@ export function validateContentSet(input, options = {}) {
         }
       } else if (levelEntries.length === 8 && bosses.length === 1) {
         warnings.push(err(`content/worlds/${world?.folder ?? worldId}`, "role", "fork-structure-undeclared", `${worldId} is a complete world with no forked route declared — M1-16 worlds carry 5 spine + a fork group of 3; declare route in worlds.json and role/forkGroup on its levels`));
+      }
+    }
+  }
+
+  /* Panel R2 (Game Designer #2): rank supply. The ladder is tuned for
+   * roughly one promotion per world, granted AT that world's boss pass:
+   * world k (1-based) is tuned to grant rank index k+1 (W1 → Surveyor,
+   * W2 → Chartwright, W3 → Atlas Keeper, W4 → Grand Cartographer).
+   * The cumulative max XP supply through each complete world — level
+   * and boss xpReward plus each opener's xpBonus, counted the way the
+   * engine counts them — must reach that rank's threshold, or the
+   * rank-up misses the boss-pass beat it was tuned for. Worlds past
+   * the top rank carry no requirement. Cumulative supply is only
+   * asserted across an unbroken run of complete worlds: the first
+   * incomplete world stops the walk, since later totals would be
+   * computed against a hole. */
+  {
+    const orderedWorlds = [...worldById.values()].sort((a, b) => a.order - b.order);
+    let cumulative = 0;
+    for (const w of orderedWorlds) {
+      const entries = byWorld.get(w.id) ?? [];
+      const publishedLevels = entries.filter((e) => e.data.type === "level" && e.data.status === "published");
+      const publishedBoss = entries.filter((e) => e.data.type === "boss" && e.data.status === "published");
+      if (publishedLevels.length !== 8 || publishedBoss.length !== 1) break;
+      const supply = [...publishedLevels, ...publishedBoss].reduce((sum, e) => {
+        const openerXp = e.data.lab?.config?.opener?.xpBonus;
+        return sum + (e.data.xpReward ?? 0) + (typeof openerXp === "number" ? openerXp : 0);
+      }, 0);
+      cumulative += supply;
+      const rank = RANK_LADDER[w.order + 1];
+      if (rank && cumulative < rank.minLifetimeXp) {
+        errors.push(err("content/worlds.json", `worlds.${w.id}`, "rank-supply", `cumulative XP supply through ${w.id} is ${cumulative} (levels + boss + opener bonuses), short of the ${rank.name} threshold ${rank.minLifetimeXp} that ${w.id} is tuned to grant at its boss pass (R2 Game Designer #2) — add supply in ${w.id} or retune the ladder in src/engine/ranks.ts`));
       }
     }
   }

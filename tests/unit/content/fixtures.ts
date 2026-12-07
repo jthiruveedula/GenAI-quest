@@ -229,6 +229,15 @@ export function makeForkedSet(): { worlds: WorldsIndex; levels: LevelEntry[] } {
         prerequisites: n === 1 ? [] : [`w1-l${n - 1}`],
         role: fork ? "fork" : "spine",
         ...(fork ? { forkGroup: "w1-fork-a" } : {}),
+        /* 75 XP per level → the world's 800 XP supply funds the Surveyor
+         * threshold its boss pass is tuned to grant (rank-supply, R2). */
+        xpReward: 75,
+        challenge: {
+          prompt: "Predict the token count of the sample sentence.",
+          grader: { kind: "numeric", target: 42, tolerancePct: 5, unit: "tokens" },
+          passXp: 55,
+          artefactLabel: "Token count prediction",
+        },
       }),
     );
   }
