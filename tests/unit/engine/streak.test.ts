@@ -74,14 +74,52 @@ describe("streak: activity rules (§7.3)", () => {
     expect(s.longest).toBe(5); // longest is never lost
   });
 
-  it("boundary: two missed days break the streak even with a freeze banked", () => {
+  it("boundary: gap 3 with a full bank of 2 survives — both missed days covered (R2 Finding 4)", () => {
+    // Miss Friday and Saturday, return Sunday: the absence pattern the
+    // freeze bank exists for. Each missed day consumes one freeze and
+    // is stamped in freezesUsed.
     const s = applyActivityToStreakState(
       streak({ lastActivityDate: "2026-12-03", current: 5, longest: 5, freezesBanked: 2 }),
       "2026-12-06",
       "lab-attempt",
     );
+    expect(s.current).toBe(6);
+    expect(s.longest).toBe(6);
+    expect(s.freezesBanked).toBe(0);
+    expect(s.freezesUsed).toEqual(["2026-12-04", "2026-12-05"]);
+    expect(s.lastActivityDate).toBe("2026-12-06");
+  });
+
+  it("boundary: gap 3 with only 1 freeze banked resets — and spends nothing (R2 Finding 4)", () => {
+    const s = applyActivityToStreakState(
+      streak({ lastActivityDate: "2026-12-03", current: 5, longest: 5, freezesBanked: 1 }),
+      "2026-12-06",
+      "lab-attempt",
+    );
     expect(s.current).toBe(1);
-    expect(s.freezesBanked).toBe(2); // a freeze covers a single missed day only
+    expect(s.longest).toBe(5);
+    expect(s.freezesBanked).toBe(1); // a freeze is spent only on a day it actually covers
+    expect(s.freezesUsed).toEqual([]);
+  });
+
+  it("boundary: gap 4 exceeds even a full bank of 2 and resets (R2 Finding 4)", () => {
+    const s = applyActivityToStreakState(
+      streak({ lastActivityDate: "2026-12-02", current: 5, longest: 5, freezesBanked: 2 }),
+      "2026-12-06",
+      "lab-attempt",
+    );
+    expect(s.current).toBe(1);
+    expect(s.freezesBanked).toBe(2);
+    expect(s.freezesUsed).toEqual([]);
+  });
+
+  it("a review outcome counts as streak activity (R2 Finding 9)", () => {
+    const s1 = applyActivityToStreakState(streak({}), "2026-12-06", "review");
+    expect(s1.current).toBe(1);
+    expect(s1.lastActivityDate).toBe("2026-12-06");
+    // A review-only next day keeps the streak alive like any work day.
+    const s2 = applyActivityToStreakState(s1, "2026-12-07", "review");
+    expect(s2.current).toBe(2);
   });
 
   it("boundary: freeze coverage across a month edge (missed Jan 31, back Feb 1)", () => {

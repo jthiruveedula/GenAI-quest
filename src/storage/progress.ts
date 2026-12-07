@@ -40,6 +40,16 @@ export interface LevelState {
   labCompleted: boolean;
   challengePassed: boolean;
   bestScore01: number;
+  /**
+   * True once ANY graded attempt on this level banked false selections
+   * (set-match extras — panel R2 Finding 1). Sticky: once banked it is
+   * never cleared, because the boss mastery note defines S as "all
+   * faults found with no false selections banked ACROSS ATTEMPTS".
+   * Added within v1 by the R2 fix wave: older saves are filled with
+   * `false` by `normalizeProgress` (§6.4 — added fields are filled,
+   * not migrated), so no version bump.
+   */
+  extrasBanked: boolean;
   attempts: number;
   completedAt: string | null;
   contentVersion: number;
@@ -251,6 +261,7 @@ function defaultLevelState(): LevelState {
     labCompleted: false,
     challengePassed: false,
     bestScore01: 0,
+    extrasBanked: false,
     attempts: 0,
     completedAt: null,
     contentVersion: 0,
@@ -276,6 +287,9 @@ function normalizeLevelState(raw: unknown): LevelState | null {
     challengePassed:
       typeof raw.challengePassed === "boolean" ? raw.challengePassed : base.challengePassed,
     bestScore01: isFiniteNonNegative(raw.bestScore01) ? raw.bestScore01 : base.bestScore01,
+    // extrasBanked was added within v1 (R2 fix wave): a missing or
+    // non-boolean value means "none banked" — filled, not migrated (§6.4).
+    extrasBanked: typeof raw.extrasBanked === "boolean" ? raw.extrasBanked : base.extrasBanked,
     attempts:
       isFiniteNonNegative(raw.attempts) && Number.isInteger(raw.attempts)
         ? raw.attempts
@@ -491,6 +505,7 @@ export const migrations: Record<number, (old: unknown) => unknown> = {
             labCompleted: true,
             challengePassed: true,
             bestScore01: 1,
+            extrasBanked: false,
             attempts: 1,
             completedAt: null,
             contentVersion: 0,

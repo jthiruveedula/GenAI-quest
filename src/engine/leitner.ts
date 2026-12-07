@@ -25,9 +25,9 @@
  * Review outcomes never affect unlocks (§7.8).
  */
 
-import type { ConceptTag, LeitnerEntry, ProgressV1 } from "../storage/progress";
-import { addDays, dayDiff } from "./streak";
-import { REVIEW_BONUS_XP, awardReviewBonus } from "./xp";
+import type { ConceptTag, LeitnerEntry, LevelId, ProgressV1 } from "../storage/progress";
+import { addDays, applyActivityToStreak, dayDiff } from "./streak";
+import { REVIEW_BONUS_XP, awardReviewBonus, getLevelState } from "./xp";
 
 export type LeitnerBox = LeitnerEntry["box"];
 
@@ -92,6 +92,57 @@ export function dueConcepts(p: ProgressV1, today: string): ConceptTag[] {
     .map(([tag]) => tag);
 }
 
+/**
+ * How many concepts are due on or before `today` — the session-start
+ * surface for the shell (panel R2 Finding 9: the Atlas header chip
+ * "N surveys due", hidden at 0). Just the count of `dueConcepts`, so
+ * the header never has to materialise the queue to badge it.
+ */
+export function dueConceptCount(p: ProgressV1, today: string): number {
+  return dueConcepts(p, today).length;
+}
+
+/* ------------------------------------------------------------------ */
+/* Opener presentation guard (panel R2 Finding 3)                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The opener shape the guard needs — content carries it at
+ * `lab.config.opener` with the id of the level whose material the
+ * opener quizzes.
+ */
+export interface OpenerLike {
+  sourceLevel: LevelId;
+}
+
+/**
+ * "Charted" is the atlas word for a completed lab (unlock.ts gates
+ * bosses on charted = labCompleted). An opener may only quiz material
+ * the learner has actually charted.
+ */
+export function isOpenerSourceCharted(p: ProgressV1, sourceLevelId: LevelId): boolean {
+  return getLevelState(p, sourceLevelId).labCompleted;
+}
+
+/**
+ * Runtime skip-guard for the opener slot: present the opener ONLY
+ * when its source level is charted. Under the forked route a learner
+ * can reach a level whose opener quizzes a fork sibling — or a later
+ * spine level — they have not charted yet; the guard skips the opener
+ * SILENTLY (no question, no box change, no bonus, no "missed"
+ * annotation — the caller simply renders no opener). The static
+ * validator rule is the primary defence; this is the belt-and-braces
+ * for any content that slips past it in Worlds 2–6. A level with no
+ * opener at all also returns false, so the slot can ask one question.
+ */
+export function shouldPresentOpener(
+  p: ProgressV1,
+  opener: OpenerLike | null | undefined,
+): boolean {
+  if (opener === null || opener === undefined) return false;
+  return isOpenerSourceCharted(p, opener.sourceLevel);
+}
+
 export interface OpenerOutcome {
   progress: ProgressV1;
   /** XP actually awarded (REVIEW_BONUS_XP or 0). */
@@ -111,6 +162,12 @@ export interface OpenerOutcome {
  * no bonus, no other penalty. An untracked concept is a no-op — the
  * opener layer should seed on level pass, and a stray outcome must
  * never invent state or XP.
+ *
+ * Either outcome on a TRACKED concept also records streak activity
+ * for `today` (kind "review", panel R2 Finding 9): a review-only day
+ * is a real expedition day, and the contract is fixed here, in the
+ * one function every opener/review surface funnels through, before
+ * M2's /review page builds on it.
  */
 export function recordOpenerOutcome(
   p: ProgressV1,
@@ -126,7 +183,8 @@ export function recordOpenerOutcome(
   if (!correct) {
     const box = Math.max(1, entry.box - 1) as LeitnerBox;
     const dueOn = addDays(today, LEITNER_INTERVAL_DAYS[1]) ?? entry.dueOn;
-    const next = withEntry(p, tag, { ...entry, box, dueOn, lastReviewedOn: today });
+    const reviewed = withEntry(p, tag, { ...entry, box, dueOn, lastReviewedOn: today });
+    const next = applyActivityToStreak(reviewed, today, "review");
     return { progress: next, xpAwarded: 0, bonusAwarded: false, box };
   }
 
@@ -142,6 +200,7 @@ export function recordOpenerOutcome(
   };
   let next = withEntry(p, tag, updated);
   if (bonusDue) next = awardReviewBonus(next);
+  next = applyActivityToStreak(next, today, "review");
   return {
     progress: next,
     xpAwarded: bonusDue ? REVIEW_BONUS_XP : 0,

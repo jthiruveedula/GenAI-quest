@@ -8,7 +8,8 @@ import {
   masteryGrade,
 } from "../../../src/engine/grades";
 import type { GradeThresholds } from "../../../src/engine/grades";
-import { completeLab, passChallenge } from "../../../src/engine/xp";
+import { completeLab, passChallenge, recordChallengeAttempt } from "../../../src/engine/xp";
+import { gradeSetMatch } from "../../../src/graders/index";
 
 const NOW = "2026-12-06T12:00:00.000Z";
 const fresh = (): ProgressV1 => createFreshProgress(new Date(NOW));
@@ -84,5 +85,25 @@ describe("mastery grades: on a save (M1-17)", () => {
     p = passChallenge(p, "w1-l1", 50, 0.9, 1, NOW).progress;
     expect(gradeForLevel(p, "w1-l1")).toBe("A");
     expect(gradeForLevel(p, "w1-l1", { s: 0.9, a: 0.8, b: 0.6 })).toBe("S");
+  });
+
+  it("S requires a clean extras history when S and A share a cutoff (R2 Finding 1)", () => {
+    // Boss pattern: A and S both sit at score 1.0; extras separate them.
+    const bossThresholds: GradeThresholds = { s: 1.0, a: 1.0, b: 0.8 };
+    const clean = passChallenge(fresh(), "w1-boss", 180, 1, 1, NOW).progress;
+    expect(gradeForLevel(clean, "w1-boss", bossThresholds)).toBe("S");
+
+    // Same perfect score, but an earlier attempt banked a false
+    // selection: the score-derived S reads as A.
+    const dirtyResult = gradeSetMatch(
+      { kind: "set-match", allowExtras: false, expected: ["fault-a"] },
+      ["fault-a", "fault-x"],
+    );
+    let p = recordChallengeAttempt(fresh(), "w1-boss", dirtyResult);
+    p = passChallenge(p, "w1-boss", 180, 1, 1, NOW).progress;
+    expect(p.levels["w1-boss"].bestScore01).toBe(1);
+    expect(gradeForLevel(p, "w1-boss", bossThresholds)).toBe("A");
+    // Grades below S are untouched by the extras rule.
+    expect(gradeForLevel(p, "w1-boss", { s: 1.0, a: 0.9, b: 0.8 })).toBe("A");
   });
 });

@@ -3,12 +3,15 @@ import { createFreshProgress } from "../../../src/storage/progress";
 import type { ProgressV1 } from "../../../src/storage/progress";
 import {
   LEITNER_INTERVAL_DAYS,
+  dueConceptCount,
   dueConcepts,
   isConceptDue,
+  isOpenerSourceCharted,
   recordOpenerOutcome,
   seedLeitnerConcepts,
+  shouldPresentOpener,
 } from "../../../src/engine/leitner";
-import { REVIEW_BONUS_XP } from "../../../src/engine/xp";
+import { REVIEW_BONUS_XP, completeLab } from "../../../src/engine/xp";
 
 const fresh = (): ProgressV1 => createFreshProgress(new Date("2026-12-06T12:00:00.000Z"));
 
@@ -162,5 +165,71 @@ describe("leitner: opener outcomes (§7.8 + M1-6)", () => {
     p = recordOpenerOutcome(p, "tokens", false, "2026-12-07").progress;
     expect(p.bossesPassed).toEqual([]);
     expect(p.levels).toEqual({});
+  });
+});
+
+describe("leitner: due count for the shell (R2 Finding 9)", () => {
+  it("dueConceptCount matches the due queue length at a date", () => {
+    let p = fresh();
+    p = {
+      ...p,
+      leitner: {
+        zebra: { box: 1, dueOn: "2026-12-01", lastReviewedOn: null, lastBonusOn: null },
+        apple: { box: 2, dueOn: "2026-12-06", lastReviewedOn: null, lastBonusOn: null },
+        later: { box: 1, dueOn: "2027-01-01", lastReviewedOn: null, lastBonusOn: null },
+      },
+    };
+    expect(dueConceptCount(p, "2026-12-05")).toBe(1);
+    expect(dueConceptCount(p, "2026-12-06")).toBe(2);
+    expect(dueConceptCount(p, "2026-12-06")).toBe(dueConcepts(p, "2026-12-06").length);
+    expect(dueConceptCount(fresh(), "2026-12-06")).toBe(0); // the header chip hides at 0
+  });
+});
+
+describe("leitner: opener outcomes feed the streak (R2 Finding 9)", () => {
+  it("a review-only day stamps the expedition log and keeps the streak alive", () => {
+    let p = seedLeitnerConcepts(fresh(), ["tokens"], "2026-12-06");
+    expect(p.streak.current).toBe(0); // seeding alone is not activity
+    p = recordOpenerOutcome(p, "tokens", true, "2026-12-07").progress;
+    expect(p.streak.current).toBe(1);
+    expect(p.streak.lastActivityDate).toBe("2026-12-07");
+    // Next day, another review (this one wrong — still a work day).
+    p = recordOpenerOutcome(p, "tokens", false, "2026-12-08").progress;
+    expect(p.streak.current).toBe(2);
+    expect(p.streak.lastActivityDate).toBe("2026-12-08");
+  });
+
+  it("an untracked (stray) outcome records no streak activity", () => {
+    const p = fresh();
+    const out = recordOpenerOutcome(p, "ghost", true, "2026-12-06");
+    expect(out.progress).toBe(p);
+    expect(out.progress.streak.current).toBe(0);
+  });
+});
+
+describe("leitner: opener skip-guard (R2 Finding 3)", () => {
+  const opener = { sourceLevel: "w1-l3" };
+
+  it("an opener whose source level is not yet charted is skipped, not presented", () => {
+    const p = fresh();
+    expect(isOpenerSourceCharted(p, "w1-l3")).toBe(false);
+    expect(shouldPresentOpener(p, opener)).toBe(false);
+  });
+
+  it("once the source level's lab is charted, the opener presents", () => {
+    const p = completeLab(fresh(), "w1-l3", 1).progress;
+    expect(isOpenerSourceCharted(p, "w1-l3")).toBe(true);
+    expect(shouldPresentOpener(p, opener)).toBe(true);
+  });
+
+  it("charting a DIFFERENT level does not un-skip the opener", () => {
+    const p = completeLab(fresh(), "w1-l2", 1).progress;
+    expect(shouldPresentOpener(p, opener)).toBe(false);
+  });
+
+  it("no opener at all presents nothing (the slot asks one question)", () => {
+    const p = completeLab(fresh(), "w1-l3", 1).progress;
+    expect(shouldPresentOpener(p, null)).toBe(false);
+    expect(shouldPresentOpener(p, undefined)).toBe(false);
   });
 });

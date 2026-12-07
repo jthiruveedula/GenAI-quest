@@ -2,12 +2,20 @@
  * Streak engine — GenAI Quest M1-T3. Architecture §7.3.
  *
  * Forgiving by design (R2): a streak day is a local calendar day with
- * ≥1 lab or challenge attempt. A missed single day auto-consumes a
- * banked freeze (earned only by passing bosses, max 2 banked, never
- * sold) and the streak survives. A longer gap — or a missed day with
- * no freeze banked — resets `current` on the next activity day, which
- * itself counts as day 1 of the new streak. Resets never touch XP,
- * badges or unlocks.
+ * ≥1 lab or challenge attempt — or a Leitner review/opener outcome
+ * (panel R2 Finding 9: a review-only day is exactly the behaviour the
+ * Leitner loop exists to produce, so it stamps the expedition log
+ * like any other work day). Banked freezes (earned only by passing
+ * bosses, max 2 banked, never sold) auto-cover missed days: a gap of
+ * `g` days needs `g − 1` freezes, one per missed day, and the streak
+ * survives iff the bank covers them all (panel R2 Finding 4 — the
+ * pre-R2 rule covered only a single missed day, so the common
+ * two-day absence reset the streak despite a full bank). A gap the
+ * bank cannot fully cover — or any missed day with no freeze banked —
+ * resets `current` on the next activity day, which itself counts as
+ * day 1 of the new streak; freezes are only ever SPENT on days they
+ * actually cover, so a failed cover leaves the bank untouched.
+ * Resets never touch XP, badges or unlocks.
  *
  * Pure: all dates arrive as local `YYYY-MM-DD` strings; day arithmetic
  * is done in UTC on the parsed date parts so DST can never shift a day.
@@ -15,11 +23,17 @@
 
 import type { ProgressV1, StreakState } from "../storage/progress";
 
-export type ActivityKind = "lab-attempt" | "challenge-attempt" | "other";
+export type ActivityKind = "lab-attempt" | "challenge-attempt" | "review" | "other";
 
-/** Kinds that count toward a streak day (§7.3 — not logins, not page views). */
+/**
+ * Kinds that count toward a streak day (§7.3 — not logins, not page
+ * views). "review" is a completed Leitner opener/review outcome
+ * (panel R2 Finding 9); leitner.ts records it on every tracked
+ * outcome, and storage.recordActivity accepts it directly for the
+ * M2 /review surface.
+ */
 export function isStreakActivity(kind: ActivityKind): boolean {
-  return kind === "lab-attempt" || kind === "challenge-attempt";
+  return kind === "lab-attempt" || kind === "challenge-attempt" || kind === "review";
 }
 
 const DAY_MS = 86_400_000;
@@ -92,22 +106,32 @@ export function applyActivityToStreakState(streak: StreakState, today: string, k
     };
   }
 
-  if (gap === 2 && streak.freezesBanked > 0) {
-    // Exactly one missed day, covered by a banked freeze (§7.3).
-    const missed = addDays(last, 1) ?? "";
+  // gap ≥ 2: `gap − 1` missed days sit between the last activity day
+  // and today. Banked freezes cover them one-for-one (R2 Finding 4):
+  // the streak survives iff the bank covers EVERY missed day. Each
+  // covered day is appended to freezesUsed (one weather glyph per
+  // covered day, M-06).
+  const missedDays = gap - 1;
+  if (streak.freezesBanked >= missedDays) {
+    const covered: string[] = [];
+    for (let i = 1; i <= missedDays; i += 1) {
+      const day = addDays(last, i);
+      if (day !== null) covered.push(day);
+    }
     const current = streak.current + 1;
     return {
       ...streak,
       lastActivityDate: today,
       current,
       longest: Math.max(streak.longest, current),
-      freezesBanked: streak.freezesBanked - 1,
-      freezesUsed: [...streak.freezesUsed, missed],
+      freezesBanked: streak.freezesBanked - missedDays,
+      freezesUsed: [...streak.freezesUsed, ...covered],
     };
   }
 
-  // Gap too long for one freeze, or no freeze banked: the streak resets
-  // and today starts a new one at 1. `longest` is preserved.
+  // The bank cannot cover the whole gap (or is empty): the streak
+  // resets and today starts a new one at 1. No freeze is spent on a
+  // cover that failed. `longest` is preserved.
   return {
     ...streak,
     lastActivityDate: today,

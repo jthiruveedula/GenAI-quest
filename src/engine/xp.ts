@@ -18,6 +18,7 @@
  */
 
 import type { LevelId, LevelState, ProgressV1, WorldId } from "../storage/progress";
+import type { GradeResult } from "../graders/types";
 import { earnFreeze } from "./streak";
 
 export const LAB_XP = 20;
@@ -46,6 +47,7 @@ export function getLevelState(p: ProgressV1, levelId: LevelId): LevelState {
       labCompleted: false,
       challengePassed: false,
       bestScore01: 0,
+      extrasBanked: false,
       attempts: 0,
       completedAt: null,
       contentVersion: 0,
@@ -84,12 +86,38 @@ export function completeLab(
   return { progress: award(withLevel(p, levelId, next), LAB_XP), xpAwarded: LAB_XP };
 }
 
-/** Record a challenge attempt (attempts drive streaks + Budget Hawk). */
-export function recordChallengeAttempt(p: ProgressV1, levelId: LevelId): ProgressV1 {
+/**
+ * Did this graded submission contain false selections? Reads the
+ * set-match grader's `extras` check: the check fails exactly when
+ * extras were submitted while not allowed, and its `actual` lists
+ * them either way — so a non-empty `actual` (or a failed check) means
+ * the attempt banked false selections. Graders without an extras
+ * check (every other kind) can never bank extras.
+ */
+export function gradeHasExtras(result: GradeResult): boolean {
+  const check = result.checks.find((c) => c.id === "extras");
+  if (check === undefined) return false;
+  if (!check.pass) return true;
+  return Array.isArray(check.actual) && check.actual.length > 0;
+}
+
+/**
+ * Record a challenge attempt (attempts drive streaks + Budget Hawk).
+ * When the attempt's grade result is supplied, false selections in it
+ * are banked onto the level state (sticky — panel R2 Finding 1: the
+ * boss S grade reads extras banked across ALL attempts, failed ones
+ * included, so banking happens here and not only on a pass).
+ */
+export function recordChallengeAttempt(
+  p: ProgressV1,
+  levelId: LevelId,
+  gradeResult?: GradeResult,
+): ProgressV1 {
   const state = getLevelState(p, levelId);
   return withLevel(p, levelId, {
     ...state,
     attempts: state.attempts + 1,
+    extrasBanked: state.extrasBanked || (gradeResult !== undefined && gradeHasExtras(gradeResult)),
     status: state.status === "completed" ? "completed" : "in-progress",
   });
 }
@@ -140,28 +168,58 @@ export interface BossPass {
   freezeBanked: boolean;
 }
 
+export interface PassBossOptions {
+  bossLevelId?: LevelId;
+  contentVersion?: number;
+  nowIso: string;
+  /**
+   * The passing attempt's REAL grader score01 (panel R2 Finding 1).
+   * Recorded on the boss level state with the usual best-score rule
+   * (max-kept, replays can raise it). The engine NEVER invents a
+   * score: when a caller has no graded attempt to report (legacy /
+   * ungraded pass paths) the previous best is kept untouched — the
+   * pre-R2 behaviour of force-stamping 1 minted A grades the learner
+   * never earned and is gone.
+   */
+  score01?: number;
+  /**
+   * True when the passing attempt's own submission contained false
+   * selections (derive it with `gradeHasExtras`). Banked onto the
+   * level state, sticky like every extras banking.
+   */
+  extrasBanked?: boolean;
+}
+
 /**
  * Mark a world's boss passed: +200 XP once per world, +1 banked
  * freeze (max 2, §7.3), world added to `bossesPassed` (the unlock
  * source of truth, §7.2). When the boss exists as a level, pass its
- * level id so its state is marked completed too.
+ * level id so its state is marked completed too — with the passing
+ * attempt's real score and extras, so the Mastery Grade (grades.ts)
+ * is computable from the save alone.
  */
-export function passBoss(
-  p: ProgressV1,
-  worldId: WorldId,
-  opts: { bossLevelId?: LevelId; contentVersion?: number; nowIso: string },
-): BossPass {
+export function passBoss(p: ProgressV1, worldId: WorldId, opts: PassBossOptions): BossPass {
   const already = p.bossesPassed.includes(worldId);
   let next = p;
   if (opts.bossLevelId !== undefined) {
     const state = getLevelState(next, opts.bossLevelId);
-    if (!state.challengePassed) {
+    const score =
+      opts.score01 === undefined ? undefined : Math.min(1, Math.max(0, opts.score01));
+    const bestScore01 =
+      score === undefined ? state.bestScore01 : Math.max(state.bestScore01, score);
+    const extrasBanked = state.extrasBanked || opts.extrasBanked === true;
+    if (
+      !state.challengePassed ||
+      bestScore01 !== state.bestScore01 ||
+      extrasBanked !== state.extrasBanked
+    ) {
       next = withLevel(next, opts.bossLevelId, {
         ...state,
         labCompleted: true,
         challengePassed: true,
         status: "completed",
-        bestScore01: Math.max(state.bestScore01, 1),
+        bestScore01,
+        extrasBanked,
         completedAt: state.completedAt ?? opts.nowIso,
         contentVersion: opts.contentVersion ?? state.contentVersion,
       });

@@ -56,6 +56,7 @@ function sampleProgress(): ProgressV1 {
         labCompleted: true,
         challengePassed: true,
         bestScore01: 1,
+        extrasBanked: false,
         attempts: 1,
         completedAt: T0.toISOString(),
         contentVersion: 2,
@@ -349,6 +350,14 @@ describe("storage: recordActivity + persistence", () => {
     expect(pageView.streak.lastActivityDate).toBe("2026-12-07");
   });
 
+  it("recordActivity accepts the review kind (R2 Finding 9 contract for M2 /review)", () => {
+    const { store } = makeStore();
+    const p = createFreshProgress(T0);
+    const reviewed = store.recordActivity(p, "review", "2026-12-06");
+    expect(reviewed.streak.current).toBe(1);
+    expect(reviewed.streak.lastActivityDate).toBe("2026-12-06");
+  });
+
   it("persistence wrappers delegate and swallow failures", async () => {
     const good: PersistenceLike = {
       persisted: () => Promise.resolve(true),
@@ -443,5 +452,43 @@ describe("storage: panel wave — Survey Kit reservation (FULL-4) + Leitner exte
       leitner: { tokens: { box: 3, dueOn: "2026-12-13", lastReviewedOn: 42 } },
     };
     expect(normalizeProgress(broken, T0)).toBeNull();
+  });
+});
+
+describe("storage: R2 wave — LevelState.extrasBanked (filled within v1, no version bump)", () => {
+  it("a v1 save written before extrasBanked existed loads with false (filled, not migrated)", () => {
+    const legacy = sampleProgress() as unknown as Record<string, unknown>;
+    const levels = legacy.levels as Record<string, Record<string, unknown>>;
+    delete levels["w1-l1"].extrasBanked;
+    const normalized = normalizeProgress(legacy, T0);
+    expect(normalized).not.toBeNull();
+    expect(normalized?.version).toBe(1); // still v1 — §6.4 fill, no migration
+    expect(normalized?.levels["w1-l1"].extrasBanked).toBe(false);
+  });
+
+  it("extrasBanked: true round-trips through save/load (banked extras are never lost)", () => {
+    const { store } = makeStore();
+    const base = sampleProgress();
+    const p: ProgressV1 = {
+      ...base,
+      levels: { "w1-l1": { ...base.levels["w1-l1"], extrasBanked: true } },
+    };
+    expect(store.saveProgress(p)).toEqual({ ok: true });
+    expect(store.loadProgress().levels["w1-l1"].extrasBanked).toBe(true);
+  });
+
+  it("a non-boolean extrasBanked is repaired to false, not treated as corruption", () => {
+    const broken = sampleProgress() as unknown as Record<string, unknown>;
+    const levels = broken.levels as Record<string, Record<string, unknown>>;
+    levels["w1-l1"].extrasBanked = "yes";
+    const normalized = normalizeProgress(broken, T0);
+    expect(normalized?.levels["w1-l1"].extrasBanked).toBe(false);
+  });
+
+  it("the v0 migration emits extrasBanked: false on migrated levels", () => {
+    const migrated = migrateToCurrent(v0Fixture, T0);
+    const states = Object.values(migrated?.levels ?? {});
+    expect(states.length).toBeGreaterThan(0);
+    for (const s of states) expect(s.extrasBanked).toBe(false);
   });
 });

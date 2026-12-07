@@ -12,7 +12,12 @@
  * ARE the identity, and there is exactly one rank string source — this
  * file. Thresholds are tuned against the game's XP supply (a world is
  * worth ~680–840 XP per the content validator): roughly one promotion
- * per world charted.
+ * per world charted. Retuned by panel R2 Finding 2 against World 1's
+ * EXACT supply (780 XP): Wayfinder 290 fires on the L5 challenge pass
+ * (the spine path's cumulative at that beat — at 300 it fired on an
+ * automatic lab tick instead), and Surveyor 780 fires on the boss
+ * pass itself for every completer, instead of sitting 20 XP past the
+ * world's entire supply where only opener luck could reach it.
  *
  * The top rank carries one extra condition (panel M1-1 / FULL-1
  * direction): `rankForXp` is the pure XP mapping (the §6.2 contract),
@@ -31,8 +36,8 @@ export interface Rank {
 
 export const RANKS: readonly Rank[] = [
   { name: "Novice Mapper", minLifetimeXp: 0 },
-  { name: "Wayfinder", minLifetimeXp: 300 },
-  { name: "Surveyor", minLifetimeXp: 800 },
+  { name: "Wayfinder", minLifetimeXp: 290 },
+  { name: "Surveyor", minLifetimeXp: 780 },
   { name: "Chartwright", minLifetimeXp: 1500 },
   { name: "Atlas Keeper", minLifetimeXp: 2300 },
   { name: "Grand Cartographer of the Latent Atlas", minLifetimeXp: 3100 },

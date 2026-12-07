@@ -16,10 +16,10 @@ describe("ranks: the Atlas ladder derives from lifetimeXp only (M1-1)", () => {
 
   it("maps every threshold boundary exactly", () => {
     expect(rankForXp(0).name).toBe("Novice Mapper");
-    expect(rankForXp(299).name).toBe("Novice Mapper");
-    expect(rankForXp(300).name).toBe("Wayfinder");
-    expect(rankForXp(799).name).toBe("Wayfinder");
-    expect(rankForXp(800).name).toBe("Surveyor");
+    expect(rankForXp(289).name).toBe("Novice Mapper");
+    expect(rankForXp(290).name).toBe("Wayfinder");
+    expect(rankForXp(779).name).toBe("Wayfinder");
+    expect(rankForXp(780).name).toBe("Surveyor");
     expect(rankForXp(1499).name).toBe("Surveyor");
     expect(rankForXp(1500).name).toBe("Chartwright");
     expect(rankForXp(2299).name).toBe("Chartwright");
@@ -37,10 +37,21 @@ describe("ranks: the Atlas ladder derives from lifetimeXp only (M1-1)", () => {
 
   it("nextRank / xpToNextRank", () => {
     expect(nextRank(0)?.name).toBe("Wayfinder");
-    expect(xpToNextRank(0)).toBe(300);
-    expect(xpToNextRank(299)).toBe(1);
+    expect(xpToNextRank(0)).toBe(290);
+    expect(xpToNextRank(289)).toBe(1);
     expect(nextRank(3100)).toBeNull();
     expect(xpToNextRank(3100)).toBe(0);
+  });
+
+  it("R2 retune: rank-ups land on World 1's earned beats, not past its supply", () => {
+    // W1's exact XP supply is 780 (panel R2 Finding 2): a clean full
+    // clear — boss pass included — must reach Surveyor on the boss
+    // pass itself, with zero opener luck involved.
+    expect(rankForXp(780).name).toBe("Surveyor");
+    // The spine path's cumulative at the L5 challenge pass is exactly
+    // 290: Wayfinder fires on that earned pass, not on a lab tick.
+    expect(rankForXp(290).name).toBe("Wayfinder");
+    expect(rankForXp(289).name).toBe("Novice Mapper");
   });
 
   it("spendable xp is irrelevant: a save with xp spent down keeps its rank", () => {

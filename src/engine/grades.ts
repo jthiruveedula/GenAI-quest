@@ -17,6 +17,15 @@
  * Nothing is gated by grade: no spine content, boss, or world ever
  * requires a grade (M1-17 acceptance). Grades feed the waypoint and
  * boss-gate display and The Chart's artefact block (M1-11).
+ *
+ * The S rule (panel R2 Finding 1): where content sets the S and A
+ * cutoffs equal — the boss pattern, { B: 0.8, A: 1.0, S: 1.0 } — the
+ * score alone cannot separate them, and the boss mastery note
+ * separates them by EXTRAS: S additionally requires that no graded
+ * attempt on the level ever banked false selections
+ * (`LevelState.extrasBanked === false`). `gradeForLevel` applies
+ * that rule uniformly: a score-derived S with extras banked reads
+ * as A. A clean perfect score still earns S.
  */
 
 import type { LevelId, ProgressV1 } from "../storage/progress";
@@ -68,6 +77,13 @@ export function masteryGrade(
  * replay that raises `bestScore01` raises this grade automatically.
  * `thresholds` are the challenge's content-supplied cutoffs when the
  * caller has them; the default ladder applies otherwise.
+ *
+ * S is the one grade the score cannot earn alone: if any attempt on
+ * this level banked false selections (`extrasBanked`), a
+ * score-derived S is read as A — the boss mastery note's rule
+ * ("S = all 5 with no false selections banked across attempts"),
+ * computable from the save now that the engine banks extras per
+ * attempt and records the boss's real passing score (R2 Finding 1).
  */
 export function gradeForLevel(
   p: ProgressV1,
@@ -76,7 +92,9 @@ export function gradeForLevel(
 ): MasteryGrade | null {
   const state = getLevelState(p, levelId);
   if (!state.challengePassed) return null;
-  return masteryGrade(state.bestScore01, thresholds);
+  const grade = masteryGrade(state.bestScore01, thresholds);
+  if (grade === "S" && state.extrasBanked) return "A";
+  return grade;
 }
 
 /** True when `next` is a strictly higher grade than `previous`. */
