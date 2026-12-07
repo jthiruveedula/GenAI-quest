@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 4,
+  "contentVersion": 5,
   "factCheck": {
-    "status": "pending",
-    "reviewer": null,
-    "date": null
+    "status": "signed-off",
+    "reviewer": "Fact-check review (independent reviewer agent)",
+    "date": "2026-12-06"
   },
   "id": "w1-l6",
   "slug": "sampling-decoding",
@@ -40,6 +40,10 @@
       {
         "kind": "paragraph",
         "text": "Temperature divides the logits by T before the softmax. Below 1, differences are amplified and the favourite dominates — the distribution sharpens. Above 1, the distribution flattens and long-shot tokens get real chances. As T approaches 0, sampling approaches greedy decoding: always take the argmax."
+      },
+      {
+        "kind": "paragraph",
+        "text": "You can run the same move directly on probabilities, without going back to logits: at temperature T, raise each probability to the power 1/T, then renormalise — divide each result by their new sum so they total 1 again. At T = 0.5 the power is 2, so you square and renormalise. Worked example: probabilities 0.40, 0.30, 0.20, 0.10 square to 0.16, 0.09, 0.04, 0.01; the squares sum to 0.30; so the top candidate ends at 0.16 / 0.30 ≈ 0.53. Same sharpening the logit story promised — favourites grow, long shots shrink — now as arithmetic you can do by hand. The flagship bet in this level's lab asks you to run exactly this bridge on fresh numbers."
       },
       {
         "kind": "callout",
@@ -98,6 +102,7 @@
       "opener": {
         "id": "w1-l6-opener",
         "sourceLevel": "w1-l5",
+        "conceptTag": "context-window",
         "xpBonus": 5,
         "prompt": "Retrieval opener (from Context Windows & Memory): a 2,048-token window holds piles of 500, 900, and 400 tokens. How many tokens remain?",
         "grader": {

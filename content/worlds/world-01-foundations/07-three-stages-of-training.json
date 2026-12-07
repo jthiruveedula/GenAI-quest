@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 4,
+  "contentVersion": 5,
   "factCheck": {
-    "status": "pending",
-    "reviewer": null,
-    "date": null
+    "status": "signed-off",
+    "reviewer": "Fact-check review (independent reviewer agent)",
+    "date": "2026-12-06"
   },
   "id": "w1-l7",
   "slug": "three-stages-of-training",
@@ -85,7 +85,7 @@
       {
         "kind": "callout",
         "variant": "key",
-        "text": "Side survey — one of three branches off the coast road (with Embeddings & Position and Scaling Laws). The Gatekeeper opens on every spine waypoint plus any two of the three branches, so the road reaches it without this one. Chart it and the map is wider here; skip it and the route still runs — and the branch stays open for XP and Mastery Grades either way."
+        "text": "Side survey — one of three branches off the coast road (with Embeddings & Position and Scaling Laws). The Gatekeeper opens on every spine waypoint plus any two of the three branches, so the road reaches it without this one. Chart it and the map is wider here; skip it and the route still runs — and the branch stays open for XP and Mastery Grades either way. What this branch buys you: the reason the model obeys — how raw next-token prediction becomes an assistant that follows instructions and refuses nonsense."
       }
     ]
   },
@@ -130,15 +130,16 @@
       "opener": {
         "id": "w1-l7-opener",
         "sourceLevel": "w1-l2",
+        "conceptTag": "tokens",
         "xpBonus": 5,
         "prompt": "Retrieval opener (from Tokens & Tokenizers): how many GPT-2 tokens is 'Machines read pieces; people read words.'?",
         "grader": {
           "kind": "numeric",
           "target": 9,
-          "tolerancePct": 0,
+          "tolerancePct": 12,
           "unit": "tokens"
         },
-        "note": "60-second micro-challenge on new surface data (Mach | ines | read | pieces | ; | people | read | words | . — count computed with the bundled GPT-2 tokenizer). Sourced from w1-l2 — a direct prerequisite of this level under every fork order (panel R2 bug 3). Correct banks 5 XP review bonus; a miss never blocks the level."
+        "note": "60-second micro-challenge on new surface data (Mach | ines | read | pieces | ; | people | read | words | . — count computed with the bundled GPT-2 tokenizer), graded with ±1 token of tolerance. Sourced from w1-l2 — a direct prerequisite of this level under every fork order (panel R2 bug 3). Correct banks 5 XP review bonus; a miss never blocks the level."
       },
       "mastery": {
         "metric": "score01",

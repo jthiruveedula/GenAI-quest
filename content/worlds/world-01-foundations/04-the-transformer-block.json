@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 4,
+  "contentVersion": 5,
   "factCheck": {
-    "status": "pending",
-    "reviewer": null,
-    "date": null
+    "status": "signed-off",
+    "reviewer": "Fact-check review (independent reviewer agent)",
+    "date": "2026-12-06"
   },
   "id": "w1-l4",
   "slug": "the-transformer-block",
@@ -32,6 +32,10 @@
       {
         "kind": "paragraph",
         "text": "A Transformer is a stack of identical blocks — dozens, sometimes over a hundred. Each block does two jobs in turn: let tokens exchange information (attention), then let each token process what it gathered on its own (a feed-forward network). Around both jobs sit residual connections and layer normalisation, which keep the signal stable as it flows through the stack."
+      },
+      {
+        "kind": "paragraph",
+        "text": "One token's journey through a block, in order — learn this sequence, because the challenge asks for exactly it: (1) the token enters as its token + position embedding; (2) masked self-attention lets it gather information from itself and earlier tokens; (3) the first residual + layer norm wrap adds the attention output back onto the token's own vector, then normalises; (4) the feed-forward network processes what the token gathered, working on that token alone; (5) the second residual + layer norm wrap does the same around the feed-forward output. Both wraps run in the same internal order — residual first, then norm — the post-norm layout of the original 2017 block. Then the whole journey repeats in the next block."
       },
       {
         "kind": "tryIt",
@@ -87,6 +91,7 @@
       "opener": {
         "id": "w1-l4-opener",
         "sourceLevel": "w1-l1",
+        "conceptTag": "next-token-prediction",
         "xpBonus": 5,
         "prompt": "Retrieval opener (from What a Language Model Is): after 'The dog', a model assigns P(' barked') = 0.30. After 'The dog barked', it assigns P(' loudly') = 0.40. What is the probability of the full continuation ' barked loudly'?",
         "grader": {
