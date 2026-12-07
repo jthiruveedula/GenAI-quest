@@ -10,7 +10,7 @@
 
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   ContentLoadError,
   ErrorBoundary,
@@ -52,5 +52,62 @@ describe("ErrorBoundary", () => {
       ),
     );
     expect(html).toContain("charted territory");
+  });
+
+  // v1.2.1: a caught CHUNK error triggers the guarded auto-reload
+  // instead of leaving the learner on the dead-end; a generic error
+  // never does. The boundary is driven directly (no DOM env) with
+  // the recover hook injected.
+  it("auto-reloads via recover when the caught error is a chunk failure", () => {
+    const recover = vi.fn((_error: unknown) => true);
+    const boundary = new ErrorBoundary({ children: null, recover });
+    const consoleSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    try {
+      boundary.componentDidCatch(
+        new TypeError("Importing a module script failed."),
+        { componentStack: "" },
+      );
+    } finally {
+      consoleSpy.mockRestore();
+    }
+    expect(recover).toHaveBeenCalledTimes(1);
+  });
+
+  it("does NOT auto-reload for a generic render error", () => {
+    const recover = vi.fn((_error: unknown) => true);
+    const boundary = new ErrorBoundary({ children: null, recover });
+    const consoleSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    try {
+      boundary.componentDidCatch(new Error("render blew up"), {
+        componentStack: "",
+      });
+    } finally {
+      consoleSpy.mockRestore();
+    }
+    expect(recover).not.toHaveBeenCalled();
+  });
+
+  it("the default recover path is safe without a browser window", () => {
+    // No recover prop: the real guarded reload runs against the
+    // node test env (no window/storage) and must degrade to a
+    // no-op rather than throw inside the boundary.
+    const boundary = new ErrorBoundary({ children: null });
+    const consoleSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    try {
+      expect(() =>
+        boundary.componentDidCatch(
+          new TypeError("Failed to fetch dynamically imported module: x"),
+          { componentStack: "" },
+        ),
+      ).not.toThrow();
+    } finally {
+      consoleSpy.mockRestore();
+    }
   });
 });
