@@ -62,7 +62,7 @@ Worlds end with a **Gatekeeper boss**: a realistic broken system (a chatbot whos
 
 ## Screenshots
 
-<!-- Captured at the v1.0.0 preview gate; files land in docs/media/ with that release. -->
+<!-- Captured from the live site (jthiruveedula.github.io/GenAI-quest) after the v1.0.0 deploy: fresh-profile map and Level 1, the tokenizer lab worked for real, and the Gatekeeper gate at 1-of-5 spine charted. -->
 
 | Map — The Latent Atlas | Level 1 — The Next-Token Dial |
 |---|---|
