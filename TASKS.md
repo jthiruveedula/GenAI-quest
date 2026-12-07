@@ -54,3 +54,6 @@
 - Known accepted gap: Chart uses deterministic artefacts of completed levels (lab session state isn't persisted in ProgressV1) — storage-shape change is a future wave, not M1
 - [ ] RECONCILIATION (orchestrator, after fix loop): stash@{0} holds a snapshot of parallel waves' in-flight files swept by the content wave's baseline stash — diff it against the tree before dropping; also fix loader.test.ts "empty world" assumptions (W2/W3 content now exists)
 - [x] Fix loop content: factCheck signed-off on W1 (release-mode 0 W1 errors), all learner majors/minors fixed, contract checks 9/9
+
+## Dependabot PR queue (noted by Jagadeesh 2026-12-06 23:03 CT — address overnight)
+17 open PRs (#2-#18): actions bumps (checkout 7.0.1, setup-node 7.2.0, deploy-pages 5.0.1, upload-pages-artifact 5.0.0, codeql 4.39.5 x2, sonarqube-scan 8.5.1) and npm majors (eslint 10.16.0 + @eslint/js 10 + react-hooks 7.1.1 + react-refresh 0.5.8, vite 8.4.1 + plugin-react 6.3.1 + vite-plugin-pwa 2.0.0, vitest 5.1.2, @types/node 26.6.11, @size-limit/file 14.3.0). Plan: after v1.0.0 is live, evaluate in groups (actions first — low risk; then toolchain majors with full local gate runs per group); merge what's green, comment/hold what breaks, report in the morning summary.
