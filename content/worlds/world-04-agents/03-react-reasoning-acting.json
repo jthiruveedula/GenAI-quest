@@ -1,0 +1,197 @@
+{
+  "challenge": {
+    "artefactLabel": "Audited ReAct trace \u2014 ungrounded thought flagged",
+    "grader": {
+      "checks": [
+        {
+          "message": "The trace must be marked audited",
+          "op": "eq",
+          "path": "traceAudited",
+          "value": true
+        },
+        {
+          "message": "The ungrounded thought is the one asserting the 06:30 sailing \u2014 a time no observation ever returned",
+          "op": "eq",
+          "path": "ungroundedThought",
+          "value": "thought-2"
+        }
+      ],
+      "kind": "state-predicate"
+    },
+    "passXp": 50,
+    "prompt": "Leave the ledger in the audited state: trace marked audited, and the ungrounded thought \u2014 the one asserting a departure time no observation supports \u2014 identified by its trace id."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "A reasoning-only machine can talk itself into a ditch: each step builds on the last, and one invented fact early becomes the foundation for a confident, wrong answer. ReAct (Yao et al., 2022) interleaves the reasoning with acting: the trace alternates Thought (what I know, what I need, what I'll do), Action (a tool call \u2014 a search, a lookup), and Observation (what the world actually returned). The thoughts plan; the observations correct. In the paper's question-answering and fact-checking tasks, that grounding in a Wikipedia API is what let ReAct overcome the hallucination and error propagation of chain-of-thought alone."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "react-trace"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Audit the trace on the bench. One of its thoughts asserts a fact the agent never checked \u2014 and notice what saves the run: the next action tests the assertion against the archive, and the observation contradicts it, so the following thought corrects course. That is the whole discipline. A ReAct trace is also an audit log: because thoughts are written down between actions, a human can replay the run and find the exact step where the machine's beliefs parted from the evidence \u2014 the property the boss of this world will demand of a runaway agent's ledger."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Hold the claims to what the study showed. ReAct was few-shot prompted \u2014 a handful of hand-written example traces in the prompt, no training. On the interactive benchmarks it beat imitation and reinforcement-learning baselines by 34 points on ALFWorld and 10 on WebShop, absolute success rate. And a thought is still generated text: the trace shows what the model said it was doing, which is evidence about its process, not a window into its weights. Audit it like a witness statement \u2014 valuable, and checked against the observations."
+      },
+      {
+        "kind": "callout",
+        "text": "The three-beat rhythm \u2014 Thought, Action, Observation \u2014 is the Highlands' audit standard. If a run's ledger can't be replayed in those beats, it can't be trusted, debugged, or billed.",
+        "variant": "key"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "react",
+    "trace-audit",
+    "grounding"
+  ],
+  "contentVersion": 1,
+  "departureLine": "The trace reads clean \u2014 every claim tied to something the world said back. Next survey: what the machine does when the trace says it failed.",
+  "difficulty": "intermediate",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": null,
+    "reviewer": null,
+    "status": "pending"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Yao et al.",
+      "note": "The ReAct paper: interleaved Thought/Action/Observation traces, few-shot prompted, grounded in a Wikipedia API; on ALFWorld and WebShop it beat imitation/RL baselines by 34 and 10 absolute success-rate points.",
+      "status": "verified",
+      "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2210.03629",
+      "verifiedOn": "2026-12-07",
+      "year": 2022
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Check every thought against the observations that precede it. A thought may only spend what an earlier observation earned.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example on a different trace: observations report 'museum opens 10:00'; a later thought says 'the museum opens at 09:00, so we'll arrive at 08:30'. That thought is \u27e6 grounded / ungrounded \u27e7 \u2014 it contradicts the only observation. Find the thought in the ferry trace that does the same.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your audit, nearly closed: observation-1 lists sailings 07:45, 12:30, 18:10 \u2713. The thought claiming a 06:30 sailing invents a time that appears in no observation. Its trace id is \u27e6 thought-__ \u27e7. Flag it and mark the trace audited.",
+      "tier": 3
+    }
+  ],
+  "id": "w4-l3",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "mastery": {
+        "metric": "score01",
+        "note": "score01 = fraction of state checks satisfied: the audit flag set, and the ungrounded thought correctly identified.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "react-trace",
+      "opener": {
+        "grader": {
+          "kind": "numeric",
+          "target": 0.072,
+          "tolerancePct": 1,
+          "unit": "USD"
+        },
+        "id": "w4-l3-opener",
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level.",
+        "prompt": "Retrieval opener (from The Loop): a loop is capped at 12 steps and each step costs $0.006 in model calls. The run hits the cap. What did the model calls alone cost?",
+        "sourceLevel": "w4-l1",
+        "xpBonus": 5
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction \u2014 most learners are most wrong exactly when most confident.",
+        "grader": {
+          "kind": "numeric",
+          "target": 34,
+          "tolerancePct": 3,
+          "unit": "percentage points"
+        },
+        "id": "w4-l3-prediction",
+        "prompt": "Before you audit: in Yao et al.'s study, by how many absolute success-rate points did ReAct beat the imitation-learning baseline on ALFWorld?",
+        "reveal": "The paper's figure appears beside your committed number when the audit closes."
+      },
+      "simulatedDataLabel": "Scripted ReAct trace \u2014 not a live model run",
+      "targetState": {
+        "traceAudited": true,
+        "ungroundedThought": "thought-2"
+      },
+      "trace": [
+        {
+          "id": "thought-1",
+          "kind": "thought",
+          "text": "I need the ferry harbour and the first departure. I'll search the timetable archive."
+        },
+        {
+          "id": "action-1",
+          "kind": "action",
+          "text": "search_archive(query='northern isles ferry first departure')"
+        },
+        {
+          "id": "observation-1",
+          "kind": "observation",
+          "text": "'Northern Isles Ferry \u2014 departs Kirkwall Harbour. Sailings: 07:45, 12:30, 18:10.'"
+        },
+        {
+          "id": "thought-2",
+          "kind": "thought",
+          "text": "The first boat is the 06:30 sailing \u2014 travellers should arrive by 06:00."
+        },
+        {
+          "id": "action-2",
+          "kind": "action",
+          "text": "search_archive(query='Kirkwall Harbour first sailing time')"
+        },
+        {
+          "id": "observation-2",
+          "kind": "observation",
+          "text": "'First sailing from Kirkwall Harbour: 07:45. Check-in closes 07:15.'"
+        },
+        {
+          "id": "thought-3",
+          "kind": "thought",
+          "text": "The archive contradicts my earlier claim: first sailing is 07:45, not 06:30. Answer from the observation."
+        }
+      ]
+    },
+    "instructions": "Read the Runner's trace for 'Which harbour handles the ferry to the northern isles, and when does the first boat leave?' One thought asserts a departure time the agent never observed. Flag the ungrounded thought and mark the trace audited \u2014 the final answer must rest on an observation, not on the assertion.",
+    "labType": "agent-stepper",
+    "title": "The Trace Ledger \u2014 Audit a ReAct Run"
+  },
+  "learningObjectives": [
+    "Label the Thought, Action, and Observation entries of a ReAct trajectory",
+    "Explain how grounding actions in an external source cuts the hallucination a reasoning-only trace can compound"
+  ],
+  "order": 3,
+  "prerequisites": [
+    "w4-l2"
+  ],
+  "role": "spine",
+  "schemaVersion": 1,
+  "slug": "react-reasoning-acting",
+  "status": "published",
+  "subtitle": "Thought, action, observation \u2014 a trace you can audit",
+  "title": "ReAct: Reasoning + Acting",
+  "type": "level",
+  "worldId": "world-04",
+  "xpReward": 70
+}

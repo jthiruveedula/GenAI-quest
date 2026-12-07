@@ -1,0 +1,236 @@
+{
+  "challenge": {
+    "artefactLabel": "Reflexion bench \u2014 reflection banked, plan revised, weights untouched",
+    "grader": {
+      "checks": [
+        {
+          "message": "The reflection must be stored in the episodic memory buffer",
+          "op": "eq",
+          "path": "reflectionStoredIn",
+          "value": "episodic-memory"
+        },
+        {
+          "message": "Reflexion never updates weights \u2014 the learning is text",
+          "op": "eq",
+          "path": "weightsUpdated",
+          "value": false
+        },
+        {
+          "message": "Trial 2 must run on a revised plan",
+          "op": "eq",
+          "path": "planRevised",
+          "value": true
+        }
+      ],
+      "kind": "state-predicate"
+    },
+    "passXp": 55,
+    "prompt": "Leave the bench in the surveyed state: the reflection stored in episodic memory (as text, for the next trial), the plan revised for trial 2, and the weights record showing no update."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Plans are hypotheses. The Runner that plans a five-step route through the Highlands and executes it blind will, sooner or later, march confidently into a washed-out bridge. Competent agents treat the plan as a draft the world gets to edit: when an observation contradicts the plan's assumption, the plan is revised \u2014 replanning is not failure, it is the loop working. The skill is choosing the trigger: replan on observation mismatch, not on every breeze, or the machine spends its whole budget redrafting."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "reflexion-bench"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Reflexion (Shinn et al., 2023) gives the loop a way to learn from a failed trial without touching a single weight. After a failure, the agent writes a verbal reflection \u2014 what went wrong, in plain words \u2014 into an episodic memory buffer. On the next trial, that reflection rides in the context, and the agent behaves differently because it re-reads its own post-mortem. In the paper, agents reinforced this way reached 91% pass@1 on the HumanEval coding benchmark, above the 80% the GPT-4 baseline scored in the same study. No gradients were harmed: the learning lives in text, in memory, between trials."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Keep the boundaries straight, because this is where survey notes get sloppy. Reflexion is not fine-tuning: the weights are identical in every trial, and the improvement evaporates if the memory buffer is wiped. The reflection is also only as good as the feedback signal \u2014 a vague 'it failed' produces a vague reflection and a superstitious retry. And a reflection can be wrong: the agent may blame the wrong step, engrave the error into memory, and repeat it with confidence. Memory you write yourself is still memory you must audit \u2014 a theme this world returns to at the Memory Vaults, and again at its Gatekeeper."
+      },
+      {
+        "columns": [
+          "Replanning",
+          "Weight update"
+        ],
+        "kind": "comparison",
+        "rows": [
+          {
+            "cells": [
+              "Text in an episodic memory buffer",
+              "The model's weights"
+            ],
+            "label": "What changes"
+          },
+          {
+            "cells": [
+              "The next trial of the same task",
+              "Every future call, everywhere"
+            ],
+            "label": "When it applies"
+          },
+          {
+            "cells": [
+              "One reflection, written in words",
+              "A training run with data and compute"
+            ],
+            "label": "Cost to update"
+          },
+          {
+            "cells": [
+              "Edit or delete the note",
+              "Retrain"
+            ],
+            "label": "If it's wrong"
+          }
+        ]
+      },
+      {
+        "kind": "callout",
+        "text": "Myth: an agent that improves between trials has been retrained. If the improvement lives in a memory buffer, nothing was trained \u2014 the machine is reading its own diary. Ask where the learning is stored before you credit the weights.",
+        "variant": "myth"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "reflexion",
+    "planning",
+    "episodic-memory"
+  ],
+  "contentVersion": 1,
+  "departureLine": "Failure is now a document the machine re-reads before it tries again. Next survey: a side road \u2014 the charter posts where strangers' tools plug in.",
+  "difficulty": "intermediate",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": null,
+    "reviewer": null,
+    "status": "pending"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Shinn et al.",
+      "note": "Reflexion: verbal feedback stored in an episodic memory buffer and re-read on the next trial \u2014 learning without weight updates. Reported 91% pass@1 on HumanEval, above the 80% GPT-4 baseline in the paper.",
+      "status": "verified",
+      "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2303.11366",
+      "verifiedOn": "2026-12-07",
+      "year": 2023
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Ask of each bench control: where does the learning live? If your answer involves training, you have left Reflexion's design \u2014 re-read the comparison table.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example on a different failure: a coding agent fails a test, writes 'I forgot the empty-list case' into its buffer, and retries with the note in context. Its weights after the retry are \u27e6 updated / unchanged \u27e7. Set the bench's weights record by the same rule.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your bench, nearly set: plan revised \u2713 (trial 2 searches first). The reflection belongs in the \u27e6 ______ \u27e7 memory \u2014 the buffer the next trial re-reads \u2014 and the weights record stays at 'no update'.",
+      "tier": 3
+    }
+  ],
+  "id": "w4-l4",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "mastery": {
+        "metric": "score01",
+        "note": "score01 = fraction of state checks satisfied: reflection stored as text in episodic memory, plan revised, weights untouched.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "reflexion-bench",
+      "opener": {
+        "grader": {
+          "correctIndex": 1,
+          "explanation": "ReAct alternates: each Action returns an Observation, which the next Thought reasons over.",
+          "kind": "multiple-choice",
+          "options": [
+            "A second Action, to catch up",
+            "An Observation \u2014 every action is answered by the world",
+            "A final answer, always",
+            "A new plan document"
+          ]
+        },
+        "id": "w4-l4-opener",
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level.",
+        "prompt": "Retrieval opener (from ReAct): a trace runs Thought, Action, Observation, Thought, Action. What kind of entry comes next in a well-formed ReAct trace?",
+        "sourceLevel": "w4-l3",
+        "xpBonus": 5
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction \u2014 most learners are most wrong exactly when most confident.",
+        "grader": {
+          "kind": "numeric",
+          "target": 91,
+          "tolerancePct": 2,
+          "unit": "% pass@1"
+        },
+        "id": "w4-l4-prediction",
+        "prompt": "Before you run the bench: Reflexion's agents, reflecting verbally between trials, reached what pass@1 on HumanEval in Shinn et al.'s study?",
+        "reveal": "The study's figure \u2014 and the 80% baseline it beat \u2014 appear beside your committed number."
+      },
+      "simulatedDataLabel": "Scripted two-trial run \u2014 not a live model",
+      "steps": [
+        {
+          "n": 1,
+          "phase": "trial-1-plan",
+          "text": "Plan: answer the ferry question from general knowledge, then format the reply."
+        },
+        {
+          "n": 2,
+          "phase": "trial-1-result",
+          "text": "FAIL \u2014 checker: the departure time given (06:30) matches no sailing in the archive (07:45)."
+        },
+        {
+          "n": 3,
+          "phase": "reflection",
+          "text": "Reflection: 'I answered a timetable fact from memory and invented a time. Next trial: search the archive first and answer only from the observation.'"
+        },
+        {
+          "n": 4,
+          "phase": "trial-2-plan",
+          "text": "Revised plan: search the archive, read the observation, answer from it."
+        },
+        {
+          "n": 5,
+          "phase": "trial-2-result",
+          "text": "PASS \u2014 answer cites the 07:45 sailing from the archive."
+        }
+      ],
+      "targetState": {
+        "planRevised": true,
+        "reflectionStoredIn": "episodic-memory",
+        "weightsUpdated": false
+      }
+    },
+    "instructions": "Walk the Runner through two trials of a timetable task. Trial 1 fails: it answered from memory instead of searching. Write the failure into the bench's episodic memory as a reflection, revise the plan, and confirm that no weights were updated \u2014 the learning is text, stored for the next trial.",
+    "labType": "agent-stepper",
+    "title": "The Reflexion Bench \u2014 Fail, Reflect, Retry"
+  },
+  "learningObjectives": [
+    "Explain Reflexion: verbal feedback stored in episodic memory, re-read next trial \u2014 no weight updates",
+    "Distinguish a plan (a hypothesis) from a commitment, and state when replanning is triggered"
+  ],
+  "order": 4,
+  "prerequisites": [
+    "w4-l3"
+  ],
+  "role": "spine",
+  "schemaVersion": 1,
+  "slug": "planning-reflexion",
+  "status": "published",
+  "subtitle": "Fail, say why in words, and carry the lesson into the next trial",
+  "title": "Planning, Replanning & Reflexion",
+  "type": "level",
+  "worldId": "world-04",
+  "xpReward": 75
+}

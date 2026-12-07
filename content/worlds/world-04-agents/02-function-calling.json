@@ -1,0 +1,239 @@
+{
+  "challenge": {
+    "artefactLabel": "Repaired tool call, schema-valid",
+    "grader": {
+      "jsonSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "arguments": {
+            "additionalProperties": false,
+            "properties": {
+              "location": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "units": {
+                "enum": [
+                  "celsius",
+                  "fahrenheit"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "location",
+              "units"
+            ],
+            "type": "object"
+          },
+          "name": {
+            "const": "get_harbour_forecast"
+          }
+        },
+        "required": [
+          "name",
+          "arguments"
+        ],
+        "type": "object"
+      },
+      "kind": "structured-output",
+      "semanticChecks": [
+        {
+          "message": "The location must be the harbour master's: Kirkwall Harbour",
+          "op": "eq",
+          "path": "arguments.location",
+          "value": "Kirkwall Harbour"
+        },
+        {
+          "message": "The units must be celsius \u2014 the value the bench scenario asks for",
+          "op": "eq",
+          "path": "arguments.units",
+          "value": "celsius"
+        }
+      ]
+    },
+    "passXp": 55,
+    "prompt": "Submit the repaired tool call as JSON: name 'get_harbour_forecast', arguments exactly {location: 'Kirkwall Harbour', units: 'celsius'} \u2014 the schema's required fields, nothing the schema forbids."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "The Tool Bench is where the wheel gets hands. You declare tools to the model \u2014 a name, a description, and a JSON Schema for the arguments \u2014 and the model, when it judges a tool useful, emits a structured request: this function, with these arguments. Then the most misunderstood step in all of agent engineering happens: nothing. The model does not run anything. It cannot. Your application reads the request, executes the function, and hands the result back as a new message. The model proposes; the host disposes."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "tool-bench"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The bench in front of you holds a call the model wrote for a harbour forecast tool \u2014 and it is flawed: an argument the schema forbids, a required one missing. This is the normal state of affairs, not an edge case. Arguments are untrusted input that happens to be written by a model: they can be malformed, hallucinated, or steered by injected text the model read. The host validates every call against the schema before executing \u2014 type, range, required fields, allow-lists \u2014 exactly as it would validate a stranger's form submission, because mechanically that is what it is."
+      },
+      {
+        "kind": "paragraph",
+        "text": "The full flow, as the provider docs lay it out, is five steps: (1) send the request with the tool list; (2) receive the model's tool call; (3) execute it in your application; (4) send the output back; (5) receive the final response \u2014 or another call, and the wheel turns again. Two costs hide in step (1): the tool definitions themselves ride in the request and are billed as input tokens, and every extra tool is one more thing the model can pick wrongly. Keep the bench small and the descriptions sharp."
+      },
+      {
+        "caption": "A tool definition is a contract: name, purpose, and a JSON Schema the host will enforce.",
+        "code": "{\n  \"name\": \"get_harbour_forecast\",\n  \"description\": \"Get the forecast for one harbour. Use for weather questions only.\",\n  \"parameters\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"location\": { \"type\": \"string\" },\n      \"units\": { \"type\": \"string\", \"enum\": [\"celsius\", \"fahrenheit\"] }\n    },\n    \"required\": [\"location\", \"units\"],\n    \"additionalProperties\": false\n  }\n}",
+        "kind": "code",
+        "language": "json"
+      },
+      {
+        "kind": "callout",
+        "text": "The model never executes code, holds no credentials, and checks no permissions. Validation, authorisation, and side effects belong to the host \u2014 which means every tool call your application runs is your application's decision, and its consequences are yours.",
+        "variant": "warning"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "function-calling",
+    "json-schema",
+    "host-executes"
+  ],
+  "contentVersion": 1,
+  "departureLine": "The bench is honest now: requests in one tray, results in the other. Next survey: teaching the machine to think between its moves.",
+  "difficulty": "beginner",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": null,
+    "reviewer": null,
+    "status": "pending"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "OpenAI",
+      "note": "The official five-step tool-calling flow: request with tools, receive a call, the application executes it, return the output, receive the final response. Function definitions are JSON Schema; calls count as input tokens.",
+      "status": "verified",
+      "title": "Function Calling \u2014 OpenAI API Guide",
+      "type": "official-doc",
+      "url": "https://platform.openai.com/docs/guides/function-calling",
+      "verifiedOn": "2026-12-07",
+      "year": 2026
+    },
+    {
+      "authorsOrOrg": "Schick et al.",
+      "note": "Toolformer: a model fine-tuned to decide which APIs to call, when, and with what arguments \u2014 evidence that tool use is a learned behaviour layered on a language model, not a property of the weights alone.",
+      "status": "verified",
+      "title": "Toolformer: Language Models Can Teach Themselves to Use Tools",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2302.04761",
+      "verifiedOn": "2026-12-07",
+      "year": 2023
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Hold the raw call against the schema line by line: what is required, what is forbidden? The schema is the contract; the call must satisfy it, not the other way round.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example on a different tool: a call to get_tide_table arrives as {location: 'Kirkwall Harbour', day: 'Tuesday', format: 'json'} where the schema requires location and day and forbids extras. The repair deletes 'format' and keeps \u27e6 ___ \u27e7 required fields. Repair the forecast call the same way.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your call, nearly repaired: name \u2713; location 'Kirkwall Harbour' \u2713; the invented 'speed' argument deleted \u2713. Final step: add the missing required field \u2014 units: \u27e6 ______ \u27e7, the metric value from the schema's enum.",
+      "tier": 3
+    }
+  ],
+  "id": "w4-l2",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "mastery": {
+        "metric": "score01",
+        "note": "score01 = 1 when the repaired call validates against the schema and its semantic checks; partial credit for a schema-valid call with the wrong harbour.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "tool-bench",
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction \u2014 most learners are most wrong exactly when most confident.",
+        "grader": {
+          "correctIndex": 2,
+          "explanation": "Function calling is a request format, not an execution service. The host application executes the function and is responsible for validation, auth, and side effects.",
+          "kind": "multiple-choice",
+          "options": [
+            "The model \u2014 calling a tool means executing it",
+            "The provider's servers, as part of the API response",
+            "Your application \u2014 the model only writes the request; the host executes and returns the result",
+            "The tool itself, once its name is invoked"
+          ]
+        },
+        "id": "w4-l2-prediction",
+        "prompt": "Before you touch the bench: the model emits a perfectly formed tool call. Who runs the function?",
+        "reveal": "The bench shows the call as data on a tray \u2014 inert until the host picks it up."
+      },
+      "rawOutput": {
+        "arguments": {
+          "location": "Kirkwall Harbour",
+          "speed": "fast"
+        },
+        "name": "get_harbour_forecast"
+      },
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "arguments": {
+            "additionalProperties": false,
+            "properties": {
+              "location": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "units": {
+                "enum": [
+                  "celsius",
+                  "fahrenheit"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "location",
+              "units"
+            ],
+            "type": "object"
+          },
+          "name": {
+            "const": "get_harbour_forecast"
+          }
+        },
+        "required": [
+          "name",
+          "arguments"
+        ],
+        "type": "object"
+      },
+      "simulatedDataLabel": "Curated teaching call \u2014 not a live model response"
+    },
+    "instructions": "The model has written a call to get_harbour_forecast for the harbour master at Kirkwall Harbour. It dropped the required units argument and invented a 'speed' argument the schema forbids. Repair the call on the bench: location 'Kirkwall Harbour', units 'celsius', nothing else. The repaired call is your challenge artefact.",
+    "labType": "agent-stepper",
+    "title": "The Tool Bench \u2014 Repair the Call"
+  },
+  "learningObjectives": [
+    "Walk the five-step tool-calling flow and state who executes the function",
+    "Validate a model's tool call against its JSON Schema and repair an invalid argument"
+  ],
+  "order": 2,
+  "prerequisites": [
+    "w4-l1"
+  ],
+  "role": "spine",
+  "schemaVersion": 1,
+  "slug": "function-calling",
+  "status": "published",
+  "subtitle": "The model writes the request; your application does the work",
+  "title": "Function Calling: The Tool Bench",
+  "type": "level",
+  "worldId": "world-04",
+  "xpReward": 75
+}

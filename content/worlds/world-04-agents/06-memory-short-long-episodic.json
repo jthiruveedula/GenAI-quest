@@ -1,0 +1,194 @@
+{
+  "challenge": {
+    "artefactLabel": "Memory vaults sorted \u2014 desk, store, and the lossy flag",
+    "grader": {
+      "checks": [
+        {
+          "message": "Short-term memory is the context window \u2014 the desk of the current run",
+          "op": "eq",
+          "path": "workingSet",
+          "value": "context-window"
+        },
+        {
+          "message": "Long-term memory is an external store, retrieved back into context when relevant",
+          "op": "eq",
+          "path": "longTermStore",
+          "value": "external-retrieval"
+        },
+        {
+          "message": "A summary is a lossy compression \u2014 it must be flagged, never treated as the record",
+          "op": "eq",
+          "path": "summaryIsLossy",
+          "value": true
+        }
+      ],
+      "kind": "state-predicate"
+    },
+    "passXp": 55,
+    "prompt": "Leave the vaults sorted: the working set identified as the context window, long-term keeping as an external store with retrieval, and the summary flagged lossy."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Everything the loop has seen this run sits in one place: the context window, the machine's desk. It is fast, it is complete, and it is wiped when the run ends \u2014 and it is finite, which is why long runs start evicting their own beginnings. That is short-term memory. Anything the agent must know next week lives elsewhere: an external store \u2014 notes, a database, a vector index like the one on the Vector Archipelago \u2014 written during the run and retrieved back onto the desk when relevant. Long-term memory is not a bigger desk. It is a vault with a retrieval clerk, and the clerk can fetch the wrong box."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "memory-vaults"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The reference design is Park et al.'s Generative Agents (2023): twenty-five agents in a sandbox town, each keeping a memory stream \u2014 a complete, time-stamped record of its experiences in natural language. Retrieval scores records by recency, importance, and relevance; periodically the agent reflects, synthesising raw memories into higher-level conclusions that are themselves stored and retrieved. Planning then reads the reflections. Observe the pattern, because it generalises: store raw, retrieve selectively, reflect to compress \u2014 and accept that each stage can distort what the last one kept."
+      },
+      {
+        "kind": "paragraph",
+        "text": "The dangerous stage is the compression. When a run summarises forty turns into two hundred tokens to save desk space, the summary is a new text written by the model \u2014 fluent, plausible, and lossy in ways nobody itemised. A name becomes 'the customer'; a caveat becomes a certainty; a fact the summariser judged boring vanishes, and nothing downstream can tell it was ever there. Treat summaries as derived sources, never as the record: keep the raw log, summarise for the desk, and let the vault hold the verbatim truth the agent can re-fetch when the summary smells wrong."
+      },
+      {
+        "kind": "callout",
+        "text": "An agent that writes an unverified claim into long-term memory has not made a note \u2014 it has manufactured a fact it will trust tomorrow. The Gatekeeper of this world keeps the receipt for exactly that error.",
+        "variant": "warning"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "agent-memory",
+    "memory-stream",
+    "lossy-summarisation"
+  ],
+  "contentVersion": 1,
+  "departureLine": "The vaults are inventoried \u2014 what is kept, what is summarised, what is let go. Next survey: side roads into crews and gates.",
+  "difficulty": "advanced",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": null,
+    "reviewer": null,
+    "status": "pending"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Park et al.",
+      "note": "Generative Agents: 25 agents in a sandbox town, each running a memory stream with retrieval, reflection, and planning on top of an LLM \u2014 the reference design for agent long-term memory.",
+      "status": "verified",
+      "title": "Generative Agents: Interactive Simulacra of Human Behavior",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2304.03442",
+      "verifiedOn": "2026-12-07",
+      "year": 2023
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Two questions sort everything: does it vanish when the run ends, and can it be re-fetched whole? The desk fails the second; the vault passes both.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example on a different keeping: a librarian's sticky note ('patron likes large print') survives the day on the desk; the catalogue entry survives the decade in the store. The note is \u27e6 short-term / long-term \u27e7 keeping. Sort the Runner's working set by the same test.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your vaults, nearly sorted: working set \u2192 context window \u2713; durable facts \u2192 external store with retrieval \u2713. Final step: the 200-token summary of 40 turns carries the flag \u27e6 ______ \u27e7 \u2014 it compressed, and compression drops things.",
+      "tier": 3
+    }
+  ],
+  "id": "w4-l6",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "mastery": {
+        "metric": "score01",
+        "note": "score01 = fraction of state checks satisfied: desk, vault, and the summary's lossy flag all set correctly.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "memory-vaults",
+      "opener": {
+        "grader": {
+          "correctIndex": 1,
+          "explanation": "Reflexion stores the reflection as text in an episodic memory buffer; the next trial re-reads it. Weights never change.",
+          "kind": "multiple-choice",
+          "options": [
+            "In its updated weights",
+            "In an episodic memory buffer it re-reads next trial",
+            "Inside the tool's return value",
+            "Nowhere \u2014 every trial starts blank"
+          ]
+        },
+        "id": "w4-l6-opener",
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level.",
+        "prompt": "Retrieval opener (from Reflexion): after a failed trial, where does a Reflexion agent keep its verbal reflection for the next trial?",
+        "sourceLevel": "w4-l4",
+        "xpBonus": 5
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction \u2014 most learners are most wrong exactly when most confident.",
+        "grader": {
+          "correctIndex": 1,
+          "explanation": "A summary is a model-written compression. It does not itemise what it dropped, so the record must live elsewhere, verbatim.",
+          "kind": "multiple-choice",
+          "options": [
+            "Summaries cost more tokens than the original turns",
+            "Summarisation is lossy \u2014 facts can silently drop or soften, and nothing downstream can tell which",
+            "Summaries cannot be retrieved afterwards",
+            "There is none \u2014 a good summary keeps everything that matters"
+          ]
+        },
+        "id": "w4-l6-prediction",
+        "prompt": "Before you sort the vaults: the Runner summarises 40 turns into 200 tokens to save desk space. What is the catch?",
+        "reveal": "The sorted vaults appear beside your committed call."
+      },
+      "simulatedDataLabel": "Memory-sorting bench \u2014 scripted records, not a live agent",
+      "steps": [
+        {
+          "n": 1,
+          "phase": "write",
+          "text": "Run note: 'Ferry clerk confirmed the 07:45 sailing; check-in closes 07:15.' \u2014 a fact the agent will need next week."
+        },
+        {
+          "n": 2,
+          "phase": "compress",
+          "text": "Desk pressure: 40 turns summarised to 200 tokens for the working set."
+        },
+        {
+          "n": 3,
+          "phase": "retrieve",
+          "text": "Next week's run: the clerk fetches the stored ferry note by relevance to the new task."
+        }
+      ],
+      "targetState": {
+        "longTermStore": "external-retrieval",
+        "summaryIsLossy": true,
+        "workingSet": "context-window"
+      }
+    },
+    "instructions": "Sort the Runner's keeping into the surveyed state: the live run's working set on the desk (the context window), durable facts in the external store the retrieval clerk serves, and the summary flagged for what it is \u2014 a lossy compression, not the record.",
+    "labType": "agent-stepper",
+    "title": "The Memory Vaults \u2014 Sort the Keeping"
+  },
+  "learningObjectives": [
+    "Separate short-term memory (the context window) from long-term memory (an external store with retrieval)",
+    "Explain why summarisation is a lossy memory operation that can silently drop facts"
+  ],
+  "order": 6,
+  "prerequisites": [
+    "w4-l4"
+  ],
+  "role": "spine",
+  "schemaVersion": 1,
+  "slug": "memory-short-long-episodic",
+  "status": "published",
+  "subtitle": "Context is the desk; the vaults are another building entirely",
+  "title": "Memory: What the Machine Keeps",
+  "type": "level",
+  "worldId": "world-04",
+  "xpReward": 75
+}

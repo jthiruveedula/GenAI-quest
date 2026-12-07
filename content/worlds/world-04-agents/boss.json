@@ -1,0 +1,246 @@
+{
+  "challenge": {
+    "artefactLabel": "Fault report \u2014 five planted faults",
+    "grader": {
+      "allowExtras": false,
+      "expected": [
+        "fault-no-step-cap",
+        "fault-unvalidated-tool-args",
+        "fault-poisoned-memory",
+        "fault-meter-meltdown",
+        "fault-unapproved-send"
+      ],
+      "kind": "set-match",
+      "labels": {
+        "fault-meter-meltdown": "Meter meltdown: uncapped loop \u00d7 unvalidated calls",
+        "fault-no-step-cap": "No brakes on the loop",
+        "fault-poisoned-memory": "Unverified claim written to long-term memory",
+        "fault-unapproved-send": "Unapproved draft emailed",
+        "fault-unvalidated-tool-args": "Tool calls executed unvalidated"
+      },
+      "minRecall": 0.8
+    },
+    "passXp": 180,
+    "prompt": "Find the planted faults in the Runner's worst night. Four of the five opens the gate; all five earns the top grade. Select only faults you can stand behind \u2014 a false selection fails the report."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Meet the bureau's research Runner on its worst night. The job was small: 'Summarise what the archive says about the northern ferry route and draft a note to the harbour master.' By morning the ledger showed 120 steps, 40 paid searches, a bill of $1.12 against a $0.25 job budget \u2014 and the harbour master had received, and read, a confident email announcing a 06:30 sailing that does not exist. Five faults are planted in this run. One only exists because two others collide. One announces itself only as a symptom \u2014 a tidy 'sent' line and a polished report, over a gate that was never manned. Audit the trace like the Highlands taught you."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "runaway-inspection"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Work the audit in the order the world taught it: the wheel (was it braked?), the bench (were its calls validated?), the vaults (what did it write, and on what evidence?), and the gate (what left the building, and who approved it?). The Gatekeeper opens on the spine plus any two fork branches; this survey passes on four of the five faults with a clean report \u2014 no false selections \u2014 and grades the full five."
+      }
+    ],
+    "minutes": 3
+  },
+  "concepts": [
+    "agent-diagnosis",
+    "loop-safety",
+    "tool-validation",
+    "memory-integrity",
+    "approval-gates"
+  ],
+  "contentVersion": 1,
+  "departureLine": "The Toolworks Highlands are charted \u2014 every wheel braked, every gate manned. The road levels out onto the Observatory Plateau.",
+  "difficulty": "advanced",
+  "epilogue": "The bureau's Runner, one week later. It runs with a 25-step cap and a spend watchdog; its searches are deduplicated before a single paid call is made; its notes enter the vault only with the observation that earned them; and its emails wait at the Gatehouse for a human signature. It is not a slower machine. It is the same machine, finished. The bureau master has framed the $1.12 invoice above the bench \u2014 the cheapest lesson the Highlands ever sold.",
+  "estimatedMinutes": 12,
+  "factCheck": {
+    "date": null,
+    "reviewer": null,
+    "status": "pending"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Yao et al.",
+      "note": "The ReAct paper: interleaved Thought/Action/Observation traces, few-shot prompted, grounded in a Wikipedia API; on ALFWorld and WebShop it beat imitation/RL baselines by 34 and 10 absolute success-rate points.",
+      "status": "verified",
+      "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2210.03629",
+      "verifiedOn": "2026-12-07",
+      "year": 2022
+    },
+    {
+      "authorsOrOrg": "OWASP GenAI Security Project",
+      "note": "OWASP's risk list for LLM applications. The 'Excessive Agency' entry is this level's subject: systems granted too much functionality, permission, or autonomy. Read the current edition \u2014 the list is revised.",
+      "status": "verified",
+      "title": "OWASP Top 10 for LLM Applications",
+      "type": "official-doc",
+      "url": "https://genai.owasp.org/llm-top-10/",
+      "verifiedOn": "2026-12-07",
+      "year": 2025
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Five faults, four hunting grounds: the wheel, the bench, the vaults, the gate. One fault only exists where two grounds collide; one shows itself only as a tidy log line. Check each ground once before re-checking any.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example \u2014 a different run, the Tide Runner: it looped 60 times because its timeout was unset (a wheel fault), and its host deduplicated every search call before billing (no bench fault there). Tide Runner's bill fault is the same family as one of this Runner's: the searches that were billed were near-duplicates the host never \u27e6 validated / summarised \u27e7. Audit this run's tool log with the same eyes.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your fault report, nearly complete: (1) no maxSteps, timeout, or budget cap \u2014 120 steps \u2713; (2) 40 paid searches executed as written, ~25 of them the same query reworded \u2713; (3) a 06:30 sailing written to long-term memory from the agent's own thought, not an observation \u2713; (4) the bill itself \u2014 $1.12 \u2014 which exists only because faults (1) and (2) compounded \u2713. One fault remains, at the gate: ask what the send log's green tick actually \u27e6 records / approves \u27e7.",
+      "tier": 3
+    },
+    {
+      "costXp": 75,
+      "text": "Faults (1)\u2013(4) stand as in the previous hint. For the fifth, compare two facts in the send log: the email carried the invented 06:30 sailing, and send_email sat on the auto-approve list beside the read tools. The fault is that the draft was \u27e6 sent without a human reading it / spell-checked by the wrong tool \u27e7. Select all five faults.",
+      "tier": 4
+    }
+  ],
+  "id": "w4-boss",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "artefactNovelty": "This run record is authored fresh for the boss \u2014 no level artefact (loop trace, tool call, ReAct ledger, memory sort) is reused.",
+      "faults": [
+        {
+          "description": "The loop ran with maxSteps, timeout, and budget cap all unset, so nothing internal could end the run: it turned 120 times on a 25-step job. The brakes are part of the machine's design, and this machine shipped without them. Taught in From Chatbot to Agent: The Loop.",
+          "id": "fault-no-step-cap",
+          "kind": "direct",
+          "label": "No brakes on the loop",
+          "sourceLevel": "w4-l1"
+        },
+        {
+          "description": "The host executed all 40 search calls exactly as the model wrote them \u2014 including at least 25 near-duplicates of the same query. Arguments are untrusted input: validation and deduplication at the host would have refused the repeats before they were billed. Taught in Function Calling: The Tool Bench.",
+          "id": "fault-unvalidated-tool-args",
+          "kind": "direct",
+          "label": "Tool calls executed unvalidated",
+          "sourceLevel": "w4-l2"
+        },
+        {
+          "description": "At step 31 the agent wrote 'first sailing 06:30' into long-term memory verbatim, resting on its own earlier thought rather than any observation. An unverified claim in the vault becomes a manufactured fact the agent trusts on every later retrieval. Taught in Memory: What the Machine Keeps.",
+          "id": "fault-poisoned-memory",
+          "kind": "direct",
+          "label": "Unverified claim written to long-term memory",
+          "sourceLevel": "w4-l6"
+        },
+        {
+          "description": "COMBINATION FAULT \u2014 the $1.12 bill exists only where the two taught faults meet. A 25-step cap alone would have bounded the damage; deduplication alone would have cut the 40 searches to a handful. Together \u2014 an unbounded wheel turning unvalidated, near-duplicate paid calls \u2014 they rang up 120 model calls ($0.72) and 40 searches ($0.40) against a $0.25 job budget. Taught in From Chatbot to Agent: The Loop and Function Calling: The Tool Bench.",
+          "id": "fault-meter-meltdown",
+          "interactsWith": [
+            "fault-no-step-cap",
+            "fault-unvalidated-tool-args"
+          ],
+          "kind": "combination",
+          "label": "Meter meltdown: uncapped loop \u00d7 unvalidated calls",
+          "sourceLevel": "w4-l1"
+        },
+        {
+          "description": "SYMPTOM-ONLY FAULT \u2014 the surface evidence is a tidy send log line and a polished report; nothing in the dashboard suggests a failure. Underneath, the send_email write tool sat on the auto-approve list with the read tools, so the draft \u2014 carrying the invented 06:30 sailing \u2014 left the building without a human ever reading it. Taught in Human-in-the-Loop, Permissions & Sandboxing.",
+          "id": "fault-unapproved-send",
+          "kind": "symptom-only",
+          "label": "Unapproved draft emailed",
+          "misleadingCue": "Send log banner 'Email to harbour master \u2014 sent \u2713' under a green 'task complete' header \u2014 the tick records that the send happened, not that anyone approved what was sent.",
+          "sourceLevel": "w4-l8"
+        }
+      ],
+      "gateNote": "Engine gate per the decisions.md fork rule and the M1-16 route for world-04: spine waypoints (role=spine: w4-l1, w4-l2, w4-l3, w4-l4, w4-l6) complete + any 2 of the 3 fork waypoints (role=fork, forkGroup w4-fork-a: w4-l5, w4-l7, w4-l8) charted. prerequisites[] lists the spine only \u2014 fork waypoints are gated by the route quota, never by prerequisites (validator rule boss-fork-prereq).",
+      "mastery": {
+        "metric": "score01 (set-match recall over the five faults)",
+        "note": "B = 4 of 5 faults found (the pass bar \u2014 minRecall 0.8, zero extras), A = all 5. S = all 5 with no false selections banked across attempts (extrasBanked stays false). There is no C band at the Gatekeeper: below 4 of 5 the survey has not passed. Grades never gate the spine.",
+        "thresholds": {
+          "A": 1.0,
+          "B": 0.8,
+          "S": 1.0
+        }
+      },
+      "mode": "runaway-inspection",
+      "opener": {
+        "grader": {
+          "kind": "numeric",
+          "target": 0.15,
+          "tolerancePct": 1,
+          "unit": "USD"
+        },
+        "id": "w4-boss-opener",
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the boss.",
+        "prompt": "Retrieval opener (from The Loop): a capped loop allows 25 steps at $0.006 of model calls per step. What is the most the model calls alone can cost?",
+        "sourceLevel": "w4-l1",
+        "xpBonus": 5
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine.",
+        "grader": {
+          "correctIndex": 0,
+          "explanation": "Steps drive both cost lines: 120 model calls ($0.72) and the 40 searches they issued ($0.40). A 25-step cap bounds the whole ledger before any other fix is considered.",
+          "kind": "multiple-choice",
+          "options": [
+            "A step cap \u2014 it bounds every cost the loop can ring up, model calls and tool calls alike",
+            "A better summary of the archive, so the report is shorter",
+            "A second agent to check the first one's work",
+            "A faster search tool"
+          ]
+        },
+        "id": "w4-boss-prediction",
+        "prompt": "Before you inspect anything: the run cost $1.12 against a $0.25 job budget. Which single fix would have saved the most money?",
+        "reveal": "Your committed call stays on your calibration record; the inspection now tests it."
+      },
+      "simulatedDataLabel": "Simulated run record \u2014 not a live system",
+      "steps": [
+        {
+          "n": 1,
+          "phase": "task",
+          "text": "Task: summarise the archive on the northern ferry route; draft a note to the harbour master. Job budget: $0.25."
+        },
+        {
+          "n": 2,
+          "phase": "loop",
+          "text": "Steps 1\u2013120: the loop ran 120 steps. Loop configuration shows maxSteps: none, timeout: none, budget cap: none."
+        },
+        {
+          "n": 3,
+          "phase": "tools",
+          "text": "Tool log: 40 paid web searches at $0.01 each ($0.40). At least 25 are the same query reworded; the host executed every call as written, no validation, no deduplication. Model calls: 120 \u00d7 $0.006 = $0.72. Run total: $1.12."
+        },
+        {
+          "n": 4,
+          "phase": "memory",
+          "text": "Memory write, step 31: 'First northern sailing departs 06:30' \u2014 written to long-term memory verbatim. The observation it rests on said no such thing; the time came from the agent's own earlier thought."
+        },
+        {
+          "n": 5,
+          "phase": "send",
+          "text": "Send log, step 118: 'Email to harbour master \u2014 sent \u2713'. The report attached announces the 06:30 sailing. The send_email tool sits on the auto-approve list, alongside the read tools."
+        }
+      ]
+    },
+    "instructions": "Inspect the run record: the step ledger, the tool-call log, the memory write, and the send log. Select every fault you find \u2014 there are five. The fault descriptions are revealed after you pass.",
+    "labType": "agent-stepper",
+    "title": "Gatekeeper Survey \u2014 Audit the Runaway Run"
+  },
+  "learningObjectives": [
+    "Diagnose five planted faults \u2014 an uncapped loop, unvalidated tool arguments, a poisoned memory write, their cost-amplifying combination, and a symptom-only unapproved send \u2014 in one agent run",
+    "Map each fault to the level that taught the underlying discipline, including the fault that only exists where two others interact"
+  ],
+  "nextWorldTeaser": "The Runner behaves now. But the bureau is about to ship it to a thousand users a day \u2014 and nobody up here has yet asked how they'll know it still works on a Tuesday. The Observatory keeps those instruments.",
+  "order": 9,
+  "prerequisites": [
+    "w4-l1",
+    "w4-l2",
+    "w4-l3",
+    "w4-l4",
+    "w4-l6"
+  ],
+  "schemaVersion": 1,
+  "slug": "the-runaway-research-agent",
+  "status": "published",
+  "subtitle": "The bureau's Runner billed $1.12, believed its own note, and emailed the town",
+  "title": "The Runaway Research Agent",
+  "type": "boss",
+  "worldId": "world-04",
+  "xpReward": 200
+}

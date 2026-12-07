@@ -1,0 +1,209 @@
+{
+  "challenge": {
+    "artefactLabel": "The agent loop, in order",
+    "grader": {
+      "allowSubstitutions": false,
+      "expected": [
+        "observe",
+        "think",
+        "act",
+        "observe",
+        "stop"
+      ],
+      "kind": "sequence-match"
+    },
+    "passXp": 50,
+    "prompt": "Lay out one full turn of the wheel plus its exit, in order: the five beats a healthy agent loop cycles through before it stops on its goal check."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "First survey note for the Highlands. A chatbot answers once and falls silent. The machines up here do something else: they answer, look at what their answer did, and answer again \u2014 a wheel that keeps turning until the job is done or something stops it. That wheel is the whole invention. An agent is not a new kind of model; it is the model you already know, mounted in a control loop with tools, an environment, and \u2014 if the builder was wise \u2014 brakes."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "loop-trace"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Walk the trace you just ran. Each turn of the wheel has the same four beats: observe (take in the world \u2014 a user message, a tool result, an error), think (the model reasons over everything so far and chooses a move), act (emit a tool call or a reply), and observe again, because the act changed the world. The model's weights never change during the run. Everything the agent 'learns' mid-task lives in the growing context \u2014 the trace itself is the only memory the loop has unless the builder gives it more."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Now the part that separates a machine from a hazard: the stop conditions. A loop with no exit test will turn forever \u2014 re-reading the same page, re-calling the same tool, spending money on every revolution. Production loops carry three brakes: a maximum step count, a wall-clock timeout, and a budget cap on tokens or paid calls. The stop condition is part of the machine's design, not an afterthought, and the boss of this world is what happens to a research agent whose builder fitted none of them."
+      },
+      {
+        "columns": [
+          "Chatbot",
+          "Agent"
+        ],
+        "kind": "comparison",
+        "rows": [
+          {
+            "cells": [
+              "One reply per message",
+              "Many turns per task, self-directed"
+            ],
+            "label": "Turns"
+          },
+          {
+            "cells": [
+              "None \u2014 text in, text out",
+              "Calls tools and reads their results"
+            ],
+            "label": "Tools"
+          },
+          {
+            "cells": [
+              "The conversation so far",
+              "Conversation + environment + tool state"
+            ],
+            "label": "State"
+          },
+          {
+            "cells": [
+              "A wrong answer",
+              "A wrong answer, repeated 100 times at full price"
+            ],
+            "label": "Failure mode"
+          }
+        ]
+      },
+      {
+        "kind": "callout",
+        "text": "Myth: an agent is a smarter model. The model inside the wheel is the same next-token machine from the Token Coast. What changed is the machinery around it \u2014 loop, tools, environment, brakes. Judge an agent by its harness, not its horsepower.",
+        "variant": "myth"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "agent-loop",
+    "stop-conditions",
+    "agent-harness"
+  ],
+  "contentVersion": 1,
+  "departureLine": "The wheel turns \u2014 and now you know what stops it. Next survey: the bench where the wheel reaches for tools.",
+  "difficulty": "beginner",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": null,
+    "reviewer": null,
+    "status": "pending"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Yao et al.",
+      "note": "The ReAct paper: interleaved Thought/Action/Observation traces, few-shot prompted, grounded in a Wikipedia API; on ALFWorld and WebShop it beat imitation/RL baselines by 34 and 10 absolute success-rate points.",
+      "status": "verified",
+      "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2210.03629",
+      "verifiedOn": "2026-12-07",
+      "year": 2022
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "The wheel's beats are in the lesson's first paragraph, in the order the Runner lived them. The last card is not a beat \u2014 it is the exit.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example on a smaller wheel: a thermostat loop reads the room (observe), compares with the target (think), switches the heater (act), then reads the room again \u2014 \u27e6 ___ \u27e7. Your wheel has the same shape; name its fourth beat.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your sequence, nearly laid: observe \u2192 think \u2192 act \u2192 \u27e6 ___ \u27e7 \u2192 stop. The fourth card is the first card again \u2014 the act changed the world, so the wheel looks once more before it may stop.",
+      "tier": 3
+    }
+  ],
+  "id": "w4-l1",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "mastery": {
+        "metric": "score01",
+        "note": "score01 = fraction of the loop sequence placed in the correct order. The loop's order is the level; style points do not exist.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "loop-trace",
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction \u2014 most learners are most wrong exactly when most confident.",
+        "grader": {
+          "correctIndex": 1,
+          "explanation": "A loop's exits are the ones the builder fitted: goal check, max steps, timeout, budget. A model choosing its next token has no reliable 'I am stuck' brake \u2014 the harness must supply it.",
+          "kind": "multiple-choice",
+          "options": [
+            "The model notices it is going in circles and stops on its own",
+            "Nothing in the loop ends it \u2014 it turns until an outside limit (budget, timeout, a human) kills it",
+            "The search tool refuses the tenth identical query",
+            "The context window fills and the task completes itself"
+          ]
+        },
+        "id": "w4-l1-prediction",
+        "prompt": "Before you step the wheel: the Runner is pointed at a question whose answer is not in the archive, and nobody fitted a step cap. What ends the run?",
+        "reveal": "The trace shows a healthy loop stopping at its goal check \u2014 and the counter shows the cap that would have caught it if it hadn't."
+      },
+      "simulatedDataLabel": "Scripted trace of a research agent \u2014 not a live model run",
+      "steps": [
+        {
+          "n": 1,
+          "phase": "observe",
+          "text": "Task arrives: 'When was the harbour bridge built? Answer with a source.'"
+        },
+        {
+          "n": 2,
+          "phase": "think",
+          "text": "I don't hold this fact reliably. I should search the harbour archive before answering."
+        },
+        {
+          "n": 3,
+          "phase": "act",
+          "text": "tool call: search_archive(query='harbour bridge construction year')"
+        },
+        {
+          "n": 4,
+          "phase": "observe",
+          "text": "Tool result: 'Harbour Bridge \u2014 opened to traffic in 1932; construction began 1923.'"
+        },
+        {
+          "n": 5,
+          "phase": "think",
+          "text": "The result answers the question and names a source. No further calls needed."
+        },
+        {
+          "n": 6,
+          "phase": "act",
+          "text": "Final answer: 'Construction began in 1923; the bridge opened in 1932 (harbour archive).' Loop stops: goal met at step 6 of 12."
+        }
+      ]
+    },
+    "instructions": "Step the Highlands Runner through one full task: find when the harbour bridge was built. Watch the four beats repeat \u2014 observe, think, act, observe \u2014 and note the step counter and the brakes fitted to this wheel: 12 steps maximum, then it stops whether or not it is finished.",
+    "labType": "agent-stepper",
+    "title": "The Loop Wheel \u2014 Trace a Research Run"
+  },
+  "learningObjectives": [
+    "Describe an agent as a language model in an observe\u2013think\u2013act control loop, not a new kind of model",
+    "Name the stop conditions every loop needs: max steps, timeout, and budget"
+  ],
+  "order": 1,
+  "prerequisites": [],
+  "role": "spine",
+  "schemaVersion": 1,
+  "slug": "from-chatbot-to-agent",
+  "status": "published",
+  "subtitle": "A model in a control loop \u2014 observe, think, act, and know when to stop",
+  "title": "From Chatbot to Agent: The Loop",
+  "type": "level",
+  "worldId": "world-04",
+  "xpReward": 70
+}
