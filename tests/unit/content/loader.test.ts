@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error — plain-ESM validation core shared with the CLI; no TS types ship with it.
 import { validateAll } from "../../../scripts/lib/content-core.mjs";
-import { getWorld, loadLevels, loadPrices, loadWorlds, parseLevel, sortLevels } from "../../../src/content/loader";
+import { getLevel, getWorld, levelsForWorld, loadLevels, loadLevelsAsync, loadPlacement, loadPrices, loadWorldLevelsAsync, loadWorlds, parseLevel, sortLevels } from "../../../src/content/loader";
 import type { Level } from "../../../src/content/types";
 import { GOOD_OPTIONS, makeLevel } from "./fixtures";
 
@@ -62,12 +62,31 @@ describe("real content tree", () => {
     expect(loadPrices().prices).toEqual([]);
   });
 
-  it("loadLevels finds the 9 World 1 files (M1-T6 landed: 8 levels + boss, sorted)", () => {
-    const levels = loadLevels();
+  it("loadWorldLevelsAsync loads only World 1's chunk (9 files: 8 levels + boss)", async () => {
+    const levels = await loadWorldLevelsAsync("world-01");
     expect(levels).toHaveLength(9);
     expect(levels.every((l) => l.worldId === "world-01")).toBe(true);
     expect(levels[0].id).toBe("w1-l1");
     expect(levels[levels.length - 1].id).toBe("w1-boss");
+  });
+
+  it("loadWorldLevelsAsync returns [] for a world with no content yet", async () => {
+    expect(await loadWorldLevelsAsync("world-02")).toEqual([]);
+  });
+
+  it("loadLevelsAsync loads every world; the sync accessors then read the cache", async () => {
+    const levels = await loadLevelsAsync();
+    expect(levels).toHaveLength(9);
+    expect(loadLevels()).toHaveLength(9);
+    expect(levelsForWorld("world-01")).toHaveLength(9);
+    expect(getLevel("w1-boss")?.type).toBe("boss");
+  });
+
+  it("loadPlacement returns the current placement file (v2 since the M1-15 restructure)", () => {
+    const placement = loadPlacement();
+    expect(placement.schemaVersion).toBe(2);
+    expect(placement.items.filter((i) => i.kind === "mini-lab")).toHaveLength(5);
+    expect(placement.bands).toHaveLength(5);
   });
 
   it("the real worlds.json + prices.json pass full validation", () => {

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error — plain-ESM validation core shared with the CLI; no TS types ship with it.
 import { validateAll, validateContentSet, validateLevelSchema } from "../../../scripts/lib/content-core.mjs";
 import type { Level } from "../../../src/content/types";
-import { GOOD_OPTIONS, makeLevel, makeWorlds, validSet } from "./fixtures";
+import { GOOD_OPTIONS, makeForkedSet, makeLevel, makePlacementV2, makeWorlds, validSet } from "./fixtures";
 
 interface Finding { file: string; field: string; rule: string; message: string }
 interface Result { errors: Finding[]; warnings: Finding[] }
@@ -390,5 +390,179 @@ describe("layer 2 — source & fact-check gates (§5.2/§5.3)", () => {
     const dev = run(set, { ...GOOD_OPTIONS, release: false });
     expect(dev.errors.map((e) => e.rule)).not.toContain("factcheck-gate");
     expect(dev.warnings.map((e) => e.rule)).toContain("factcheck-gate");
+  });
+});
+
+describe("layer 2 — boss transfer audit (panel M1-13)", () => {
+  it("boss-fault-combination: a boss with no combination fault fails (release)", () => {
+    const set = cloneSet();
+    for (const f of set.levels[2].data.lab.config.faults ?? []) delete f.kind;
+    expectRule(set, "boss-fault-combination");
+  });
+
+  it("boss-fault-symptom: a boss with no symptom-only fault fails (release)", () => {
+    const set = cloneSet();
+    for (const f of set.levels[2].data.lab.config.faults ?? []) delete f.kind;
+    expectRule(set, "boss-fault-symptom");
+  });
+
+  it("boss transfer rules only warn in dev for legacy (kind-less) bosses", () => {
+    const set = cloneSet();
+    for (const f of set.levels[2].data.lab.config.faults ?? []) delete f.kind;
+    const dev = run(set, { ...GOOD_OPTIONS, release: false });
+    expect(dev.errors.map((e) => e.rule)).not.toContain("boss-fault-combination");
+    expect(dev.warnings.map((e) => e.rule)).toContain("boss-fault-combination");
+    expect(dev.warnings.map((e) => e.rule)).toContain("boss-fault-symptom");
+  });
+
+  it("boss-fault-interacts-missing: a combination fault must name real sibling faults", () => {
+    const set = cloneSet();
+    const faults = set.levels[2].data.lab.config.faults ?? [];
+    (faults[0] as { interactsWith: string[] }).interactsWith = ["fault-does-not-exist"];
+    expectRule(set, "boss-fault-interacts-missing");
+  });
+
+  it("boss-fault-combination: a combination fault without interactsWith fails", () => {
+    const set = cloneSet();
+    const faults = set.levels[2].data.lab.config.faults ?? [];
+    delete (faults[0] as { interactsWith?: string[] }).interactsWith;
+    expectRule(set, "boss-fault-combination");
+  });
+
+  it("boss-fault-symptom: a symptom-only fault without a misleading cue fails", () => {
+    const set = cloneSet();
+    const faults = set.levels[2].data.lab.config.faults ?? [];
+    delete (faults[2] as { misleadingCue?: string }).misleadingCue;
+    expectRule(set, "boss-fault-symptom");
+  });
+
+  it("boss-artefact-reuse: a boss reusing a level's artefact fails", () => {
+    const set = cloneSet();
+    const boss = set.levels[2].data;
+    const l1 = set.levels[0].data;
+    boss.lab = { ...structuredClone(l1.lab), config: structuredClone(l1.lab.config) };
+    boss.challenge = { ...boss.challenge, prompt: l1.challenge.prompt };
+    expectRule(set, "boss-artefact-reuse");
+  });
+});
+
+describe("layer 2 — forked route (panel M1-16)", () => {
+  it("a complete route-declared world (5 spine + fork of 3) passes clean", () => {
+    const { errors } = run(makeForkedSet());
+    expect(errors).toEqual([]);
+  });
+
+  it("fork-role-count: 6 spine + 2 fork fails", () => {
+    const set = makeForkedSet();
+    set.levels[6].data.role = "spine";
+    delete set.levels[6].data.forkGroup;
+    expectRule(set, "fork-role-count");
+  });
+
+  it("fork-group-multiple: two fork groups in one world fails", () => {
+    const set = makeForkedSet();
+    set.levels[7].data.forkGroup = "w1-fork-b";
+    expectRule(set, "fork-group-multiple");
+  });
+
+  it("fork-group-missing: a fork level without a forkGroup fails", () => {
+    const set = makeForkedSet();
+    delete set.levels[6].data.forkGroup;
+    expectRule(set, "fork-group-missing");
+  });
+
+  it("fork-group-on-spine: a spine level carrying a forkGroup fails", () => {
+    const set = makeForkedSet();
+    set.levels[0].data.forkGroup = "w1-fork-a";
+    expectRule(set, "fork-group-on-spine");
+  });
+
+  it("fork-quota-range: a quota larger than the fork group fails", () => {
+    const set = makeForkedSet();
+    const w = set.worlds.worlds[0] as { route: { forkQuota: number } };
+    w.route.forkQuota = 4;
+    expectRule(set, "fork-quota-range");
+  });
+
+  it("boss-fork-prereq: fork levels must not be boss prerequisites", () => {
+    const set = makeForkedSet();
+    set.levels[8].data.prerequisites = [...set.levels[8].data.prerequisites, "w1-l6"];
+    expectRule(set, "boss-fork-prereq");
+  });
+
+  it("boss-prereq-incomplete still fires for a missing spine level in a forked world", () => {
+    const set = makeForkedSet();
+    set.levels[8].data.prerequisites = set.levels[8].data.prerequisites.filter((p) => p !== "w1-l3");
+    expectRule(set, "boss-prereq-incomplete");
+  });
+});
+
+describe("layer 2 — placement v2 (panel M1-15)", () => {
+  const runPlacement = (placement: unknown) =>
+    validateAll({ placement }, GOOD_OPTIONS) as Result;
+
+  it("a valid v2 placement passes with zero errors", () => {
+    const { errors } = runPlacement(makePlacementV2());
+    expect(errors).toEqual([]);
+  });
+
+  it("placement-mini-lab-count: fewer than 5 mini-labs fails", () => {
+    const p = makePlacementV2();
+    p.items = p.items.filter((i) => i.id !== "p-boundary-cost");
+    expect(runPlacement(p).errors.map((e) => e.rule)).toContain("placement-mini-lab-count");
+  });
+
+  it("placement-boundary-coverage: a missing boundary world fails", () => {
+    const p = makePlacementV2();
+    (p.items[4] as { worldId: string }).worldId = "world-03";
+    expect(runPlacement(p).errors.map((e) => e.rule)).toContain("placement-boundary-coverage");
+  });
+
+  it("placement-boundary-grader: each boundary has its named grader kind", () => {
+    const p = makePlacementV2();
+    (p.items[2] as { grader: unknown }).grader = { kind: "numeric", target: 2, tolerancePct: 5, unit: "docs" };
+    expect(runPlacement(p).errors.map((e) => e.rule)).toContain("placement-boundary-grader");
+  });
+
+  it("placement-mini-lab-type: a mini-lab without labType fails", () => {
+    const p = makePlacementV2();
+    delete (p.items[0] as { labType?: string }).labType;
+    expect(runPlacement(p).errors.map((e) => e.rule)).toContain("placement-mini-lab-type");
+  });
+
+  it("placement-mc-cap: more than 6 MC screen items fails", () => {
+    const p = makePlacementV2();
+    const mc = p.items[p.items.length - 1];
+    for (let n = 0; n < 6; n++) p.items.push({ ...structuredClone(mc), id: `p-screen-extra-${n}` });
+    expect(runPlacement(p).errors.map((e) => e.rule)).toContain("placement-mc-cap");
+  });
+
+  it("placement-mc-screen-flag: an MC item without screenOnly fails", () => {
+    const p = makePlacementV2();
+    delete (p.items[p.items.length - 1] as { screenOnly?: boolean }).screenOnly;
+    expect(runPlacement(p).errors.map((e) => e.rule)).toContain("placement-mc-screen-flag");
+  });
+
+  it("placement-bands: missing bands fails", () => {
+    const p = makePlacementV2() as Partial<ReturnType<typeof makePlacementV2>>;
+    delete p.bands;
+    expect(runPlacement(p).errors.map((e) => e.rule)).toContain("placement-bands");
+  });
+
+  it("placement-v1-deprecated: a v1 file warns but does not error", () => {
+    const { errors, warnings } = runPlacement({
+      schemaVersion: 1,
+      items: [
+        {
+          id: "p-legacy",
+          worldId: "world-01",
+          kind: "multiple-choice",
+          prompt: "Legacy item?",
+          grader: { kind: "multiple-choice", options: ["a", "b"], correctIndex: 0, explanation: "Legacy." },
+        },
+      ],
+    });
+    expect(errors).toEqual([]);
+    expect(warnings.map((e) => e.rule)).toContain("placement-v1-deprecated");
   });
 });

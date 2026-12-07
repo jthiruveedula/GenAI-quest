@@ -45,10 +45,24 @@ export interface Concept {
   blocks: ConceptBlock[];
 }
 
+/** Panel M1-13 transfer audit: how a planted boss fault manifests. */
+export type FaultKind = "direct" | "combination" | "symptom-only";
+
 export interface BossFault {
   id: string;
   description: string;
   sourceLevel: string;
+  /**
+   * M1-13 classification. Optional for pre-M1-13 content; the validator
+   * enforces the per-boss quotas (≥1 combination, ≥1 symptom-only) as a
+   * warning in dev builds and an error in release builds until content
+   * migrates, then as an error whenever any fault declares a kind.
+   */
+  kind?: FaultKind;
+  /** For kind "combination": ids of the other faults it interacts with. */
+  interactsWith?: string[];
+  /** For kind "symptom-only": the surface cue that points the wrong way. */
+  misleadingCue?: string;
 }
 
 export interface LabConfig {
@@ -121,6 +135,22 @@ export interface Level {
   status: ContentStatus;
   contentVersion: number;
   factCheck: FactCheck;
+  /**
+   * Panel M1-16 forked route. "spine" waypoints are required for the boss
+   * gate; "fork" waypoints form the world's fork group (the engine gates
+   * the boss on charting route.forkQuota of them, not on prerequisites).
+   * Optional for pre-M1-16 content; enforced once a world declares a route.
+   */
+  role?: "spine" | "fork";
+  /** Fork-group id shared by the fork levels of one world (role "fork"). */
+  forkGroup?: string;
+}
+
+/** Panel M1-16: a world's forked-route declaration (content expresses the quota; the engine enforces it). */
+export interface WorldRoute {
+  spineCount: number;
+  forkGroupSize: number;
+  forkQuota: number;
 }
 
 export interface WorldInfo {
@@ -131,6 +161,7 @@ export interface WorldInfo {
   subtitle: string;
   bossId: string;
   bossTitle: string;
+  route?: WorldRoute;
 }
 
 export interface WorldsIndex {
@@ -151,4 +182,45 @@ export interface PricesIndex {
   schemaVersion: 1;
   note?: string;
   prices: PriceRow[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Placement (panel M1-15)                                             */
+/*                                                                     */
+/* MIGRATION NOTE for the T10 runner: placement.json is versioned.     */
+/* v1 (legacy) = MC-total bands — do not build new UI on it. v2 = 5    */
+/* mini-lab items (one per boundary world-01..world-05, each graded    */
+/* by its boundary grader kind) + ≤6 MC screen items (screenOnly,      */
+/* never band-moving) + `bands` defined over mini-lab scores only.     */
+/* The runner scores each mini-lab with grade() and compares score01   */
+/* against bands[] for the per-boundary Proven / Not proven verdict.   */
+/* ------------------------------------------------------------------ */
+
+export type PlacementBoundaryWorldId = "world-01" | "world-02" | "world-03" | "world-04" | "world-05";
+
+export interface PlacementItem {
+  id: string;
+  worldId: WorldId;
+  kind: "multiple-choice" | "mini-lab";
+  prompt: string;
+  grader: GraderSpec;
+  /** v2 mini-labs: the lab shell that runs the scenario. */
+  labType?: LabType;
+  /** v2: true on MC screen items — they never contribute to bands. */
+  screenOnly?: boolean;
+  /** v2 mini-labs: scenario configuration passed to the lab shell. */
+  config?: Record<string, unknown>;
+}
+
+export interface PlacementBand {
+  worldId: PlacementBoundaryWorldId;
+  /** Mini-lab score01 at or above which this boundary is proven. */
+  minScore01: number;
+}
+
+export interface PlacementIndex {
+  schemaVersion: 1 | 2;
+  items: PlacementItem[];
+  /** v2 only: one band per boundary, defined over mini-lab scores. */
+  bands?: PlacementBand[];
 }

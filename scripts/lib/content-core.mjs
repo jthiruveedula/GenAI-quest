@@ -18,6 +18,7 @@
  * module fails with an explicit message instead of a stack trace.
  */
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -103,6 +104,50 @@ export function validateIndexSchema(kind, data) {
 }
 
 const err = (file, field, rule, message) => ({ file, field, rule, message });
+
+/** Panel M1-15: the grader kind each placement boundary is proven with. */
+export const PLACEMENT_BOUNDARY_GRADERS = {
+  "world-01": "numeric",
+  "world-02": "state-predicate",
+  "world-03": "set-match",
+  "world-04": "sequence-match",
+  "world-05": "numeric",
+};
+export const PLACEMENT_BOUNDARY_WORLDS = Object.keys(PLACEMENT_BOUNDARY_GRADERS);
+export const PLACEMENT_MC_CAP = 6;
+
+/** Deterministic JSON stringify (sorted keys) for artefact fingerprints. */
+function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+/**
+ * Panel M1-13 (a): a level's artefact fingerprint — the hash of its lab
+ * scenario (lab type + scenario config + challenge prompt). Boss faults
+ * and the simulated-data label are excluded: the fault list is the
+ * boss's answer key, not its artefact. An explicit `lab.config.artefactId`
+ * overrides the hash identity when present.
+ */
+export function artefactFingerprint(lv) {
+  const config = { ...(lv?.lab?.config ?? {}) };
+  delete config.faults;
+  delete config.simulatedDataLabel;
+  const artefactId = config.artefactId ?? null;
+  delete config.artefactId;
+  const payload = canonical({
+    labType: lv?.lab?.labType ?? null,
+    config,
+    prompt: lv?.challenge?.prompt ?? null,
+  });
+  return { id: artefactId, hash: createHash("sha256").update(payload).digest("hex").slice(0, 16) };
+}
 
 function worldNum(worldId) {
   return Number(String(worldId).slice(-2));
@@ -286,6 +331,48 @@ export function validateContentSet(input, options = {}) {
       if (gk !== "state-predicate" && gk !== "set-match") {
         errors.push(err(file, "challenge.grader.kind", "boss-grader-kind", `boss challenges grade with state-predicate or set-match (§5.3), got ${gk}`));
       }
+
+      /* Panel M1-13 (b)+(c): transfer audit — ≥1 combination fault and
+       * ≥1 symptom-only fault per boss. Migration gating mirrors the
+       * factCheck gate: a boss whose faults declare NO kind is legacy
+       * content (warning in dev, error in release); once any fault
+       * declares a kind, partial migration is a hard error. */
+      if (Array.isArray(faults)) {
+        const faultIds = new Set(faults.map((f) => f.id));
+        const declared = faults.filter((f) => f.kind);
+        const gate = (field, rule, message) => {
+          const finding = err(file, field, rule, message);
+          if (release || declared.length > 0) errors.push(finding);
+          else warnings.push({ ...finding, message: `${message} — warning in dev builds until content migrates (M1-13), error in release builds` });
+        };
+        const combos = faults.filter((f) => f.kind === "combination");
+        if (combos.length === 0) {
+          gate("lab.config.faults", "boss-fault-combination", `boss ${lv.id} has no combination fault — M1-13 requires at least one fault that only manifests when two taught faults interact`);
+        }
+        combos.forEach((f, i) => {
+          const idx = faults.indexOf(f);
+          void i;
+          if (!Array.isArray(f.interactsWith) || f.interactsWith.length === 0) {
+            errors.push(err(file, `lab.config.faults.${idx}.interactsWith`, "boss-fault-combination", `combination fault ${f.id} must name the faults it interacts with (interactsWith)`));
+          } else {
+            for (const other of f.interactsWith) {
+              if (other === f.id || !faultIds.has(other)) {
+                errors.push(err(file, `lab.config.faults.${idx}.interactsWith`, "boss-fault-interacts-missing", `combination fault ${f.id} interactsWith "${other}", which is not another fault of this boss`));
+              }
+            }
+          }
+        });
+        const symptoms = faults.filter((f) => f.kind === "symptom-only");
+        if (symptoms.length === 0) {
+          gate("lab.config.faults", "boss-fault-symptom", `boss ${lv.id} has no symptom-only fault — M1-13 requires at least one fault visible only as a symptom, with a misleading surface cue`);
+        }
+        symptoms.forEach((f) => {
+          const idx = faults.indexOf(f);
+          if (!f.misleadingCue) {
+            errors.push(err(file, `lab.config.faults.${idx}.misleadingCue`, "boss-fault-symptom", `symptom-only fault ${f.id} must name its misleading surface cue (misleadingCue)`));
+          }
+        });
+      }
     }
 
     /* goDeeper rules (§5.3): unconfirmed never ships published; W5 freshness. */
@@ -334,11 +421,28 @@ export function validateContentSet(input, options = {}) {
       }
     }
     if (lv.type === "boss") {
-      const expected = levelIdsByWorld.get(lv.worldId) ?? new Set();
+      const worldLevels = [...(levelIdsByWorld.get(lv.worldId) ?? [])]
+        .map((id) => byId.get(id))
+        .filter(Boolean);
+      const routeDeclared =
+        worldById.get(lv.worldId)?.route != null || worldLevels.some((t) => t.role);
+      /* M1-16: in a route-declared world the boss gate is spine + fork
+       * quota — prerequisites must list the spine levels only; fork
+       * levels are gated by the engine's quota, never by prerequisites. */
+      const expected = new Set(
+        worldLevels.filter((t) => !routeDeclared || t.role !== "fork").map((t) => t.id),
+      );
       const have = new Set(lv.prerequisites ?? []);
       for (const id of expected) {
         if (!have.has(id)) {
-          errors.push(err(file, "prerequisites", "boss-prereq-incomplete", `boss prerequisite list is missing ${id} — a boss requires all levels in its world (§5.2)`));
+          errors.push(err(file, "prerequisites", "boss-prereq-incomplete", `boss prerequisite list is missing ${id} — a boss requires ${routeDeclared ? "every spine level" : "all levels"} in its world (§5.2/M1-16)`));
+        }
+      }
+      if (routeDeclared) {
+        for (const t of worldLevels) {
+          if (t.role === "fork" && have.has(t.id)) {
+            errors.push(err(file, "prerequisites", "boss-fork-prereq", `boss prerequisites include fork level ${t.id} — fork levels are gated by the route quota (M1-16), not by prerequisites`));
+          }
         }
       }
     }
@@ -416,8 +520,124 @@ export function validateContentSet(input, options = {}) {
         errors.push(err(`content/worlds/${worldId}`, "xpReward", "world-xp-total", `${worldId} totals ${total} XP; §7.1 expects ${WORLD_XP_MIN}–${WORLD_XP_MAX} per complete world`));
       }
     }
+
+    /* Panel M1-13 (a): a boss artefact must be a NEW surface — its lab
+     * scenario fingerprint may not equal any level artefact in the world. */
+    for (const bossEntry of bosses) {
+      const bf = artefactFingerprint(bossEntry.data);
+      for (const { data: lv, file } of entries) {
+        if (lv.type !== "level") continue;
+        const lf = artefactFingerprint(lv);
+        if ((bf.id && lf.id && bf.id === lf.id) || bf.hash === lf.hash) {
+          errors.push(err(bossEntry.file, "lab", "boss-artefact-reuse", `boss ${bossEntry.data.id} reuses the artefact of ${lv.id} (${bf.id ? `artefactId ${bf.id}` : `scenario hash ${bf.hash}`}) — M1-13 requires a new surface, not a level's artefact`));
+        }
+      }
+    }
+
+    /* Panel M1-16: forked route structure. Enforced once a world opts in
+     * (route in worlds.json or any role on its levels); a complete world
+     * that has not opted in yet only warns. */
+    {
+      const world = worldById.get(worldId);
+      const route = world?.route ?? null;
+      const levelEntries = entries.filter((e) => e.data.type === "level");
+      const routeDeclared = route != null || levelEntries.some((e) => e.data.role);
+      if (routeDeclared) {
+        const spineCount = route?.spineCount ?? 5;
+        const forkGroupSize = route?.forkGroupSize ?? 3;
+        const spine = levelEntries.filter((e) => e.data.role !== "fork");
+        const fork = levelEntries.filter((e) => e.data.role === "fork");
+        if (spine.length !== spineCount || fork.length !== forkGroupSize) {
+          errors.push(err(`content/worlds/${world?.folder ?? worldId}`, "role", "fork-role-count", `${worldId} route declares ${spineCount} spine + ${forkGroupSize} fork, but content has ${spine.length} spine + ${fork.length} fork (M1-16)`));
+        }
+        for (const e of spine) {
+          if (e.data.forkGroup) {
+            errors.push(err(e.file, "forkGroup", "fork-group-on-spine", `spine level ${e.data.id} sets forkGroup ${e.data.forkGroup} — only fork levels belong to a fork group (M1-16)`));
+          }
+        }
+        const groups = new Set();
+        for (const e of fork) {
+          if (!e.data.forkGroup) {
+            errors.push(err(e.file, "forkGroup", "fork-group-missing", `fork level ${e.data.id} has no forkGroup — all fork levels in a world share one fork group (M1-16)`));
+          } else {
+            groups.add(e.data.forkGroup);
+          }
+        }
+        if (groups.size > 1) {
+          errors.push(err(`content/worlds/${world?.folder ?? worldId}`, "forkGroup", "fork-group-multiple", `${worldId} has ${groups.size} fork groups (${[...groups].join(", ")}) — exactly one fork group per world (M1-16)`));
+        }
+        if (route && (route.forkQuota < 1 || route.forkQuota > forkGroupSize)) {
+          errors.push(err("content/worlds.json", `worlds.${worldId}.route.forkQuota`, "fork-quota-range", `forkQuota ${route.forkQuota} must be between 1 and the fork group size ${forkGroupSize} (M1-16)`));
+        }
+      } else if (levelEntries.length === 8 && bosses.length === 1) {
+        warnings.push(err(`content/worlds/${world?.folder ?? worldId}`, "role", "fork-structure-undeclared", `${worldId} is a complete world with no forked route declared — M1-16 worlds carry 5 spine + a fork group of 3; declare route in worlds.json and role/forkGroup on its levels`));
+      }
+    }
   }
 
+  return { errors, warnings };
+}
+
+/**
+ * Placement rules (panel M1-15). Layer 1 (schema) runs in validateAll;
+ * this is the custom layer. v1 files are legacy: they warn, never error,
+ * until the content wave restructures them. v2 files are held to the
+ * full performance-first contract.
+ *
+ * @returns {{errors: object[], warnings: object[]}}
+ */
+export function validatePlacement(placement) {
+  const errors = [];
+  const warnings = [];
+  const file = "content/placement.json";
+  if (!placement) return { errors, warnings };
+  if (placement.schemaVersion === 1) {
+    warnings.push(err(file, "schemaVersion", "placement-v1-deprecated", "placement.json is schemaVersion 1 (MC-total bands). M1-15 replaces it with performance-first v2: 5 mini-labs + bands over mini-lab scores. Restructure pending (content wave / T10 migration)."));
+    return { errors, warnings };
+  }
+  if (placement.schemaVersion !== 2) return { errors, warnings };
+
+  const items = Array.isArray(placement.items) ? placement.items : [];
+  const miniLabs = items.filter((i) => i.kind === "mini-lab");
+  const mc = items.filter((i) => i.kind === "multiple-choice");
+
+  if (miniLabs.length !== PLACEMENT_BOUNDARY_WORLDS.length) {
+    errors.push(err(file, "items", "placement-mini-lab-count", `v2 placement needs exactly ${PLACEMENT_BOUNDARY_WORLDS.length} mini-lab items (one per boundary), got ${miniLabs.length} (M1-15)`));
+  }
+  const covered = new Set(miniLabs.map((i) => i.worldId));
+  for (const w of PLACEMENT_BOUNDARY_WORLDS) {
+    if (!covered.has(w)) {
+      errors.push(err(file, "items", "placement-boundary-coverage", `no mini-lab proves the ${w} boundary (M1-15)`));
+    }
+  }
+  miniLabs.forEach((item, i) => {
+    if (!item.labType) {
+      errors.push(err(file, `items.${i}.labType`, "placement-mini-lab-type", `mini-lab ${item.id} has no labType — the T10 runner mounts it through a T9 lab shell (M1-15)`));
+    }
+    const expected = PLACEMENT_BOUNDARY_GRADERS[item.worldId];
+    if (expected && item.grader?.kind !== expected) {
+      errors.push(err(file, `items.${i}.grader.kind`, "placement-boundary-grader", `the ${item.worldId} boundary is proven with a ${expected} grader (M1-15), got ${item.grader?.kind}`));
+    }
+  });
+
+  if (mc.length > PLACEMENT_MC_CAP) {
+    errors.push(err(file, "items", "placement-mc-cap", `v2 placement allows at most ${PLACEMENT_MC_CAP} multiple-choice screen items, got ${mc.length} (M1-15)`));
+  }
+  items.forEach((item, i) => {
+    if (item.kind === "multiple-choice" && item.screenOnly !== true) {
+      errors.push(err(file, `items.${i}.screenOnly`, "placement-mc-screen-flag", `multiple-choice item ${item.id} must be flagged screenOnly: true — MC items never move bands (M1-15)`));
+    }
+  });
+
+  const bands = Array.isArray(placement.bands) ? placement.bands : null;
+  if (!bands) {
+    errors.push(err(file, "bands", "placement-bands", "v2 placement must define `bands` over mini-lab scores — one per boundary world (M1-15)"));
+  } else {
+    const bandWorlds = new Set(bands.map((b) => b.worldId));
+    if (bands.length !== PLACEMENT_BOUNDARY_WORLDS.length || PLACEMENT_BOUNDARY_WORLDS.some((w) => !bandWorlds.has(w))) {
+      errors.push(err(file, "bands", "placement-bands", `bands must cover exactly the ${PLACEMENT_BOUNDARY_WORLDS.length} boundary worlds (${PLACEMENT_BOUNDARY_WORLDS.join(", ")}), got ${bands.map((b) => b.worldId).join(", ") || "none"} (M1-15)`));
+    }
+  }
   return { errors, warnings };
 }
 
@@ -442,6 +662,9 @@ export function validateAll(input, options = {}) {
     for (const f of validateIndexSchema("placement", input.placement)) {
       errors.push({ file: "content/placement.json", ...f });
     }
+    const placement = validatePlacement(input.placement);
+    errors.push(...placement.errors);
+    warnings.push(...placement.warnings);
   }
   for (const { data, file } of input.levels ?? []) {
     for (const f of validateLevelSchema(data)) errors.push({ file, ...f });

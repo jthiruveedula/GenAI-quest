@@ -1,15 +1,29 @@
 /**
- * Content loader — GenAI Quest M1-T5 (architecture §5.1).
+ * Content loader — GenAI Quest M1-T5, per-world splitting panel fix wave.
  *
- * Discovers level files by glob: adding a level = adding one JSON file
- * under content/worlds/<world-folder>/, nothing else. Files arrive
- * AJV-validated by `npm run validate` at build time; the guard here is a
- * light structural check so a malformed file fails loudly in dev instead
- * of rendering garbage. Sorting is by world order, then `order` in-world
- * (bosses carry the max order, so they sort last — validated in §5.4).
+ * Level content is loaded PER WORLD through lazy `import.meta.glob`
+ * imports: each world's JSON files form their own chunk(s), fetched only
+ * when that world is loaded, instead of one eager glob baking every level
+ * into the entry chunk. The world index (worlds.json) and price table
+ * stay eager — they are tiny and the shell header needs them synchronously.
+ *
+ * API shape:
+ *  - Async (the real path): `loadWorldLevelsAsync(worldId)` loads one
+ *    world's chunk; `loadLevelsAsync()` loads all worlds. Both populate
+ *    the cache the sync accessors read.
+ *  - Sync (cache-backed): `loadLevels()`, `levelsForWorld()`, `getLevel()`
+ *    return whatever has been loaded so far (empty before the first
+ *    async load). App code must await the async loader for a world
+ *    before reading it synchronously — T8's player/map migration.
+ *  - Pure helpers (`parseLevel`, `sortLevels`) are unchanged and remain
+ *    the synchronous test surface.
+ *
+ * Files arrive AJV-validated by `npm run validate` at build time; the
+ * guard here is a light structural check so a malformed file fails
+ * loudly in dev instead of rendering garbage.
  */
 
-import type { Level, PricesIndex, WorldInfo, WorldsIndex } from "./types";
+import type { Level, PlacementIndex, PricesIndex, WorldInfo, WorldsIndex } from "./types";
 
 export * from "./types";
 
@@ -22,8 +36,8 @@ declare global {
   interface ImportMeta {
     glob: (
       pattern: string,
-      options: { eager: true },
-    ) => Record<string, unknown>;
+      options?: { eager?: boolean },
+    ) => Record<string, unknown> | Record<string, () => Promise<unknown>>;
   }
 }
 
@@ -34,9 +48,24 @@ function defaultExport(mod: unknown): unknown {
   return mod;
 }
 
-const levelModules = import.meta.glob("../../content/worlds/**/*.json", { eager: true });
-const worldIndexModules = import.meta.glob("../../content/worlds.json", { eager: true });
-const priceModules = import.meta.glob("../../content/prices.json", { eager: true });
+/* Per-world lazy globs. Patterns must be literals for Vite to transform
+ * them; the folder names mirror content/worlds.json (validated for
+ * consistency by the folder-world-mismatch rule). One entry per world:
+ * loading a world fetches only that world's chunk(s). */
+type LazyModules = Record<string, () => Promise<unknown>>;
+
+const WORLD_LEVEL_LOADERS: Record<string, LazyModules> = {
+  "world-01": import.meta.glob("../../content/worlds/world-01-foundations/*.json") as LazyModules,
+  "world-02": import.meta.glob("../../content/worlds/world-02-prompting/*.json") as LazyModules,
+  "world-03": import.meta.glob("../../content/worlds/world-03-rag/*.json") as LazyModules,
+  "world-04": import.meta.glob("../../content/worlds/world-04-agents/*.json") as LazyModules,
+  "world-05": import.meta.glob("../../content/worlds/world-05-production/*.json") as LazyModules,
+  "world-06": import.meta.glob("../../content/worlds/world-06-advanced/*.json") as LazyModules,
+};
+
+const worldIndexModules = import.meta.glob("../../content/worlds.json", { eager: true }) as Record<string, unknown>;
+const priceModules = import.meta.glob("../../content/prices.json", { eager: true }) as Record<string, unknown>;
+const placementModules = import.meta.glob("../../content/placement.json", { eager: true }) as Record<string, unknown>;
 
 const REQUIRED_KEYS: (keyof Level)[] = [
   "schemaVersion", "id", "worldId", "slug", "order", "type", "title",
@@ -72,16 +101,51 @@ export function sortLevels(levels: Level[]): Level[] {
   });
 }
 
-let cachedLevels: Level[] | null = null;
+/* ------------------------------------------------------------------ */
+/* Async per-world loading (populates the sync cache)                  */
+/* ------------------------------------------------------------------ */
 
-/** All level + boss files on disk, sorted by world/order. */
+const worldCache = new Map<string, Level[]>();
+const worldPending = new Map<string, Promise<Level[]>>();
+
+/** Load one world's level files (its own chunk) and cache them, sorted. */
+export function loadWorldLevelsAsync(worldId: string): Promise<Level[]> {
+  const cached = worldCache.get(worldId);
+  if (cached) return Promise.resolve(cached);
+  const pending = worldPending.get(worldId);
+  if (pending) return pending;
+  const loaders = WORLD_LEVEL_LOADERS[worldId] ?? {};
+  const promise = Promise.all(
+    Object.entries(loaders).map(async ([path, load]) =>
+      parseLevel(defaultExport(await load()), path),
+    ),
+  ).then((levels) => {
+    const sorted = sortLevels(levels);
+    worldCache.set(worldId, sorted);
+    worldPending.delete(worldId);
+    return sorted;
+  });
+  worldPending.set(worldId, promise);
+  return promise;
+}
+
+/** Load every world's levels (all chunks) and cache them, sorted. */
+export async function loadLevelsAsync(): Promise<Level[]> {
+  const worlds = await Promise.all(Object.keys(WORLD_LEVEL_LOADERS).map(loadWorldLevelsAsync));
+  return sortLevels(worlds.flat());
+}
+
+/* ------------------------------------------------------------------ */
+/* Sync cache-backed accessors                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * All levels loaded so far, sorted by world/order. Empty until the
+ * first async load — app code must await `loadWorldLevelsAsync` (or
+ * `loadLevelsAsync`) for the worlds it renders.
+ */
 export function loadLevels(): Level[] {
-  if (cachedLevels) return cachedLevels;
-  const levels = Object.entries(levelModules).map(([path, mod]) =>
-    parseLevel(defaultExport(mod), path),
-  );
-  cachedLevels = sortLevels(levels);
-  return cachedLevels;
+  return sortLevels([...worldCache.values()].flat());
 }
 
 export function loadPublishedLevels(): Level[] {
@@ -93,7 +157,7 @@ export function getLevel(id: string): Level | undefined {
 }
 
 export function levelsForWorld(worldId: string): Level[] {
-  return loadLevels().filter((l) => l.worldId === worldId);
+  return worldCache.get(worldId) ?? [];
 }
 
 let cachedWorlds: WorldInfo[] | null = null;
@@ -116,4 +180,14 @@ export function loadPrices(): PricesIndex {
   const mod = Object.values(priceModules)[0];
   if (!mod) return { schemaVersion: 1, prices: [] };
   return defaultExport(mod) as PricesIndex;
+}
+
+/**
+ * The placement assessment (content/placement.json). Versioned — see the
+ * M1-15 migration note on PlacementIndex in types.ts before consuming.
+ */
+export function loadPlacement(): PlacementIndex {
+  const mod = Object.values(placementModules)[0];
+  if (!mod) return { schemaVersion: 1, items: [] };
+  return defaultExport(mod) as PlacementIndex;
 }

@@ -163,9 +163,9 @@ export function validSet(): { worlds: WorldsIndex; levels: LevelEntry[] } {
       config: {
         simulatedDataLabel: "Simulated pipeline state — not a live system",
         faults: [
-          { id: "fault-context-overflow", description: "Prompt plus history exceeds the context window.", sourceLevel: "w1-l1" },
-          { id: "fault-temperature", description: "Temperature 1.8 on factual answers.", sourceLevel: "w1-l2" },
-          { id: "fault-char-pricing", description: "Budget priced in characters, not tokens.", sourceLevel: "w1-l1" },
+          { id: "fault-context-overflow", description: "Prompt plus history exceeds the context window.", sourceLevel: "w1-l1", kind: "combination", interactsWith: ["fault-temperature"] },
+          { id: "fault-temperature", description: "Temperature 1.8 on factual answers.", sourceLevel: "w1-l2", kind: "direct" },
+          { id: "fault-char-pricing", description: "Budget priced in characters, not tokens.", sourceLevel: "w1-l1", kind: "symptom-only", misleadingCue: "The invoice looks like a pricing-tier change, not a counting error" },
         ],
       },
       completableOffline: true,
@@ -202,6 +202,74 @@ export function validSet(): { worlds: WorldsIndex; levels: LevelEntry[] } {
       { data: l2, file: "content/worlds/world-01-foundations/02-tokens-and-tokenizers.json", folder: "world-01-foundations" },
       { data: boss, file: "content/worlds/world-01-foundations/boss.json", folder: "world-01-foundations" },
     ],
+  };
+}
+
+/**
+ * A complete, route-declared World 1 (panel M1-16): 5 spine + one fork
+ * group of 3 + boss whose prerequisites list the spine levels only.
+ */
+export function makeForkedSet(): { worlds: WorldsIndex; levels: LevelEntry[] } {
+  const worlds = makeWorlds();
+  worlds.worlds[0] = { ...worlds.worlds[0], route: { spineCount: 5, forkGroupSize: 3, forkQuota: 2 } };
+  const entry = (data: Level): LevelEntry => ({
+    data,
+    file: `content/worlds/world-01-foundations/${data.slug}.json`,
+    folder: "world-01-foundations",
+  });
+  const levels: Level[] = [];
+  for (let n = 1; n <= 8; n++) {
+    const fork = n > 5;
+    levels.push(
+      makeLevel({
+        id: `w1-l${n}`,
+        slug: `waypoint-${n}`,
+        order: n,
+        title: `Waypoint ${n}`,
+        prerequisites: n === 1 ? [] : [`w1-l${n - 1}`],
+        role: fork ? "fork" : "spine",
+        ...(fork ? { forkGroup: "w1-fork-a" } : {}),
+      }),
+    );
+  }
+  const bossBase = validSet().levels[2].data;
+  const boss = makeLevel({
+    ...bossBase,
+    order: 9,
+    prerequisites: ["w1-l1", "w1-l2", "w1-l3", "w1-l4", "w1-l5"],
+  });
+  return { worlds, levels: [...levels.map(entry), entry(boss)] };
+}
+
+/** A valid placement v2 file (panel M1-15): 5 boundary mini-labs + 2 MC screen items + bands. */
+export function makePlacementV2() {
+  const miniLab = (
+    id: string,
+    worldId: string,
+    labType: string,
+    grader: unknown,
+  ) => ({ id, worldId, kind: "mini-lab", prompt: `Prove the ${worldId} boundary.`, labType, grader });
+  return {
+    schemaVersion: 2,
+    items: [
+      miniLab("p-boundary-tokens", "world-01", "tokenizer", { kind: "numeric", target: 10, tolerancePct: 5, unit: "tokens" }),
+      miniLab("p-boundary-sampling", "world-02", "sampling-visualizer", {
+        kind: "state-predicate",
+        checks: [{ path: "temperature", op: "lte", value: 0.3 }],
+      }),
+      miniLab("p-boundary-retrieval", "world-03", "chunking-retrieval", { kind: "set-match", expected: ["doc-a", "doc-b"], allowExtras: false }),
+      miniLab("p-boundary-agent-trace", "world-04", "agent-stepper", { kind: "sequence-match", expected: ["plan", "act", "observe"], allowSubstitutions: false }),
+      miniLab("p-boundary-cost", "world-05", "cost-calculator", { kind: "numeric", target: 5, tolerancePct: 10, unit: "usd" }),
+      {
+        id: "p-screen-tokens",
+        worldId: "world-01",
+        kind: "multiple-choice",
+        prompt: "Which statement about tokens is correct?",
+        screenOnly: true,
+        grader: { kind: "multiple-choice", options: ["A token is always one word", "A token is a vocabulary piece"], correctIndex: 1, explanation: "Tokens are vocabulary pieces." },
+      },
+    ],
+    bands: ["world-01", "world-02", "world-03", "world-04", "world-05"].map((worldId) => ({ worldId, minScore01: 0.6 })),
   };
 }
 
