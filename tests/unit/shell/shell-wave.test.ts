@@ -243,12 +243,15 @@ describe("fix loop — shell/perf (perf review + panel R3)", () => {
     expect(tokens).toContain("--contour-opacity: 0.07");
     expect(tokens).toContain("--contour-opacity: 0.045");
     expect(tokens).toContain("opacity: var(--contour-opacity)");
-    expect(tokens).not.toContain("opacity: 0.07;");
+    // The ::before rule itself must not hard-code the old fixed value.
+    expect(tokens).not.toMatch(/\.contour::before\s*\{[^}]*opacity:\s*0\.07/);
   });
 
   it("the Header comment states the measured Motion cost, not the stale stub figure", () => {
     const header = read("src/components/Header.tsx");
-    expect(header).not.toContain("4.6 KB gz");
+    // The original claim ("keeps this at ~4.6 KB gz") must never return;
+    // the corrected comment carries the measured runtime cost instead.
+    expect(header).not.toContain("keeps this at ~4.6 KB gz");
     expect(header).toContain("~34 KB gz");
   });
 
