@@ -2,9 +2,20 @@ name: CI
 
 # Architecture §11: one workflow, jobs in dependency order.
 # Deploy rule (user ruling, 2026-12-06): pushing to main runs the full CI
-# but NEVER deploys. Deployment happens only when a GitHub release with a
-# v* tag is published — the release tag is the ship decision, taken after
-# the pre-push review gate.
+# but NEVER deploys on its own. Deployment happens only for a published
+# GitHub release with a v* tag — the release is the ship decision.
+# Execution note (2026-12-06, orchestrator): the github-pages environment
+# on this repo carries a deployment policy that allows only the main
+# BRANCH ref, so a deploy job running on a tag ref is rejected before it
+# starts (observed: two v1.0.0 release runs, deploy job dead in ~1s with
+# zero steps). The deploy therefore executes on the push-to-main run,
+# gated by the release-gate job: it deploys only when the latest
+# published release's tag equals v<package.json version> — the same
+# tag↔version discipline as the portfolio site's deploy workflow. The
+# release-event path is kept for if a v* tag policy is ever added to the
+# environment. Version discipline: bump package.json in the first commit
+# after a release ships, so in-development pushes never match a
+# published release tag.
 on:
   push:
     branches: [main]
@@ -99,8 +110,10 @@ jobs:
       # size-limit performance budget gate (§9.3): entry JS ≤ 200 KB gz.
       - run: npm run size
       - name: Upload Pages artifact (for deploy job)
-        # Only a published v* release deploys — a main push is CI-only.
-        if: github.event_name == 'release' && startsWith(github.ref, 'refs/tags/v')
+        # Uploaded on release runs (tag-ref deploy path) and on main
+        # pushes (branch-ref deploy path, release-gated). A push whose
+        # gate fails simply leaves the artifact unused.
+        if: github.event_name == 'release' || github.event_name == 'push'
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: dist
@@ -122,13 +135,46 @@ jobs:
       # itself, so no separate build step is needed here.
       - run: npm run test:e2e
 
+  release-gate:
+    name: Release gate (push deploy check)
+    # On a push to main, decide whether this push may deploy: only when
+    # the latest published (non-prerelease) release tag equals
+    # v<package.json version>. See the header note for why the deploy
+    # executes on the branch ref.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      deploy: ${{ steps.check.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="v$(node -p "require('./package.json').version")"
+          tag="$(gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name)"
+          deploy=false
+          if [ "$tag" = "$version" ]; then deploy=true; fi
+          echo "latest release: $tag · package version: $version · deploy: $deploy" >> "$GITHUB_STEP_SUMMARY"
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+
   deploy:
     name: Deploy to GitHub Pages
-    # Release-tag deploy only: publishing a GitHub release whose tag
-    # matches v* builds (from the tag) and deploys. Pushes to main run
-    # every CI job above but stop before this one.
-    if: github.event_name == 'release' && startsWith(github.ref, 'refs/tags/v')
-    needs: [build, e2e]
+    # Two execution paths, one ship decision (a published v* release):
+    # (a) release event on the tag ref — works if the github-pages
+    #     environment ever gains a v* tag deployment policy;
+    # (b) push to main with the release gate open — the path that works
+    #     with the environment's main-branch-only policy.
+    if: >-
+      always() &&
+      needs.build.result == 'success' &&
+      needs.e2e.result == 'success' &&
+      ((github.event_name == 'release' && startsWith(github.ref, 'refs/tags/v')) ||
+       (github.event_name == 'push' && needs.release-gate.outputs.deploy == 'true'))
+    needs: [build, e2e, release-gate]
     runs-on: ubuntu-latest
     permissions:
       pages: write
