@@ -25,8 +25,14 @@ const THEME_LABEL: Record<string, string> = {
  * Sticky shell header (design-system §8.1): rank seal, XP bar, expedition
  * log strip, primary nav, theme toggle. The rank seal press is M-05 —
  * the product's only overshoot — fired by keying the seal on rank name so
- * a promotion re-mounts it through the Motion spring; LazyMotion strict
- * mode keeps this at ~4.6 KB gz (motion-design stack decision).
+ * a promotion re-mounts it through the Motion spring. LazyMotion strict
+ * mode + domAnimation keeps the FEATURE SET minimal — but the Motion
+ * runtime itself measures ~34 KB gz of the entry chunk (performance
+ * review, 2026-12-06, source-map attribution; the 4.6 KB figure once
+ * quoted here described only the LazyMotion stub, not the runtime
+ * the `m` components pull). Accepted for M1: the seal spring is the
+ * product's signature interaction and the entry holds ~63 KB gz of
+ * headroom; re-measure if the entry ever approaches ~170 KB gz.
  *
  * The spring is THE Press (panel R2, Sound & Motion Finding 2):
  * PRESS_SPRING from src/labs/motion.ts — stiffness 380, damping 26,

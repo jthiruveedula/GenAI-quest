@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 4,
+  "contentVersion": 5,
   "factCheck": {
-    "status": "pending",
-    "reviewer": null,
-    "date": null
+    "status": "signed-off",
+    "reviewer": "Fact-check review (independent reviewer agent)",
+    "date": "2026-12-06"
   },
   "id": "w1-l2",
   "slug": "tokens-and-tokenizers",
@@ -48,7 +48,7 @@
       {
         "kind": "callout",
         "variant": "myth",
-        "text": "Myth: one token equals one word. The challenge sentence below has 13 words and 16 tokens. Whenever money, context, or latency matters, count tokens with a real tokenizer — never estimate from words."
+        "text": "Myth: one token equals one word. Take 'Counting tokens is not counting words.' — 6 words, but 8 tokens, because 'Counting' alone splits into two pieces (Count | ing). Whenever money, context, or latency matters, count tokens with a real tokenizer — never estimate from words."
       },
       {
         "kind": "figure",
@@ -182,7 +182,7 @@
     {
       "tier": 2,
       "costXp": 25,
-      "text": "Worked example on a different sentence: 'The policy was buried in the middle.' splits into 8 pieces — run it in the lab and count them. The method is two steps: split every word into its pieces, then ⟦ ______ the piece counts ⟧. Apply the same two steps to the challenge sentence."
+      "text": "Worked example on a different sentence: 'The harbour lights came on at dusk.' splits into 8 pieces — run it in the lab and count them. The method is two steps: split every word into its pieces, then ⟦ ______ the piece counts ⟧. Apply the same two steps to the challenge sentence."
     },
     {
       "tier": 3,

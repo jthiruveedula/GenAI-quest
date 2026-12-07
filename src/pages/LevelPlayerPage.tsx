@@ -14,8 +14,9 @@
  * its world before reading the sync accessors (the loader's contract).
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
+import { ContentLoadError } from "../components/ErrorBoundary";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
 import { useProgress } from "../components/progress-context";
 import {
@@ -23,7 +24,6 @@ import {
   getWorld,
   levelsForWorld,
   loadWorldLevelsAsync,
-  loadWorlds,
 } from "../content/loader";
 import type { Level, WorldInfo } from "../content/types";
 import {
@@ -41,10 +41,11 @@ import {
   recordOpenerOutcome,
   seedLeitnerConcepts,
   shouldPresentOpener,
-  type QuestStructure,
 } from "../engine";
 import type { GradeResult } from "../graders/types";
 import { LazyLab } from "../labs/registry";
+import { labStatesEqual } from "../labs/shared/emit-guard";
+import { parsePrediction } from "../labs/shared/prediction";
 import { playFaultAnnotated, playWaypointCharted } from "../sound/sound";
 import type { ProgressV1 } from "../storage/progress";
 import { ChallengePanel } from "../components/player/ChallengePanel";
@@ -61,18 +62,11 @@ import {
   parseOpener,
   parseShortcut,
 } from "../components/player/player-lib";
-import { buildStructureFrom } from "../routes/structure";
+import { buildStructure } from "../routes/structure";
 
 export default function LevelPlayerPage() {
   const { worldId, levelId } = useParams();
   return <LevelSession key={`${worldId ?? ""}:${levelId ?? ""}`} worldId={worldId} levelId={levelId} />;
-}
-
-function currentStructure(): QuestStructure {
-  const worlds = loadWorlds();
-  const byWorld: Record<string, Level[]> = {};
-  for (const w of worlds) byWorld[w.id] = levelsForWorld(w.id);
-  return buildStructureFrom(worlds, byWorld);
 }
 
 function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string }) {
@@ -92,23 +86,73 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
     update(() => next);
   };
 
+  // Load-failure surface (code-review H-1): a rejected content load
+  // shows ContentLoadError; retry re-runs the effect against the
+  // loader's cleared pending entry. Keyed by worldId for safety,
+  // though the route wrapper remounts this session per level anyway.
+  const [failedWorld, setFailedWorld] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     let live = true;
     if (worldId) {
-      void loadWorldLevelsAsync(worldId).then(() => {
-        if (live) setLoaded(true);
-      });
+      void loadWorldLevelsAsync(worldId)
+        .then(() => {
+          if (live) setLoaded(true);
+        })
+        .catch(() => {
+          if (live) setFailedWorld(worldId);
+        });
     }
     return () => {
       live = false;
     };
-  }, [worldId]);
+  }, [worldId, attempt]);
+
+  /**
+   * The lab-state seam (P0 fix — see labs/shared/emit-guard.ts).
+   * This callback is STABLE across renders (useCallback over the
+   * route params + the provider's stable `update`), and the stored
+   * state is only replaced when an emission is not deep-equal to it,
+   * so a fresh-but-identical emission object can never re-render the
+   * page. The first emission of a lab mount also charts the lab
+   * through the engine — guarded by labRecordedRef, so it fires
+   * exactly once per mount, never per emission.
+   */
+  const handleLabState = useCallback(
+    (next: unknown) => {
+      setLabState((prev: unknown) => (labStatesEqual(prev, next) ? prev : next));
+      if (labRecordedRef.current) return;
+      labRecordedRef.current = true;
+      if (!levelId) return;
+      const lvl = getLevel(levelId);
+      if (!lvl) return;
+      const today = localToday();
+      let nextProgress = completeLab(progressRef.current, lvl.id, lvl.contentVersion).progress;
+      nextProgress = applyActivityToStreak(nextProgress, today, "lab-attempt");
+      progressRef.current = nextProgress;
+      update(() => nextProgress);
+    },
+    [levelId, update],
+  );
 
   const world: WorldInfo | undefined = worldId ? getWorld(worldId) : undefined;
   const level: Level | undefined = levelId ? getLevel(levelId) : undefined;
-  const structure = currentStructure();
+  const structure = buildStructure();
 
   if (!world) return <Navigate to="/404" replace />;
+
+  if (worldId && failedWorld === worldId) {
+    return (
+      <ContentLoadError
+        what="This waypoint's chart"
+        onRetry={() => {
+          setFailedWorld(null);
+          setAttempt((a) => a + 1);
+        }}
+      />
+    );
+  }
 
   if (!loaded) {
     return (
@@ -148,16 +192,8 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
   const hook = nextAfterLevel(world, levelsForWorld(world.id), level.id);
 
   /* ---------------------------- handlers ---------------------------- */
-
-  const handleLabState = (next: unknown) => {
-    setLabState(next);
-    if (labRecordedRef.current) return;
-    labRecordedRef.current = true;
-    const today = localToday();
-    let nextProgress = completeLab(progressRef.current, level.id, level.contentVersion).progress;
-    nextProgress = applyActivityToStreak(nextProgress, today, "lab-attempt");
-    applyNext(nextProgress);
-  };
+  /* handleLabState lives with the hooks above: it must stay a stable
+     useCallback (P0 fix — see labs/shared/emit-guard.ts). */
 
   const handleGraded = (result: GradeResult, passXp: number) => {
     const today = localToday();
@@ -308,6 +344,15 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
         <PlateFrame
           worldOrder={world.order}
           coordinate={`W${world.order} · ${(world.territoryName ?? world.title).toUpperCase()} · WAYPOINT ${level.order}`}
+          caption={(() => {
+            // Cinematic F7 / panel R3 A3: the prediction is the
+            // frame's lower-third — the question asked OVER the
+            // machine, in the frame's bottom band, not a form above
+            // the picture. The gate itself still lives in the lab
+            // shell; the caption carries its question onto the plate.
+            const prediction = parsePrediction(level.lab);
+            return prediction ? `Your call first — ${prediction.prompt}` : undefined;
+          })()}
         >
           <LazyLab lab={level.lab} onStateChange={handleLabState} />
         </PlateFrame>

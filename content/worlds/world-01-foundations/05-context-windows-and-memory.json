@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 3,
+  "contentVersion": 4,
   "factCheck": {
-    "status": "pending",
-    "reviewer": null,
-    "date": null
+    "status": "signed-off",
+    "reviewer": "Fact-check review (independent reviewer agent)",
+    "date": "2026-12-06"
   },
   "id": "w1-l5",
   "slug": "context-windows-and-memory",
@@ -40,6 +40,10 @@
       {
         "kind": "paragraph",
         "text": "During generation the model caches the key and value vectors it computed for past tokens — the KV cache — so each new token doesn't force a recomputation of the whole bench. That cache is inference machinery: it speeds things up and eats memory, but it is not long-term memory. Close the conversation and it is gone, unless the application stored the text and sends it back in next time."
+      },
+      {
+        "kind": "paragraph",
+        "text": "One more bench habit matters in real systems: pinning. Applications often pin a fixed block — a system prompt, a policy paragraph — to the top of the bench and cache it there, so it is always in place and always read first. A pin is only as fresh as the copy that was pinned. When the policy is updated, the new text may be loaded somewhere else on the bench while the pinned copy at the top is still the old one — and the pinned copy is the one the model actually reads. When a bot quotes a stale rule with total confidence, check the pin before you blame the window."
       },
       {
         "kind": "paragraph",
@@ -99,15 +103,16 @@
       "opener": {
         "id": "w1-l5-opener",
         "sourceLevel": "w1-l2",
+        "conceptTag": "tokens",
         "xpBonus": 5,
         "prompt": "Retrieval opener (from Tokens & Tokenizers): how many GPT-2 tokens is 'The policy was buried in the middle.'?",
         "grader": {
           "kind": "numeric",
           "target": 8,
-          "tolerancePct": 0,
+          "tolerancePct": 13,
           "unit": "tokens"
         },
-        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level."
+        "note": "60-second micro-challenge on new surface data, graded with ±1 token of tolerance. Correct banks 5 XP review bonus; a miss never blocks the level."
       },
       "mastery": {
         "metric": "score01",

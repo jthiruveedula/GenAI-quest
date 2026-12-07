@@ -1,0 +1,52 @@
+name: Content correction
+description: A fact, number, explanation, or source link in a level is wrong
+title: "[Content] "
+labels: ["content"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        GenAI Quest levels are graded against primary sources, and published content must be fact-check signed off. If you can prove an error, this is the fastest path to a fix — attach the source and we'll take it from there.
+  - type: input
+    id: level
+    attributes:
+      label: Which level?
+      description: World and level — e.g. World 1, Level 6 (Sampling), or the World 3 boss.
+      placeholder: "World 1, Level 6 — Sampling"
+    validations:
+      required: true
+  - type: textarea
+    id: claim
+    attributes:
+      label: What does the level say?
+      description: Quote the exact sentence, number, hint, or challenge answer you believe is wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: What should it say, and why?
+      description: The correct fact or number, and how you verified it (e.g. computed with the real tokenizer, read in the paper's Table 2).
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Primary source (URL)
+      description: Paper, official documentation, or spec that settles it. Blog posts and videos don't count as primary sources.
+      placeholder: "https://arxiv.org/abs/…"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of error
+      options:
+        - Wrong fact or explanation
+        - Wrong number (token count, probability, price, …)
+        - Challenge grades a correct answer as wrong (or vice versa)
+        - Hint reveals the answer / hint is wrong
+        - Dead or wrong source link
+        - Typo / unclear wording
+    validations:
+      required: true

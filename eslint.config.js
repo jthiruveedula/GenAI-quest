@@ -8,7 +8,9 @@ import tseslint from 'typescript-eslint';
 // localStorage. Architecture §9.3: @huggingface/transformers may be imported
 // only by src/models/embedding.worker.ts (worker-only dynamic import).
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'public', 'dev-dist'] },
+  // 'video' is the Remotion project (its own toolchain + dependency
+  // tree); the app lint gate does not reach into it.
+  { ignores: ['dist', 'node_modules', 'public', 'dev-dist', 'video'] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['**/*.{ts,tsx}'],

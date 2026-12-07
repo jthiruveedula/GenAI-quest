@@ -4,8 +4,10 @@
  * this to swap animation for instant state changes (design-system:
  * every animation has a reduced-motion equivalent). The in-app setting
  * (storage `settings.reducedMotion`, owned by the shell) can only make
- * this stricter; labs read the merged value via context when the shell
- * provides one — this hook is the standalone OS-level baseline.
+ * this stricter; labs read the merged value via
+ * `useMergedReducedMotion` (same folder), which layers the shell's
+ * ProgressContext over this hook — this hook is the standalone
+ * OS-level baseline and the fallback outside the shell.
  */
 
 import { useEffect, useState } from "react";

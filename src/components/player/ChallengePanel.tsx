@@ -81,6 +81,7 @@ export function ChallengePanel({
           idPrefix={seedKey}
           candidates={candidates}
           hasLabState={labState !== undefined}
+          prompt={prompt}
         />
       </div>
       <button

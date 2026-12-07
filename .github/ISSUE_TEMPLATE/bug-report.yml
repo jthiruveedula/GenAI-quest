@@ -1,0 +1,62 @@
+name: Bug report
+description: Something in the game, a lab, or the site behaves wrongly
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. The more precisely you can place the fault on the map, the faster it gets fixed.
+  - type: input
+    id: where
+    attributes:
+      label: Where did it happen?
+      description: Page or route — e.g. World 1 → Level 2 (Tokens), the boss page, the placement survey, the profile page.
+      placeholder: "World 1, Level 2 — tokenizer lab"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what the game did instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps, starting from opening the site. Mention whether your progress was fresh or loaded from a previous session.
+      placeholder: |
+        1. Open the site
+        2. …
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device / browser
+      description: Where you saw it.
+      options:
+        - Phone — Safari (iOS)
+        - Phone — Chrome (Android)
+        - Desktop — Chrome / Edge
+        - Desktop — Firefox
+        - Desktop — Safari (macOS)
+        - Other (say in the notes)
+    validations:
+      required: true
+  - type: checkboxes
+    id: context
+    attributes:
+      label: Context
+      options:
+        - label: I was offline / had installed the app (PWA)
+        - label: Reduced-motion is enabled on my device
+        - label: Dark theme
+        - label: My progress was imported from an export file
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else?
+      description: Screenshots, console errors, or a screen recording help a lot.

@@ -1,0 +1,54 @@
+/**
+ * Lab range-input sizing — Accessibility review M-5.
+ *
+ * Native <input type="range"> thumbs are ~16 px in some browsers, well
+ * under the app's 44 px target convention, and the thumb pseudo-elements
+ * can only be reached from a stylesheet — hence this file (imported once
+ * by LabShell, so every lab chunk carries it). The input box itself is
+ * the hit area: 44 px tall, full width set inline by the labs. The thumb
+ * is 28 px — the largest size that still reads as an instrument control
+ * on the sampling bench — centred on a 4 px track.
+ *
+ * No transitions/animations live here by design (the motion gate scans
+ * this directory; lab motion is the vocabulary in src/labs/motion.ts,
+ * transform/opacity only, applied from component code).
+ */
+
+.gq-lab-range {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 44px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.gq-lab-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ink-muted, #4b4f5e);
+}
+
+.gq-lab-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -12px;
+  border-radius: 50%;
+  background: var(--surface, #ffffff);
+  border: 2px solid var(--ink, #191a24);
+}
+
+.gq-lab-range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ink-muted, #4b4f5e);
+}
+
+.gq-lab-range::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface, #ffffff);
+  border: 2px solid var(--ink, #191a24);
+}

@@ -109,6 +109,24 @@ export function resetTokenizerCache(): void {
 }
 
 /**
+ * Intent gate (Performance review, Finding 2): which tokenizer a lab
+ * may actually invoke. The real files are big (GPT-2 ≈ 1.36 MB JSON);
+ * fetching + parsing one on mount taxes exactly the first-time
+ * visitors the home route's Level 0 exists for — even when they never
+ * touch the lab. Until the learner shows intent (focus / keystroke /
+ * pointer into the lab, or the lab scrolled into view), the lab must
+ * ask for "demo" — the labelled demo tokenizer, which is local and
+ * instant. Once intent is armed, the requested kind goes through.
+ * Pure and total so the gate is unit-testable without a DOM.
+ */
+export function effectiveTokenizerKind(
+  requested: TokenizerKind,
+  intentArmed: boolean,
+): TokenizerKind {
+  return intentArmed ? requested : "demo";
+}
+
+/**
  * Tokenize `text`. Prefers the requested real tokenizer; when it cannot
  * load (or "demo" is requested) returns demo-tokenizer output with the
  * demo label — the caller renders `label` verbatim, so a fallback can

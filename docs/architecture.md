@@ -481,6 +481,39 @@ Optional, off by default, configured in Profile. Constraints (R4 §8, binding):
 - BYOK output is **never graded**: challenges grade the simulated path only (determinism). BYOK appears as a "try it live" panel inside the agent-stepper and prompting labs.
 - No shared/demo key ships in the repo. No key, prompt sent via BYOK, or response is ever written to progress storage.
 
+### 10.1 Endpoint allowlist (security review M-02 — binding)
+
+- Providers come from a **hard-coded provider table in code**: `{ id, label, httpsOrigin, path, authHeaderName }`. The request URL is assembled **only** from that table plus the learner's prompt payload — never from user input.
+- **No user-editable base URL in v1.** There is no "OpenAI-compatible endpoint" field, advanced override, or imported provider config. If a future version ever adds one, it needs its own security review first: an arbitrary base URL is a key-exfiltration channel (a learner can be socially engineered into pasting an attacker's server and sending it their key).
+- Requests go to the table's `httpsOrigin` only, and redirects to a different origin are rejected (no cross-origin redirect following for BYOK calls).
+
+### 10.2 Transport hygiene (security review M-02 — binding)
+
+- **HTTPS only**, to the fixed table origin (§10.1). No `http:` fallback, ever.
+- The key travels **only in the provider's auth header** (`Authorization: Bearer …` or `x-api-key`, per the table's `authHeaderName`) — **never in the URL or query string**, where it would land in history, logs, and referrers.
+- No key, prompt, or response is written to **console, error reporting, analytics, or any log sink** — including inside error objects surfaced to the UI (an upstream error body is shown sanitised, never echoed with headers attached).
+
+### 10.3 Untrusted-response rendering (security review M-02 — binding)
+
+- Provider output is **attacker-influenceable text** (prompt injection, a compromised provider, a malicious model). It renders as **plain text through React text nodes only**: no markdown-to-HTML, no `dangerouslySetInnerHTML`, no HTML sink of any kind.
+- No automatic linkification or navigation from model output, no tool/action execution, and no download generated from raw model output without an explicit user action.
+
+### 10.4 Key lifecycle — forget and pagehide (security review M-02 — binding)
+
+- "Forget key" **clears the in-memory ref, aborts every in-flight BYOK request** (AbortController), **and clears rendered BYOK output** from the panels. Forgetting is total: nothing about the key or its session survives it in the page.
+- A `pagehide` handler also clears the key, so it cannot linger in a bfcache / page-lifecycle snapshot restored later.
+- Stated plainly for implementers: memory-only storage reduces **persistence** risk; it is **not** a boundary against same-origin XSS or a malicious browser extension — any script running on this origin can read an in-memory key. That is why §10.5 is a launch gate, not a nicety.
+
+### 10.5 Launch gate (security review M-02 — binding)
+
+BYOK does not ship until all of these hold, verified by the implementing task's code-review checklist (M3-T6):
+
+- **Zero third-party runtime scripts** on the origin (no analytics, no tag managers, no externally hosted JS) and no HTML sink anywhere in the app (the tree is currently clean — it must stay that way).
+- Dependency review for anything added to support BYOK (the HTTP path uses the platform `fetch`; no new dependency is expected).
+- Strict Content-Security-Policy if the hosting setup allows it, or the GitHub Pages limitation documented in the release notes.
+- Per-provider CORS verified against the §10.1 table (only verified providers are listed).
+- A **canary-key test**: run a full BYOK session with a canary key, then grep storage, the URL, and console/error sinks for the canary — it must appear in none of them.
+
 ---
 
 ## 11. CI pipeline design (GitHub Actions)

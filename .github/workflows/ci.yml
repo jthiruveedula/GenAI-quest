@@ -25,8 +25,8 @@ jobs:
     name: Lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -38,8 +38,8 @@ jobs:
     name: Typecheck
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -50,14 +50,24 @@ jobs:
     name: Content validation
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       # JSON Schema + cross-file rules (scripts/validate-content.mjs, §5.4)…
       - run: npm run validate
+        if: github.event_name != 'release'
+      # Release path (code-review H-2): in release mode the fact-check
+      # gate (§5.2) and the M1-13 fault-kind gates are ERRORS, not
+      # warnings — content whose factCheck is still pending can never
+      # deploy. The deploy job reaches this job through build → e2e,
+      # so a red release gate stops the ship. (Same gate locally:
+      # GENAI_QUEST_RELEASE=1 npm run validate.)
+      - name: Validate content (release mode — fact-check gate)
+        if: github.event_name == 'release'
+        run: npm run validate -- --release
       # …and goDeeper/prices link + freshness checks (scripts/check-links.mjs).
       - run: npm run check-links
 
@@ -65,8 +75,8 @@ jobs:
     name: Unit tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -78,8 +88,8 @@ jobs:
     needs: [lint, typecheck, content, unit]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -91,7 +101,7 @@ jobs:
       - name: Upload Pages artifact (for deploy job)
         # Only a published v* release deploys — a main push is CI-only.
         if: github.event_name == 'release' && startsWith(github.ref, 'refs/tags/v')
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: dist
 
@@ -100,17 +110,17 @@ jobs:
     needs: [build]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run build
-      # Playwright runs against `vite preview` of the built artifact (§12);
-      # playwright.config.ts is owned by the M1-T11 task.
-      - run: npx playwright test
+      # Playwright runs against `vite preview` of the built artifact
+      # (§12): playwright.config.ts's webServer builds and previews
+      # itself, so no separate build step is needed here.
+      - run: npm run test:e2e
 
   deploy:
     name: Deploy to GitHub Pages
@@ -129,4 +139,45 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+
+  audit:
+    name: Dependency audit (SCA gate)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # SCA gate (Black Duck-class check, free tooling): fail the build on
+      # any high or critical vulnerability in the dependency tree.
+      - run: npm audit --audit-level=high
+
+  sonar:
+    name: SonarCloud scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      # Graceful skip: until Jagadeesh links the repo at sonarcloud.io and
+      # adds the SONAR_TOKEN secret (docs/security-tooling.md), this job is
+      # a no-op and never fails CI.
+      - name: Check for SONAR_TOKEN
+        id: sonar-check
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::SONAR_TOKEN not set — skipping SonarCloud scan (see docs/security-tooling.md)."
+          fi
+      - name: SonarCloud scan
+        if: steps.sonar-check.outputs.enabled == 'true'
+        uses: SonarSource/sonarqube-scan-action@aa494459d7c39c106cc77b166de8b4250a32bb97 # v5.1.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

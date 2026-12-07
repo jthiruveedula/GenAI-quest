@@ -34,6 +34,14 @@ export interface AnswerSurfaceProps {
   candidates?: SetMatchCandidate[];
   /** state-predicate only: whether a lab state has been received yet. */
   hasLabState?: boolean;
+  /**
+   * The challenge/opener prompt. Grouped surfaces (radio/checkbox)
+   * carry it in their <legend> (a11y M-3): a screen-reader learner
+   * entering the group hears the actual question it answers, with the
+   * generic instruction kept as the legend's tail — never the generic
+   * instruction alone.
+   */
+  prompt?: string;
 }
 
 export function AnswerSurface({
@@ -43,6 +51,7 @@ export function AnswerSurface({
   idPrefix,
   candidates,
   hasLabState = false,
+  prompt,
 }: AnswerSurfaceProps) {
   switch (spec.kind) {
     case "numeric":
@@ -64,7 +73,9 @@ export function AnswerSurface({
     case "multiple-choice":
       return (
         <fieldset>
-          <legend className="sr-only">Choose one answer</legend>
+          <legend className="sr-only">
+            {prompt ? `${prompt} — choose one answer` : "Choose one answer"}
+          </legend>
           <div className="space-y-2">
             {spec.options.map((option, i) => (
               <label
@@ -137,7 +148,11 @@ export function AnswerSurface({
       };
       return (
         <fieldset>
-          <legend className="sr-only">Select every item that belongs</legend>
+          <legend className="sr-only">
+            {prompt
+              ? `${prompt} — select every item that belongs`
+              : "Select every item that belongs"}
+          </legend>
           <div className="space-y-2">
             {items.map((item) => (
               <label

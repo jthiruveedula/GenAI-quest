@@ -1,0 +1,25 @@
+{
+  "dependencies": {
+    "@remotion/cli": "4.0.548",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.548"
+  },
+  "description": "Remotion render project for GenAI Quest. Build-time/CI only — never imported by the Vite app, contributes 0 bytes to the site bundle (docs/design/remotion-plan.md).",
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3"
+  },
+  "name": "genai-quest-video",
+  "private": true,
+  "scripts": {
+    "poster:stinger-w1": "remotion still src/index.ts StingerW1 out/world-1-stinger-poster.png --frame=120",
+    "render:card": "remotion render src/index.ts ChartCardAnimated out/chart-card-animated.mp4",
+    "render:stinger-w1": "remotion render src/index.ts StingerW1 out/world-1-stinger.mp4",
+    "render:trailer": "remotion render src/index.ts LaunchTrailer out/launch-trailer.mp4",
+    "studio": "remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "version": "1.0.0"
+}

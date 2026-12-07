@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 4,
+  "contentVersion": 5,
   "factCheck": {
-    "status": "pending",
-    "reviewer": null,
-    "date": null
+    "status": "signed-off",
+    "reviewer": "Fact-check review (independent reviewer agent)",
+    "date": "2026-12-06"
   },
   "id": "w1-boss",
   "slug": "the-broken-chatbot-budget",
@@ -36,7 +36,7 @@
     "blocks": [
       {
         "kind": "paragraph",
-        "text": "Meet HelpDesk-1, a support bot with a pile of complaints. Customers say it invents refund policies that do not exist. Agents say it 'forgets' the policy paragraph it was given — and lately it quotes last month's refund window even though the dashboard insists the new policy is loaded. Finance says the token bill spikes on busy days even when ticket counts stay flat, and the month landed at more than double the estimate. Five faults are planted in this pipeline. One of them only exists because two others collide. One announces itself only as a symptom — its surface cue points the wrong way."
+        "text": "Meet HelpDesk-1, a support bot with a pile of complaints. Customers say it invents refund policies that do not exist. Agents say it 'forgets' the policy paragraph it was given — and lately it quotes last month's refund window even though the dashboard insists the new policy is loaded. The packer pins a cached copy of the policy to the top of the bench — the copy the model reads first — and nobody has checked which version that pin holds. Finance says the token bill spikes on busy days even when ticket counts stay flat, and the month landed at more than double the estimate. Five faults are planted in this pipeline. One of them only exists because two others collide. One announces itself only as a symptom — its surface cue points the wrong way."
       },
       {
         "kind": "tryIt",
@@ -146,6 +146,7 @@
       "opener": {
         "id": "w1-boss-opener",
         "sourceLevel": "w1-l5",
+        "conceptTag": "context-window",
         "xpBonus": 5,
         "prompt": "Retrieval opener (from Context Windows & Memory): a different bot stuffs 5,300 tokens into a 4,096-token window. By how many tokens does it overflow?",
         "grader": {
@@ -207,12 +208,12 @@
     {
       "tier": 3,
       "costXp": 50,
-      "text": "Your fault report, nearly complete: (1) temperature 1.8 on factual answers ✓; (2) usage estimated in characters, not tokens ✓; (3) 9,640 tokens stuffed into an 8,192 window with the policy mid-context ✓; (4) the agreement-retry wrapper re-sending that stuffed context whenever hot sampling disagrees with itself ✓. One fault remains — the one whose only trace is a complaint and a green dashboard banner. It lives in ⟦ which part of the packer? ⟧"
+      "text": "Your fault report, one line inked and three one step from done: (1) the dials line is inked — temperature 1.8 on factual answers ✓. (2) The ledger line: the estimate counted usage in ⟦ characters / tokens ⟧, which is why it landed near half the real bill. (3) The bench line: the packer loads ⟦ ___ ⟧ tokens against an 8,192-token window, with the policy paragraph sitting in the zone that gets cut. (4) The wrapper line: whenever hot sampling makes two answers disagree, the wrapper re-sends ⟦ the whole stuffed context / only the newest message ⟧, up to 4 extra times per ticket. One fault still remains — the one whose only trace is a complaint and a green dashboard banner."
     },
     {
       "tier": 4,
       "costXp": 75,
-      "text": "Faults (1)–(4) stand as in the previous hint. For the fifth, compare two version numbers in the pipeline state: the policy version PINNED at the top of the bench against the version the banner claims was loaded. The fault is that the pinned copy is ⟦ the current policy / last month's policy ⟧ — and the fresh one sits where the model cannot use it. Select all five faults."
+      "text": "For the fifth fault, compare two version numbers in the pipeline state: the policy version PINNED at the top of the bench against the version the banner claims was loaded. Context Windows taught you the rule: the pinned copy is the one the model reads. The fault is that the pinned copy is ⟦ the current policy / last month's policy ⟧ — and the fresh one sits where the model cannot use it. Your other four lines stand or fall on your own survey."
     }
   ],
   "goDeeper": [

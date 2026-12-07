@@ -45,7 +45,7 @@
       "worldId": "world-02",
       "kind": "mini-lab",
       "labType": "sampling-visualizer",
-      "prompt": "Gatekeeper trial — Decoding (gates World 3). You are setting the decoding station of a prompt-driven summariser that must never invent facts. Leave the station in a passing state: temperature at most 0.3 AND top-p at least 0.9.",
+      "prompt": "Gatekeeper trial — Decoding (gates World 3). You are setting the decoding station of a prompt-driven summariser that must never invent facts. Leave the station in a passing state: temperature at most 0.3. (Top-p is yours to set — Sampling taught that the factual bar is carried by temperature; a high top-p with a cold temperature still cannot invent, because the nucleus is drawn from a sharpened distribution.)",
       "config": {
         "station": "summariser",
         "stateShape": {
@@ -61,12 +61,6 @@
             "op": "lte",
             "value": 0.3,
             "message": "A no-invention summariser needs a conservative temperature (≤ 0.3)"
-          },
-          {
-            "path": "topP",
-            "op": "gte",
-            "value": 0.9,
-            "message": "Top-p must stay at or above 0.9 for this station's passing state"
           }
         ]
       }

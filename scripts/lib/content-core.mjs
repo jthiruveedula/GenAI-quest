@@ -10,12 +10,11 @@
  * Every finding is { file, field, rule, message } — the CLI prints them
  * as `file → field → rule: message` and exits non-zero on any error.
  *
- * NOTE on the AJV dependency: `ajv` is NOT yet a direct dependency of
- * this repo (package.json is Builder A's file). It currently resolves
- * transitively (v6 via eslint / v8 via workbox-build); the schemas are
- * written in the draft-07 subset both majors validate identically.
- * Builder A should promote `ajv` to devDependencies — until then this
- * module fails with an explicit message instead of a stack trace.
+ * NOTE on the AJV dependency: `ajv` is a direct devDependency
+ * (package.json). The schemas are written in the draft-07 subset, so
+ * the layer-1 results do not depend on AJV major-version quirks; if
+ * the import ever fails this module says so explicitly instead of
+ * producing a stack trace.
  */
 
 import { createHash } from "node:crypto";
@@ -82,6 +81,79 @@ export const RANK_LADDER = [
   { name: "Grand Cartographer of the Latent Atlas", minLifetimeXp: 3100 },
 ];
 
+/**
+ * Code review H-3: every top-level `lab.config` key the validator
+ * knows about — the schema-defined blocks (prediction, opener,
+ * mastery, shortcutVariant, stations, targetState, faults) plus the
+ * scenario-data keys the shipped labs consume. A config key outside
+ * this list is almost certainly a typo, and a typo'd block degrades
+ * SILENTLY at runtime (the defensive readers just skip it), so the
+ * validator warns `lab-config-unknown-key`. Warning, not error:
+ * forward-compatible — a genuinely new block lands by adding its key
+ * here (and a schema definition if it is learner-facing).
+ */
+export const KNOWN_CONFIG_KEYS = [
+  "afterRerank", "annReturned", "approximation", "artefactId", "artefactNovelty",
+  "article", "beforeRerank", "benchmark", "candidates", "challengeQueries",
+  "claims", "correctAnswer", "directAnswer", "documentTokens", "email",
+  "exactTermPair", "exactTop5", "examples", "exemplars", "faults", "focusToken",
+  "gateNote", "heldOut", "hydeExample", "labels", "mastery",
+  "megaPromptTokens", "messages", "mode", "opener", "paraphrasePair",
+  "paths", "piles", "pins", "pipelineState", "prediction",
+  "problem", "prompt", "queryLabel", "queryVector", "questionPairs",
+  "rawOutput", "referenceModels", "runs", "schema", "sentence", "sentences",
+  "shortcutVariant", "simulatedDataLabel", "snippets", "spans", "specElements",
+  "stages", "stations", "steps", "strategies", "targetState",
+  "testSet", "tokenizer", "trace", "vaguePrompt", "validationReport",
+  "windowTokens",
+];
+
+/**
+ * The generic (non-scenario) config blocks. The prompt-builder bench
+ * rule (lab-config-mode) requires at least one key OUTSIDE this set —
+ * that remainder is the scenario data the bench actually presents.
+ */
+const GENERIC_CONFIG_KEYS = new Set([
+  "simulatedDataLabel", "mode", "mastery", "prediction", "opener",
+  "shortcutVariant", "targetState", "stations", "faults", "artefactId",
+]);
+
+/**
+ * Parse the registered lab types out of `src/labs/registry.ts` source.
+ * The registry is TypeScript and this module is plain ESM, so the CLI
+ * cannot import REGISTERED_LAB_TYPES directly; instead this reads the
+ * REGISTRY object literal — the actual registration table — and takes
+ * its top-level keys. (The previous implementation substring-searched
+ * the whole file against a second hardcoded list: a commented-out or
+ * merely mentioned type passed, and a genuinely registered new type
+ * missing from the list false-failed. Code review M-3.) Registry
+ * entries are formatted one per line as `  "lab-type": {`; the parse
+ * is scoped to the REGISTRY block and accepts only keys at that
+ * position. Returns null when no REGISTRY block is found.
+ */
+export function parseRegisteredLabs(source) {
+  if (typeof source !== "string") return null;
+  const start = source.indexOf("const REGISTRY");
+  if (start === -1) return null;
+  const open = source.indexOf("{", start);
+  if (open === -1) return null;
+  let depth = 0;
+  let end = -1;
+  for (let i = open; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === "{") depth++;
+    else if (ch === "}") {
+      depth--;
+      if (depth === 0) { end = i; break; }
+    }
+  }
+  if (end === -1) return null;
+  const block = source.slice(open, end + 1);
+  const keys = [];
+  for (const m of block.matchAll(/^ {2}"([^"]+)": \{/gm)) keys.push(m[1]);
+  return keys;
+}
+
 const DIFFICULTY_RANK = { beginner: 0, intermediate: 1, advanced: 2, expert: 3 };
 
 function loadSchema(name) {
@@ -91,8 +163,7 @@ function loadSchema(name) {
 function makeAjv() {
   if (!Ajv) {
     throw new Error(
-      "content-core: the `ajv` package could not be resolved. It is currently a transitive " +
-        "dependency only — Builder A must add `ajv` to devDependencies (see M1-T5 report).",
+      "content-core: the `ajv` package could not be resolved. It is a direct devDependency — run `npm install`.",
     );
   }
   const ajv = new Ajv({ allErrors: true, strict: false });
@@ -196,7 +267,10 @@ function idWorldNum(id) {
  * @param {Date}    [options.now]      "Today" for the World-5 freshness rule.
  * @param {string[]} [options.registeredLabs]  Lab types with a registered
  *        component. Omit/null = registry not available (rule warns).
- * @param {string[]} [options.knownFigures]    Known figureIds. Omit/null = warns.
+ * @param {string[]} [options.knownFigures]    Known figureIds from a real
+ *        figure registry. No figure registry exists in the app yet, so
+ *        the CLI never supplies this — figure blocks then warn
+ *        `figure-registry-unimplemented` (code review M-3).
  * @returns {{errors: object[], warnings: object[]}}
  */
 export function validateContentSet(input, options = {}) {
@@ -229,6 +303,22 @@ export function validateContentSet(input, options = {}) {
       if (!worldById.has(id)) {
         errors.push(err("content/worlds.json", "worlds", "worlds-missing", `worlds.json is missing ${id}`));
       }
+    }
+  }
+
+  /* Release scope (worlds.json `releaseStatus`): a "published" world
+   * ships in the current release — the release gates below (lab
+   * registration, fact-check sign-off) apply to it in full.
+   * A "forthcoming" world may carry fully written content on disk,
+   * but it does not ship: its files still get schema/shape and
+   * structural validation, while the two release gates downgrade to
+   * warnings that name the world as forthcoming. A world absent from
+   * the index (or an index without the field) counts as published —
+   * the pre-releaseStatus behaviour. */
+  const isForthcoming = (worldId) => worldById.get(worldId)?.releaseStatus === "forthcoming";
+  for (const w of worldById.values()) {
+    if (w.releaseStatus !== undefined && w.releaseStatus !== "published" && w.releaseStatus !== "forthcoming") {
+      errors.push(err("content/worlds.json", `worlds.${w.id}.releaseStatus`, "worlds-release-status", `world ${w.id} has releaseStatus ${JSON.stringify(w.releaseStatus)}, expected "published" or "forthcoming"`));
     }
   }
 
@@ -315,10 +405,215 @@ export function validateContentSet(input, options = {}) {
     }
     if (options.registeredLabs) {
       if (!options.registeredLabs.includes(lv.lab?.labType)) {
-        errors.push(err(file, "lab.labType", "lab-not-registered", `labType ${lv.lab?.labType} has no registered component in src/labs/registry.ts`));
+        const finding = err(file, "lab.labType", "lab-not-registered", `labType ${lv.lab?.labType} has no registered component in src/labs/registry.ts`);
+        if (isForthcoming(lv.worldId)) {
+          warnings.push({ ...finding, message: `${finding.message} — ${lv.worldId} is forthcoming (not in this release's scope), so this is a warning, not a release blocker; it becomes an error when the world is marked published` });
+        } else {
+          errors.push(finding);
+        }
       }
     } else if (lv.lab) {
       warnings.push(err(file, "lab.labType", "lab-registry-unavailable", "src/labs/registry.ts not present yet — lab registration check skipped"));
+    }
+
+    /* Code review H-3: lab.config — the interactive heart of every
+     * level — gets build-time validation for its known blocks. The
+     * schema layer now types the blocks' shapes; this layer checks
+     * the semantics a schema cannot express (grader-kind support,
+     * threshold ordering, tolerance sanity, declared state shapes).
+     * The runtime readers degrade silently on malformed blocks, so
+     * every rule here names the feature that would silently vanish. */
+    const cfg = lv.lab?.config;
+    if (cfg && typeof cfg === "object" && !Array.isArray(cfg)) {
+      for (const key of Object.keys(cfg)) {
+        if (!KNOWN_CONFIG_KEYS.includes(key)) {
+          warnings.push(err(file, `lab.config.${key}`, "lab-config-unknown-key", `lab.config key "${key}" is not a known config block — if this is a new block, add its key to KNOWN_CONFIG_KEYS in scripts/lib/content-core.mjs (and a schema definition if it is learner-facing); if it is a typo, the feature it names is silently off at runtime (code review H-3)`));
+        }
+      }
+
+      /* Predict-Then-Play (M1-4): the PredictionGate supports numeric
+       * and multiple-choice graders only — parsePrediction returns
+       * null for anything else and the lab renders ungated. */
+      const pred = cfg.prediction;
+      if (pred !== undefined) {
+        const bad = (field, message) => errors.push(err(file, field, "lab-config-prediction", message));
+        if (!pred || typeof pred !== "object" || Array.isArray(pred)) {
+          bad("lab.config.prediction", "prediction must be an object with prompt/grader/reveal — a malformed block silently removes the PredictionGate (code review H-3)");
+        } else {
+          if (typeof pred.prompt !== "string" || pred.prompt.length === 0) {
+            bad("lab.config.prediction.prompt", "prediction.prompt must be a non-empty string");
+          }
+          if (typeof pred.reveal !== "string" || pred.reveal.length === 0) {
+            bad("lab.config.prediction.reveal", "prediction.reveal must be a non-empty string — the reveal is what answers the learner's committed call; without it the prediction is never resolved");
+          }
+          const g = pred.grader;
+          if (!g || typeof g !== "object") {
+            bad("lab.config.prediction.grader", "prediction.grader is required — an ungraded prediction cannot be committed");
+          } else if (g.kind !== "numeric" && g.kind !== "multiple-choice") {
+            bad("lab.config.prediction.grader.kind", `prediction grader kind "${g.kind}" is not supported by the PredictionGate (numeric and multiple-choice only) — any other kind renders the lab ungated, silently (code review H-3)`);
+          } else if (g.kind === "numeric") {
+            if (typeof g.target !== "number" || !Number.isFinite(g.target)) {
+              bad("lab.config.prediction.grader.target", "a numeric prediction needs a finite target");
+            }
+            if (g.tolerancePct !== undefined && (typeof g.tolerancePct !== "number" || g.tolerancePct < 0 || g.tolerancePct > 100)) {
+              bad("lab.config.prediction.grader.tolerancePct", `prediction tolerancePct must be within 0–100, got ${g.tolerancePct}`);
+            }
+          } else {
+            if (!Array.isArray(g.options) || g.options.length < 2 || g.options.some((o) => typeof o !== "string")) {
+              bad("lab.config.prediction.grader.options", "a multiple-choice prediction needs at least two string options");
+            } else if (!Number.isInteger(g.correctIndex) || g.correctIndex < 0 || g.correctIndex >= g.options.length) {
+              bad("lab.config.prediction.grader.correctIndex", `prediction correctIndex ${g.correctIndex} is outside its ${g.options.length} options`);
+            }
+          }
+        }
+      }
+
+      /* Mastery thresholds (M1-17): present rungs are numbers in
+       * 0..1, ordered C < B < A ≤ S. S may EQUAL A — on bosses and
+       * set-match levels the S grade is gated by an extra condition
+       * (no extras banked), not by a higher score cut — but S may
+       * never sit BELOW A. */
+      const mastery = cfg.mastery;
+      if (mastery !== undefined) {
+        const bad = (field, message) => errors.push(err(file, field, "lab-config-mastery", message));
+        const t = mastery && typeof mastery === "object" ? mastery.thresholds : undefined;
+        if (!t || typeof t !== "object" || Array.isArray(t)) {
+          bad("lab.config.mastery.thresholds", "mastery.thresholds must be an object of C/B/A/S cut points — without it the player falls back to a default ladder and the authored grades silently change (code review H-3)");
+        } else {
+          const rung = (r) => (typeof t[r] === "number" && Number.isFinite(t[r]) ? t[r] : undefined);
+          for (const r of ["C", "B", "A", "S"]) {
+            const v = t[r];
+            if (v !== undefined && rung(r) === undefined) {
+              bad(`lab.config.mastery.thresholds.${r}`, `mastery threshold ${r} must be a number within 0..1, got ${JSON.stringify(v)}`);
+            }
+            if (rung(r) !== undefined && (t[r] < 0 || t[r] > 1)) {
+              bad(`lab.config.mastery.thresholds.${r}`, `mastery threshold ${r} must be within 0..1, got ${t[r]}`);
+            }
+          }
+          const [c, b, a, s] = ["C", "B", "A", "S"].map(rung);
+          if (c !== undefined && b !== undefined && !(c < b)) {
+            bad("lab.config.mastery.thresholds", `mastery thresholds must be ordered C < B < A ≤ S, got C=${c}, B=${b}`);
+          }
+          if (b !== undefined && a !== undefined && !(b < a)) {
+            bad("lab.config.mastery.thresholds", `mastery thresholds must be ordered C < B < A ≤ S, got B=${b}, A=${a}`);
+          }
+          if (a !== undefined && s !== undefined && !(s >= a)) {
+            bad("lab.config.mastery.thresholds", `mastery threshold S=${s} sits below A=${a} — S may equal A only when the S grade is gated by an extra condition (as on bosses); it may never sit below A`);
+          }
+        }
+      }
+
+      /* Surveyor's Shortcut (M1-16): the same challenge as a numeric
+       * re-run at a STRICTLY tighter tolerance than the main one. */
+      const shortcut = cfg.shortcutVariant;
+      if (shortcut !== undefined) {
+        const bad = (field, message) => errors.push(err(file, field, "lab-config-shortcut", message));
+        const g = shortcut && typeof shortcut === "object" ? shortcut.challenge?.grader : undefined;
+        if (!g || typeof g !== "object") {
+          bad("lab.config.shortcutVariant.challenge.grader", "shortcutVariant.challenge.grader is required — the shortcut is the main challenge re-run at a tighter tolerance");
+        } else if (g.kind !== "numeric") {
+          bad("lab.config.shortcutVariant.challenge.grader.kind", `shortcut grader must be numeric (a tolerance-tightened re-run of the main challenge), got "${g.kind}"`);
+        } else if (typeof g.tolerancePct !== "number" || !Number.isFinite(g.tolerancePct) || g.tolerancePct < 0 || g.tolerancePct > 100) {
+          bad("lab.config.shortcutVariant.challenge.grader.tolerancePct", `shortcut tolerancePct must be a number within 0–100, got ${JSON.stringify(g.tolerancePct)}`);
+        } else {
+          const main = lv.challenge?.grader;
+          if (main?.kind === "numeric" && typeof main.tolerancePct === "number" && !(g.tolerancePct < main.tolerancePct)) {
+            bad("lab.config.shortcutVariant.challenge.grader.tolerancePct", `shortcut tolerance ${g.tolerancePct}% is not tighter than the main challenge's ${main.tolerancePct}% — a shortcut that is not harder is not a shortcut`);
+          }
+        }
+        const px = shortcut && typeof shortcut === "object" ? shortcut.challenge?.passXp : undefined;
+        if (px !== undefined && (typeof px !== "number" || !(px > 0))) {
+          bad("lab.config.shortcutVariant.challenge.passXp", `shortcut passXp must be a positive number when present, got ${JSON.stringify(px)}`);
+        }
+      }
+
+      /* Retrieval opener shape (existence + charting of sourceLevel
+       * are the opener-source-charted rule below; conceptTag's
+       * taught-check is opener-concept-tag in the same block). */
+      const opener = cfg.opener;
+      if (opener !== undefined) {
+        const bad = (field, message) => errors.push(err(file, field, "lab-config-opener", message));
+        if (!opener || typeof opener !== "object" || Array.isArray(opener)) {
+          bad("lab.config.opener", "opener must be an object with sourceLevel/xpBonus/prompt/grader");
+        } else {
+          if (typeof opener.sourceLevel !== "string" || !/^w[1-6]-l[1-8]$/.test(opener.sourceLevel)) {
+            bad("lab.config.opener.sourceLevel", `opener.sourceLevel must be a level id like "w1-l2", got ${JSON.stringify(opener.sourceLevel)}`);
+          }
+          if (typeof opener.xpBonus !== "number" || !Number.isFinite(opener.xpBonus) || opener.xpBonus <= 0) {
+            bad("lab.config.opener.xpBonus", `opener.xpBonus must be a positive number (the engine pays it as the review bonus and rank-supply counts it), got ${JSON.stringify(opener.xpBonus)}`);
+          }
+          if (opener.conceptTag !== undefined && (typeof opener.conceptTag !== "string" || opener.conceptTag.length === 0)) {
+            bad("lab.config.opener.conceptTag", "opener.conceptTag, when present, must be a non-empty string naming a concept the source level teaches (panel R3)");
+          }
+        }
+      }
+
+      /* State-predicate contract (the L3/L6 bug class, as a rule):
+       * every path the challenge grader checks must be declared in
+       * the lab's state shape — targetState keys for flat labs, or
+       * station ids + their stateShape fields for station labs. An
+       * undeclared path can never be emitted, so its check can never
+       * pass and the level is uncompletable. */
+      if (lv.challenge?.grader?.kind === "state-predicate") {
+        const bad = (field, message) => errors.push(err(file, field, "lab-config-state-shape", message));
+        const targetState = cfg.targetState;
+        const stations = cfg.stations;
+        const hasTarget =
+          targetState && typeof targetState === "object" && !Array.isArray(targetState) &&
+          Object.keys(targetState).length > 0;
+        const hasStations = Array.isArray(stations) && stations.length > 0;
+        if (targetState !== undefined && !hasTarget) {
+          bad("lab.config.targetState", "targetState must be a non-empty object declaring the state fields the challenge grades");
+        }
+        if (!hasTarget && !hasStations) {
+          bad("lab.config", `state-predicate level ${lv.id} declares no state shape (no targetState, no stations) — its grader's checked paths have nothing to be validated against, which is exactly how the L3/L6 state-contract bug shipped (code review H-3)`);
+        } else {
+          const stationFields = new Map();
+          if (hasStations) {
+            stations.forEach((st, i) => {
+              if (!st || typeof st !== "object" || typeof st.id !== "string" || st.id.length === 0) {
+                bad(`lab.config.stations.${i}.id`, "each station needs a non-empty string id");
+                return;
+              }
+              const shape = st.stateShape;
+              if (!shape || typeof shape !== "object" || Array.isArray(shape) || Object.keys(shape).length === 0) {
+                bad(`lab.config.stations.${i}.stateShape`, `station "${st.id}" declares no stateShape — the fields its checks grade are undeclared`);
+              } else {
+                stationFields.set(st.id, new Set(Object.keys(shape)));
+              }
+            });
+          }
+          const declared = [
+            ...(hasTarget ? Object.keys(targetState) : []),
+            ...[...stationFields.keys()].map((id) => `${id}.*`),
+          ];
+          for (const check of lv.challenge.grader.checks ?? []) {
+            const path = typeof check?.path === "string" ? check.path : "";
+            const [root, field] = path.split(".");
+            if (stationFields.has(root)) {
+              if (field !== undefined && !stationFields.get(root).has(field)) {
+                bad("challenge.grader.checks", `check path "${path}" grades field "${field}", which station "${root}" does not declare in its stateShape (${[...stationFields.get(root)].join(", ")}) — the lab can never emit it, so the check can never pass (code review H-3)`);
+              }
+            } else if (!(hasTarget && Object.prototype.hasOwnProperty.call(targetState, root))) {
+              bad("challenge.grader.checks", `check path "${path}" has root "${root}", which is not declared in the lab's state shape (${declared.join(", ") || "none"}) — the lab can never emit it, so the check can never pass (code review H-3)`);
+            }
+          }
+        }
+      }
+
+      /* World 2 prompt-builder benches mount by mode and present
+       * scenario data; both must exist (a missing mode or an empty
+       * bench degrades silently in the lab shell). */
+      if (lv.lab?.labType === "prompt-builder") {
+        const bad = (field, message) => errors.push(err(file, field, "lab-config-mode", message));
+        if (typeof cfg.mode !== "string" || cfg.mode.length === 0) {
+          bad("lab.config.mode", `prompt-builder level ${lv.id} must name its bench mode (lab.config.mode, a non-empty string) — the bench mounts by mode, and a missing or empty mode degrades silently (code review H-3)`);
+        }
+        const scenarioKeys = Object.keys(cfg).filter((k) => !GENERIC_CONFIG_KEYS.has(k));
+        if (scenarioKeys.length === 0) {
+          bad("lab.config", `prompt-builder level ${lv.id} carries no scenario data beyond the generic blocks (mode/mastery/prediction/opener/…) — a bench with nothing on it`);
+        }
+      }
     }
 
     /* Concept blocks: comparison shape + figure registry. */
@@ -336,7 +631,7 @@ export function validateContentSet(input, options = {}) {
             errors.push(err(file, `concept.blocks.${i}.figureId`, "figure-unknown", `figureId ${b.figureId} has no registered figure component`));
           }
         } else {
-          warnings.push(err(file, `concept.blocks.${i}.figureId`, "figure-registry-unavailable", "no figure registry available — figureId existence check skipped"));
+          warnings.push(err(file, `concept.blocks.${i}.figureId`, "figure-registry-unimplemented", `figure registry is UNIMPLEMENTED — no figure registry exists in the app (figure blocks render their alt text in a dashed frame), so figureId "${b.figureId}" is verified against nothing. This warning is the honest state of the check (code review M-3): wiring a real registry is what turns this into the figure-unknown error.`));
         }
       }
     });
@@ -414,10 +709,15 @@ export function validateContentSet(input, options = {}) {
       }
     });
 
-    /* factCheck release gate (§5.2). */
+    /* factCheck release gate (§5.2). Forthcoming worlds are outside
+     * the release scope: the gate never errors for them, in either
+     * mode — their sign-off is due when the world is marked
+     * published, not before. */
     if (lv.status === "published" && lv.factCheck?.status !== "signed-off") {
       const finding = err(file, "factCheck.status", "factcheck-gate", `published level is not fact-check signed-off (status: ${lv.factCheck?.status})`);
-      if (release) errors.push(finding);
+      if (isForthcoming(lv.worldId)) {
+        warnings.push({ ...finding, message: `${finding.message} — ${lv.worldId} is forthcoming (not in this release's scope), so the release fact-check gate does not apply; sign-off is required when the world is marked published` });
+      } else if (release) errors.push(finding);
       else warnings.push({ ...finding, message: `${finding.message} — warning in dev builds, error in release builds (§5.2)` });
     }
   }
@@ -538,6 +838,15 @@ export function validateContentSet(input, options = {}) {
       if (!target) {
         errors.push(err(file, "lab.config.opener.sourceLevel", "opener-source-charted", `retrieval opener of ${lv.id} sources ${source}, which does not exist — the opener would quiz material no learner has charted (R2 Game Designer #3)`));
         continue;
+      }
+      /* Panel R3: when the opener names the Leitner concept it
+       * quizzes (conceptTag), the tag must be one the SOURCE level
+       * teaches — the player records the outcome against exactly
+       * that tag, so a wrong tag files the memory against a concept
+       * the learner never met there and the spacing quietly rots. */
+      const tag = lv.lab?.config?.opener?.conceptTag;
+      if (typeof tag === "string" && tag.length > 0 && !(target.concepts ?? []).includes(tag)) {
+        errors.push(err(file, "lab.config.opener.conceptTag", "opener-concept-tag", `retrieval opener of ${lv.id} records against conceptTag "${tag}", which ${source} does not teach (its concepts: ${(target.concepts ?? []).join(", ") || "none"}) — the Leitner outcome would be filed against the wrong concept (panel R3). Author the tag the source level actually teaches, or teach the concept there`));
       }
       const legal =
         worldNum(target.worldId) < worldNum(lv.worldId) ||

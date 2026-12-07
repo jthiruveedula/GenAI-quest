@@ -6,10 +6,18 @@
  * 400 ms, the seal descending 1:1 with hold progress (The Hand — no
  * easing; the finger is the curve), the ink ring spreading with the
  * hold, then an 80 ms-class settle on The Press spring (per-world
- * damping ladder from src/labs/motion.ts) when it sets. A plain tap
- * completes it too. State is ALWAYS saved by the caller before this
- * component renders — the ceremony is never a gate, and ignoring it
- * costs nothing: on a later visit the caller renders `alreadySet`.
+ * damping ladder from src/labs/motion.ts) when it sets.
+ *
+ * The tap is an accommodation, not an equal path (panel R3 B3): a
+ * tap — pointer, key, or a click-only activation from assistive
+ * tech — never sets the seal instantly. It runs a COMPRESSED press:
+ * the same descent + ring over ~150 ms, then the set. The ritual
+ * stays the default experience; the shortcut stays one gesture away
+ * and is demoted to a footnote in the copy.
+ *
+ * State is ALWAYS saved by the caller before this component renders
+ * — the ceremony is never a gate, and ignoring it costs nothing: on
+ * a later visit the caller renders `alreadySet`.
  *
  * Sound + haptics fire from the set handler only (sound module
  * etiquette: handler-fired, gesture-unlocked, OFF by default): S1
@@ -30,6 +38,8 @@ import { pressSpringForWorld } from "../../labs/motion";
 import { playSealSet, unlockAudio } from "../../sound/sound";
 
 export const SEAL_HOLD_MS = 400;
+/** The compressed tap press (R3 B3): a tap lands in ~150 ms, never instantly. */
+export const SEAL_TAP_MS = 150;
 
 export interface PressYourSealProps {
   /** World order 1–6 — picks the Press spring's damping rung. */
@@ -57,10 +67,16 @@ export function PressYourSeal({
   const [progress, setProgress] = useState(0);
   const [isSet, setIsSet] = useState(alreadySet);
   const rafRef = useRef<number | null>(null);
-  const startRef = useRef<number | null>(null);
-  const holdingRef = useRef(false);
-  const setRef = useRef(isSet);
-  setRef.current = isSet;
+  // Synchronous guards — React state lands a render later, and the
+  // gesture handlers below must agree within the same event loop turn.
+  const doneRef = useRef(alreadySet);
+  const progressRef = useRef(0);
+  // The live press: "hold" (the 400 ms ritual) or "tap" (the ~150 ms
+  // compressed finish). `engaged` remembers a real press drove this
+  // gesture, so the trailing click event is not a second activation.
+  const modeRef = useRef<"hold" | "tap" | null>(null);
+  const engagedRef = useRef(false);
+  const setElRef = useRef<HTMLSpanElement | null>(null);
 
   const stopRaf = useCallback(() => {
     if (rafRef.current !== null) {
@@ -71,11 +87,17 @@ export function PressYourSeal({
 
   useEffect(() => stopRaf, [stopRaf]);
 
+  const applyProgress = useCallback((p: number) => {
+    progressRef.current = p;
+    setProgress(p);
+  }, []);
+
   const complete = useCallback(() => {
-    if (setRef.current) return;
+    if (doneRef.current) return;
+    doneRef.current = true;
     stopRaf();
-    holdingRef.current = false;
-    setProgress(1);
+    modeRef.current = null;
+    applyProgress(1);
     setIsSet(true);
     // Handler-fired only (sound etiquette contract): the seal-set
     // moment is caused by THIS gesture, never by an effect.
@@ -87,34 +109,73 @@ export function PressYourSeal({
       /* haptics are a garnish; unsupported platforms stay silent */
     }
     onSet?.();
-  }, [onSet, stopRaf]);
+  }, [applyProgress, onSet, stopRaf]);
+
+  // The button unmounts as the seal sets (a11y M-4): when the set
+  // state first renders, land focus on the set seal instead of
+  // dropping it to <body>. A return visit (alreadySet) never steals
+  // focus — the ref starts at the mounted truth.
+  const wasSetRef = useRef(alreadySet);
+  useEffect(() => {
+    if (isSet && !wasSetRef.current) {
+      wasSetRef.current = true;
+      setElRef.current?.focus({ preventScroll: true });
+    }
+  }, [isSet]);
+
+  /**
+   * Run a press from the current progress to set. "hold" takes the
+   * remaining share of SEAL_HOLD_MS; "tap" takes the remaining share
+   * of SEAL_TAP_MS (floored so a late release still reads as a press,
+   * never a teleport).
+   */
+  const runPress = useCallback(
+    (mode: "hold" | "tap") => {
+      if (doneRef.current) return;
+      stopRaf();
+      modeRef.current = mode;
+      engagedRef.current = true;
+      const from = progressRef.current;
+      const span = mode === "hold" ? SEAL_HOLD_MS : SEAL_TAP_MS;
+      const duration = Math.max(50, span * (1 - from));
+      const start = performance.now();
+      const tick = (now: number) => {
+        if (modeRef.current !== mode) return;
+        const p = from + (1 - from) * Math.min(1, (now - start) / duration);
+        applyProgress(p);
+        if (p >= 1) {
+          complete();
+          return;
+        }
+        rafRef.current = requestAnimationFrame(tick);
+      };
+      rafRef.current = requestAnimationFrame(tick);
+    },
+    [applyProgress, complete, stopRaf],
+  );
 
   const beginHold = useCallback(() => {
-    if (setRef.current || holdingRef.current) return;
+    if (doneRef.current || modeRef.current === "hold") return;
     unlockAudio();
-    holdingRef.current = true;
-    startRef.current = performance.now();
-    const tick = (now: number) => {
-      if (!holdingRef.current || startRef.current === null) return;
-      const p = Math.min(1, (now - startRef.current) / SEAL_HOLD_MS);
-      setProgress(p);
-      if (p >= 1) {
-        complete();
-        return;
-      }
-      rafRef.current = requestAnimationFrame(tick);
-    };
-    rafRef.current = requestAnimationFrame(tick);
-  }, [complete]);
+    runPress("hold");
+  }, [runPress]);
+
+  /** A released-early press finishes as the compressed tap press. */
+  const finishAsTap = useCallback(() => {
+    if (doneRef.current || modeRef.current === "tap") return;
+    runPress("tap");
+  }, [runPress]);
 
   const cancelHold = useCallback(() => {
-    // An interrupted gesture (pointer cancelled, focus lost) is not a
-    // tap: the seal lifts back and nothing is recorded.
-    if (setRef.current) return;
-    holdingRef.current = false;
+    // An interrupted HOLD (pointer cancelled, focus lost) is not a
+    // tap: the seal lifts back and nothing is recorded. A tap press
+    // already in flight is left to land — interrupting it would make
+    // the accommodation feel broken.
+    if (doneRef.current || modeRef.current !== "hold") return;
+    modeRef.current = null;
     stopRaf();
-    setProgress(0);
-  }, [stopRaf]);
+    applyProgress(0);
+  }, [applyProgress, stopRaf]);
 
   const spring = pressSpringForWorld(worldOrder);
 
@@ -157,7 +218,10 @@ export function PressYourSeal({
           <span data-seal-state="set-static">{sealFace}</span>
         ) : (
           <m.span
+            ref={setElRef}
+            tabIndex={-1}
             data-seal-state="set"
+            className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-4"
             initial={{ scale: 1.18, opacity: 0.7 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={
@@ -174,11 +238,18 @@ export function PressYourSeal({
           type="button"
           data-seal-state="unpressed"
           aria-pressed={false}
-          aria-label="Press your seal — press and hold, or tap, to stamp this survey onto your chart"
+          aria-label="Press your seal — press and hold to stamp this survey onto your chart (a short tap works too)"
           onPointerDown={beginHold}
-          onPointerUp={complete}
+          onPointerUp={finishAsTap}
           onPointerCancel={cancelHold}
-          onClick={complete}
+          onClick={() => {
+            // Click-only activation (assistive tech, voice control):
+            // no pointer/key press engaged, so the click IS the
+            // gesture — it earns the compressed tap press. A click
+            // trailing a real press is ignored: that press is already
+            // landing the seal.
+            if (!engagedRef.current) finishAsTap();
+          }}
           onKeyDown={(e) => {
             if ((e.key === "Enter" || e.key === " ") && !e.repeat) {
               e.preventDefault();
@@ -188,7 +259,7 @@ export function PressYourSeal({
           onKeyUp={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              complete();
+              finishAsTap();
             }
           }}
           onBlur={cancelHold}
@@ -202,9 +273,15 @@ export function PressYourSeal({
         {isSet ? "Seal set — this survey is charted." : "Press your seal."}
       </p>
       {!isSet && (
-        <p className="max-w-[420px] text-sm text-inkmuted">
-          Press and hold — or just tap. Your progress is already saved; the stamp is yours to make.
-        </p>
+        <>
+          <p className="max-w-[420px] text-sm text-inkmuted">
+            Press and hold to stamp the survey onto your chart. Your progress is already saved;
+            the stamp is yours to make.
+          </p>
+          <p className="max-w-[420px] text-xs text-inkmuted">
+            A tap works too — it lands as a shorter press.
+          </p>
+        </>
       )}
     </div>
   );

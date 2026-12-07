@@ -1,8 +1,13 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { levelsForWorld, loadLevelsAsync, loadWorlds } from "../content/loader";
 import type { Level } from "../content/types";
-import { deriveLevelStatus, isWorldUnlocked, worldPartition } from "../engine";
-import { InstallCard } from "../components/InstallCard";
+import {
+  deriveLevelStatus,
+  getLevelState,
+  isWorldUnlocked,
+  worldPartition,
+} from "../engine";
+import { ContentLoadError } from "../components/ErrorBoundary";
 import { useProgress } from "../components/progress-context";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
 import { bossGateState, buildStructure } from "./structure";
@@ -13,6 +18,16 @@ const STATE_LABEL = {
   available: "Uncharted — ready",
   locked: "Locked",
 } as const;
+
+// Level 0 (panel M1-5) is a lazy chunk: the landing playground must
+// never weigh down the entry bundle it sits on.
+const LevelZero = lazy(() => import("../features/level0/LevelZero"));
+
+// Cinematic F4 (panel R2) / R3 A2 — the establishing shot fires at most
+// once per browser session (a full page load starts a new session;
+// SPA route changes do not). Intra-session returns to the map are the
+// learner's own scroll story, never re-anchored.
+let mapAnchorFired = false;
 
 /**
  * The Atlas (route `/`) — home = syllabus = save file (design-system §8.1).
@@ -30,16 +45,61 @@ const STATE_LABEL = {
 export default function MapHome() {
   const { progress } = useProgress();
   const [loaded, setLoaded] = useState(false);
+  // Load-failure surface (code-review H-1): a rejected content load
+  // shows ContentLoadError with a retry that re-runs this effect
+  // (the loader clears its pending entry on failure, so the retry is
+  // a fresh fetch, not a replayed rejection).
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
-    void loadLevelsAsync().then(() => {
-      if (live) setLoaded(true);
-    });
+    void loadLevelsAsync()
+      .then(() => {
+        if (live) setLoaded(true);
+      })
+      .catch(() => {
+        if (live) setLoadError(true);
+      });
     return () => {
       live = false;
     };
-  }, []);
+  }, [attempt]);
+
+  // F4 establishing shot (R3 A2): on the session's first map mount, a
+  // RETURNING learner whose current waypoint sits off-screen is
+  // anchored to it — one instant jump, positioned by the waypoint's
+  // CSS scroll-margin (.gq-map-anchor parks it in the upper third).
+  // Conditions, all required: the expedition has begun (a fresh chart
+  // opens on the brief + Level 0, which ARE the establishing shot),
+  // restored scroll is at the top, and the waypoint is below the fold.
+  // No scroll listeners, no easing, no hijacking — a single declarative
+  // anchor under narrow conditions, then never again this session.
+  useEffect(() => {
+    if (!loaded || mapAnchorFired) return;
+    mapAnchorFired = true;
+    const begun =
+      progress.lifetimeXp > 0 ||
+      progress.bossesPassed.length > 0 ||
+      Object.values(progress.levels).some((l) => l.status !== "locked");
+    if (!begun || window.scrollY > 0) return;
+    const el = document.getElementById("current-waypoint");
+    if (!el) return;
+    if (el.getBoundingClientRect().top < window.innerHeight) return;
+    el.scrollIntoView({ behavior: "instant", block: "start" });
+  }, [loaded, progress]);
+
+  if (loadError) {
+    return (
+      <ContentLoadError
+        what="The Atlas chart data"
+        onRetry={() => {
+          setLoadError(false);
+          setAttempt((a) => a + 1);
+        }}
+      />
+    );
+  }
 
   if (!loaded) {
     return (
@@ -54,7 +114,43 @@ export default function MapHome() {
 
   const worlds = loadWorlds();
   const structure = buildStructure();
+  // The current waypoint (F4): the first reachable, unfinished level in
+  // route order across unlocked territories — where the expedition
+  // actually stands. Its row carries the anchor id + scroll-margin
+  // class the establishing shot targets.
+  const currentLevelId = ((): string | null => {
+    for (const entry of structure) {
+      if (!isWorldUnlocked(progress, structure, entry.worldId)) continue;
+      const partition = worldPartition(entry);
+      for (const id of [...partition.spine, ...partition.fork]) {
+        const status = deriveLevelStatus(
+          progress,
+          structure,
+          entry.worldId,
+          id,
+        );
+        if (status === "available" || status === "in-progress") return id;
+      }
+    }
+    return null;
+  })();
   const placed = progress.placement !== null;
+  // Level 0 (M1-5) is for first-time visitors only: a fresh chart —
+  // no XP, nothing charted, no boss faced. Once the expedition has
+  // begun, the map is the landing.
+  const fresh =
+    progress.lifetimeXp === 0 &&
+    progress.bossesPassed.length === 0 &&
+    !Object.values(progress.levels).some((l) => l.status !== "locked");
+  const firstLevelId = structure[0]?.levelIds[0];
+  const firstLevelPath = firstLevelId
+    ? `/world/${structure[0].worldId}/level/${firstLevelId}`
+    : "/world/world-01";
+  // Placement entry point (M1-14): the door exists only after Level 1
+  // is complete — never as an equal-weight door on screen two.
+  const levelOneDone = firstLevelId
+    ? getLevelState(progress, firstLevelId).challengePassed
+    : false;
   // Panel R2 (Narrative F1): the Expedition Brief states the through-line
   // once and then lives here as the map header's standing text. It is
   // content (worlds.json, World 1), not shell copy.
@@ -81,6 +177,18 @@ export default function MapHome() {
         </p>
       )}
 
+      {fresh && (
+        <Suspense
+          fallback={
+            <p role="status" className="mt-6 font-mono text-sm text-inkmuted">
+              Winding up the Sorting Machine…
+            </p>
+          }
+        >
+          <LevelZero firstLevelPath={firstLevelPath} />
+        </Suspense>
+      )}
+
       {!placed && (
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <ViewTransitionLink
@@ -92,23 +200,32 @@ export default function MapHome() {
               Start with World 1 — Foundations, from the first token.
             </span>
           </ViewTransitionLink>
-          <ViewTransitionLink
-            to="/placement"
-            className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4"
-          >
-            <strong className="font-display">
-              Experienced? Challenge a Gatekeeper
-            </strong>
-            <span className="mt-1 block text-sm text-inkmuted">
-              Take the Placement Survey and prove your way forward.
-            </span>
-          </ViewTransitionLink>
+          {levelOneDone ? (
+            <ViewTransitionLink
+              to="/placement"
+              className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4"
+            >
+              <strong className="font-display">
+                Experienced? Challenge a Gatekeeper
+              </strong>
+              <span className="mt-1 block text-sm text-inkmuted">
+                Take the Placement Survey and prove your way forward.
+              </span>
+            </ViewTransitionLink>
+          ) : (
+            <div
+              aria-disabled="true"
+              className="rounded-[var(--radius-card)] border border-dashed border-[var(--border)] bg-[var(--surface)] p-4 opacity-80"
+            >
+              <strong className="font-display">Placement Survey</strong>
+              <span className="mt-1 block text-sm text-inkmuted">
+                Unlocks after Waypoint 1 — the survey is only offered once
+                you have worked a machine yourself.
+              </span>
+            </div>
+          )}
         </div>
       )}
-
-      <div className="mt-6">
-        <InstallCard />
-      </div>
 
       {worlds.map((world) => {
         const unlocked = isWorldUnlocked(progress, structure, world.id);
@@ -135,8 +252,13 @@ export default function MapHome() {
             world.id,
             level.id,
           );
+          const isCurrent = level.id === currentLevelId;
           return (
-            <li key={level.id}>
+            <li
+              key={level.id}
+              id={isCurrent ? "current-waypoint" : undefined}
+              className={isCurrent ? "gq-map-anchor" : undefined}
+            >
               <ViewTransitionLink
                 to={`/world/${world.id}/level/${level.id}`}
                 className="flex min-h-11 items-center gap-3 rounded-[var(--radius-card)] border border-[var(--border)] px-3 py-2"

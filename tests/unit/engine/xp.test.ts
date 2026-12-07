@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createFreshProgress } from "../../../src/storage/progress";
+import { MAX_XP, createFreshProgress } from "../../../src/storage/progress";
 import type { ProgressV1 } from "../../../src/storage/progress";
 import {
   BOSS_XP,
@@ -207,5 +207,20 @@ describe("xp: bosses — honest scoring + extras banking (R2 Finding 1)", () => 
     const p = recordChallengeAttempt(fresh(), "w1-boss");
     expect(p.levels["w1-boss"].extrasBanked).toBe(false);
     expect(p.levels["w1-boss"].attempts).toBe(1);
+  });
+});
+
+describe("xp: award ceiling (security L-03)", () => {
+  it("awards clamp at MAX_XP and can never push a total to Infinity", () => {
+    const nearCap: ProgressV1 = { ...fresh(), xp: MAX_XP - 2, lifetimeXp: MAX_XP - 2 };
+    const { progress, xpAwarded } = completeLab(nearCap, "w1-l1", 1);
+    expect(xpAwarded).toBe(LAB_XP);
+    expect(progress.xp).toBe(MAX_XP);
+    expect(progress.lifetimeXp).toBe(MAX_XP);
+    expect(Number.isFinite(progress.xp)).toBe(true);
+    expect(Number.isFinite(progress.lifetimeXp)).toBe(true);
+    // Serialising the clamped save can never produce a null XP field.
+    const roundTripped = JSON.parse(JSON.stringify(progress)) as ProgressV1;
+    expect(roundTripped.lifetimeXp).toBe(MAX_XP);
   });
 });

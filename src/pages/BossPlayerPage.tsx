@@ -16,6 +16,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
+import { ContentLoadError } from "../components/ErrorBoundary";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
 import { useProgress } from "../components/progress-context";
 import {
@@ -33,14 +34,16 @@ import {
   gradeForLevel,
   gradeHasExtras,
   isBossAttemptable,
+  markWorldSkipped,
+  nextRank,
   passBoss,
+  placementChallengeWorld,
   purchaseHint,
   recordChallengeAttempt,
   recordOpenerOutcome,
   seedLeitnerConcepts,
   shouldPresentOpener,
   worldPartition,
-  type QuestStructure,
 } from "../engine";
 import type { GradeResult } from "../graders/types";
 import { grade } from "../graders/grade";
@@ -52,6 +55,7 @@ import { HintSheet } from "../components/player/HintSheet";
 import { OpenerSlot } from "../components/player/OpenerSlot";
 import { PlateFrame } from "../components/player/PlateFrame";
 import { PressYourSeal } from "../components/player/PressYourSeal";
+import { FirstBossSavePrompt } from "../features/profile/FirstBossSavePrompt";
 import {
   localToday,
   nextAfterBoss,
@@ -59,18 +63,11 @@ import {
   parseMastery,
   parseOpener,
 } from "../components/player/player-lib";
-import { buildStructureFrom } from "../routes/structure";
+import { buildStructure } from "../routes/structure";
 
 export default function BossPlayerPage() {
   const { worldId } = useParams();
   return <BossSession key={worldId ?? ""} worldId={worldId} />;
-}
-
-function currentStructure(): QuestStructure {
-  const worlds = loadWorlds();
-  const byWorld: Record<string, Level[]> = {};
-  for (const w of worlds) byWorld[w.id] = levelsForWorld(w.id);
-  return buildStructureFrom(worlds, byWorld);
 }
 
 function BossSession({ worldId }: { worldId?: string }) {
@@ -96,24 +93,41 @@ function BossSession({ worldId }: { worldId?: string }) {
   const worlds = loadWorlds();
   const nextWorld = world ? worlds.find((w) => w.order === world.order + 1) : undefined;
 
+  // Load-failure surface (code-review H-1): a rejected load of THIS
+  // world shows ContentLoadError; retry re-runs the effect against
+  // the loader's cleared pending entry.
+  const [failedWorld, setFailedWorld] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     let live = true;
     if (worldId) {
-      void loadWorldLevelsAsync(worldId).then(() => {
-        if (live) setLoaded(true);
-      });
+      void loadWorldLevelsAsync(worldId)
+        .then(() => {
+          if (live) setLoaded(true);
+        })
+        .catch(() => {
+          if (live) setFailedWorld(worldId);
+        });
     }
     return () => {
       live = false;
     };
-  }, [worldId]);
+  }, [worldId, attempt]);
 
   useEffect(() => {
     let live = true;
     if (nextWorld) {
-      void loadWorldLevelsAsync(nextWorld.id).then(() => {
-        if (live) setNextLevels(levelsForWorld(nextWorld.id));
-      });
+      void loadWorldLevelsAsync(nextWorld.id)
+        .then(() => {
+          if (live) setNextLevels(levelsForWorld(nextWorld.id));
+        })
+        .catch(() => {
+          // The next-world teaser is an enhancement, not this page's
+          // content: a failed load degrades to no teaser (the state
+          // it already starts in) rather than failing the boss page.
+          // The catch exists so the rejection is handled, not lost.
+        });
     }
     return () => {
       live = false;
@@ -121,6 +135,18 @@ function BossSession({ worldId }: { worldId?: string }) {
   }, [nextWorld]);
 
   if (!world) return <Navigate to="/404" replace />;
+
+  if (worldId && failedWorld === worldId) {
+    return (
+      <ContentLoadError
+        what="The Gatekeeper's chart"
+        onRetry={() => {
+          setFailedWorld(null);
+          setAttempt((a) => a + 1);
+        }}
+      />
+    );
+  }
 
   if (!loaded) {
     return (
@@ -131,9 +157,20 @@ function BossSession({ worldId }: { worldId?: string }) {
   }
 
   const boss = getLevel(world.bossId);
-  const structure = currentStructure();
+  const structure = buildStructure();
   const passed = progress.bossesPassed.includes(world.id);
-  const attemptable = isBossAttemptable(progress, structure, world.id);
+  // The placement proof challenge (§7.6, panel M1-15): a learner whose
+  // recorded placement recommends the NEXT world may attempt THIS
+  // world's Gatekeeper cold — the engine's one lab-gate bypass. T10
+  // wires the flag the engine already supports; without it, a placed
+  // learner following the survey's own action hit a locked gate.
+  const placementChallenge =
+    progress.placement !== null &&
+    placementChallengeWorld(progress.placement.recommendedWorld, structure) ===
+      world.id;
+  const attemptable = isBossAttemptable(progress, structure, world.id, {
+    viaPlacementChallenge: placementChallenge,
+  });
   const mastery = boss ? parseMastery(boss) : null;
   const bossGrade = boss ? gradeForLevel(progress, boss.id, mastery?.thresholds) : null;
   const opener = boss ? parseOpener(boss) : null;
@@ -244,7 +281,16 @@ function BossSession({ worldId }: { worldId?: string }) {
         score01: result.score01,
         extrasBanked: gradeHasExtras(result),
       });
-      next = seedLeitnerConcepts(bossResult.progress, boss.concepts, today);
+      next = bossResult.progress;
+      // A cold pass under the placement challenge is a boss-skip
+      // (§7.2): the world is marked skipped so its levels become
+      // available-not-completed. markWorldSkipped itself refuses when
+      // the learner passed levels honestly, so this cannot mislabel a
+      // worked-through world.
+      if (placementChallenge) {
+        next = markWorldSkipped(next, world.id, nowIso, structure);
+      }
+      next = seedLeitnerConcepts(next, boss.concepts, today);
       setSessionPass({ xpAwarded: bossResult.xpAwarded });
       playWaypointCharted();
     } else {
@@ -277,6 +323,20 @@ function BossSession({ worldId }: { worldId?: string }) {
 
   const hook = nextAfterBoss(worlds, world, nextLevels);
   const showBrief = briefShown || passed;
+
+  // Panel R3 B1: the minimum-route finisher (spine + any 2 of the 3
+  // fork branches) passes the Gatekeeper BELOW the next rank, with
+  // the uncharted side survey(s) as the missing piece. When — and
+  // only when — that is exactly where this learner stands, the
+  // boss-pass surface says so, from real progress: the pull back
+  // into the territory is spoken, not a silent dead end.
+  const upcomingRank = nextRank(progress.lifetimeXp);
+  const bossEntry = structure.find((w) => w.worldId === world.id);
+  const bossPartition = bossEntry ? worldPartition(bossEntry) : null;
+  const unchartedFork = bossPartition
+    ? bossPartition.fork.filter((id) => !getLevelState(progress, id).challengePassed)
+    : [];
+  const showRankPull = passed && upcomingRank !== null && unchartedFork.length > 0;
 
   /* ----------------------------- render ----------------------------- */
 
@@ -418,6 +478,15 @@ function BossSession({ worldId }: { worldId?: string }) {
               : "Passed on an earlier expedition"}
             {bossGrade ? ` · Survey grade ${bossGrade}` : ""}
           </p>
+          {showRankPull && upcomingRank && (
+            <p className="mt-2 text-center font-mono text-[0.8rem]">
+              {upcomingRank.name}: {progress.lifetimeXp} / {upcomingRank.minLifetimeXp} —{" "}
+              {unchartedFork.length === 1
+                ? "one side survey remains"
+                : `${unchartedFork.length} side surveys remain`}{" "}
+              uncharted in this territory.
+            </p>
+          )}
           {boss.epilogue && (
             <p className="mx-auto mt-3 max-w-[560px] leading-relaxed">{boss.epilogue}</p>
           )}
@@ -427,6 +496,14 @@ function BossSession({ worldId }: { worldId?: string }) {
             alreadySet={sessionPass === null}
             reducedMotion={reducedMotion}
           />
+          {/* Panel M1-14: the install/export ask lives HERE — the
+              session of the first Gatekeeper fall, framed as a win —
+              and nowhere earlier. */}
+          {sessionPass !== null && progress.bossesPassed.length === 1 && (
+            <FirstBossSavePrompt
+              territoryName={world.territoryName ?? world.title}
+            />
+          )}
           {boss.departureLine && (
             <p className="mx-auto mt-2 max-w-[520px] text-center italic leading-relaxed">
               {boss.departureLine}

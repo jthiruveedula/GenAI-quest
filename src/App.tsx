@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useRef } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { LazyMotion, MotionConfig, domAnimation } from "motion/react";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Header } from "./components/Header";
 import { applyNavDirection } from "./components/nav-direction";
 import { ProgressProvider } from "./components/ProgressContext";
@@ -37,6 +38,7 @@ function RouteFocus() {
 
 function Shell() {
   const { reducedMotion, progress } = useProgress();
+  const { pathname } = useLocation();
   const mainRef = RouteFocus();
 
   // Cinematic F2: browser back/forward fires popstate outside any link
@@ -69,6 +71,11 @@ function Shell() {
           className="outline-none"
           data-reduced-motion={reducedMotion ? "true" : "false"}
         >
+          {/* App-level error boundary (code-review H-1): a render
+              throw in a lazy route shows the honest fallback inside
+              the shell instead of unmounting it. Keyed by pathname
+              so navigating away mounts a fresh boundary. */}
+          <ErrorBoundary key={pathname}>
           <Suspense
             fallback={
               <p className="mx-auto max-w-[720px] px-4 py-10 font-mono text-sm text-inkmuted">
@@ -95,6 +102,7 @@ function Shell() {
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
+          </ErrorBoundary>
         </main>
         <footer className="mx-auto max-w-[1120px] px-4 pb-10 pt-4 text-[0.75rem] text-inkmuted sm:px-6">
           GenAI Quest — The Latent Atlas. Progress lives in this browser;

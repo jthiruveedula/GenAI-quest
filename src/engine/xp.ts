@@ -17,6 +17,7 @@
  * All functions are pure: inputs are never mutated.
  */
 
+import { MAX_XP } from "../storage/progress";
 import type { LevelId, LevelState, ProgressV1, WorldId } from "../storage/progress";
 import type { GradeResult } from "../graders/types";
 import { earnFreeze } from "./streak";
@@ -60,8 +61,15 @@ function withLevel(p: ProgressV1, levelId: LevelId, state: LevelState): Progress
 }
 
 function award(p: ProgressV1, amount: number): ProgressV1 {
-  if (amount <= 0) return p;
-  return { ...p, xp: p.xp + amount, lifetimeXp: p.lifetimeXp + amount };
+  if (!Number.isFinite(amount) || amount <= 0) return p;
+  // Clamp at the storage domain ceiling (MAX_XP): an award can never
+  // push a total to Infinity, which JSON.stringify would serialise as
+  // null and corrupt the save on next load (security L-03).
+  return {
+    ...p,
+    xp: Math.min(MAX_XP, p.xp + amount),
+    lifetimeXp: Math.min(MAX_XP, p.lifetimeXp + amount),
+  };
 }
 
 export interface LabCompletion {

@@ -12,7 +12,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { validateAll } from "./lib/content-core.mjs";
+import { parseRegisteredLabs, validateAll } from "./lib/content-core.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CONTENT = join(ROOT, "content");
@@ -44,20 +44,18 @@ function loadLevels() {
 }
 
 /**
- * The lab registry (src/labs/registry.ts) is Builder E's file (M1-T9) and
- * does not exist yet. When it lands, lab types are read from it; until
- * then the cross-file rule degrades to a warning (see content-core).
+ * The registered lab types, read from the real registry
+ * (src/labs/registry.ts): parseRegisteredLabs extracts the top-level
+ * keys of its REGISTRY table. (The previous implementation substring-
+ * searched the whole file against a second hardcoded list — a merely
+ * mentioned type passed, and a newly registered type missing from the
+ * list false-failed. Code review M-3.) Returns null when the registry
+ * is absent or unparseable, and the cross-file rule warns instead.
  */
 function loadRegisteredLabs() {
   const p = join(ROOT, "src", "labs", "registry.ts");
   if (!existsSync(p)) return null;
-  const src = readFileSync(p, "utf8");
-  const known = [
-    "tokenizer", "sampling-visualizer", "embedding-map", "chunking-retrieval",
-    "attention-heatmap", "agent-stepper", "injection-game", "cost-calculator",
-    "prompt-builder", "pipeline-debug", "generic-quiz",
-  ];
-  return known.filter((t) => src.includes(`"${t}"`) || src.includes(`'${t}'`));
+  return parseRegisteredLabs(readFileSync(p, "utf8"));
 }
 
 let result;

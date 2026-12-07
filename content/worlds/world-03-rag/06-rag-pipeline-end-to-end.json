@@ -1,0 +1,203 @@
+{
+  "challenge": {
+    "artefactLabel": "RAG pipeline stage order",
+    "grader": {
+      "allowSubstitutions": false,
+      "expected": [
+        "embed the question",
+        "search the index",
+        "assemble the prompt from the retrieved scrolls",
+        "generate the answer",
+        "cite the spans the answer rests on"
+      ],
+      "kind": "sequence-match"
+    },
+    "passXp": 55,
+    "prompt": "Lay the pipeline's five stages on the bench in the order a question travels through them, from the question's arrival to a grounded answer."
+  },
+  "concept": {
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Now assemble everything the Archipelago has taught you into one run. A question arrives. It is embedded by the same plotter that pinned the archive. The Crane searches the index and lifts the nearest scrolls. Those scrolls are laid into the prompt \u2014 retrieve, then augment \u2014 and the model generates its answer from the bench in front of it, not from its weights alone. Retrieval-Augmented Generation: RAG."
+      },
+      {
+        "kind": "tryIt",
+        "labAnchor": "the-full-run"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The design separates two kinds of memory. Parametric memory is what training baked into the model's weights: broad, fluent, frozen at a training date, and impossible to cite. Non-parametric memory is the archive: external, current, swappable, and quotable. RAG's whole wager is that the second kind should carry the facts while the first kind carries the language."
+      },
+      {
+        "kind": "paragraph",
+        "text": "The original RAG (Lewis et al., 2020) trained the two together end-to-end: a seq2seq generator reading documents retrieved by DPR from a Wikipedia index, learning when to lean on which scroll \u2014 with two variants, RAG-Sequence (one document set per answer) and RAG-Token (per-token switching). Most systems called RAG today are a descendant with a different training story: a frozen, off-the-shelf LLM, prompted with retrieved text. Same idea \u2014 fetch before speaking. Do not conflate the two when you read claims about either."
+      },
+      {
+        "columns": [
+          "Original RAG (2020)",
+          "Most modern 'RAG'"
+        ],
+        "kind": "comparison",
+        "rows": [
+          {
+            "cells": [
+              "Retriever and generator trained together, end-to-end",
+              "Frozen LLM; retrieval is plumbing around it"
+            ],
+            "label": "Training"
+          },
+          {
+            "cells": [
+              "DPR over a Wikipedia index of 100-word chunks",
+              "Any index, any chunking, any finder \u2014 your Guillotine choices"
+            ],
+            "label": "Index"
+          },
+          {
+            "cells": [
+              "Learns retrieval as part of the model's skill",
+              "Retrieval quality is your engineering, measured separately"
+            ],
+            "label": "What improves it"
+          }
+        ]
+      },
+      {
+        "kind": "callout",
+        "text": "Survey rule: when a pipeline misbehaves, the stages fail separately and are measured separately \u2014 a retrieval failure (the right scroll never reached the bench) is not a generation failure (the scroll was there and the answer still went wrong). The Gatekeeper of this world is built entirely on that distinction.",
+        "variant": "key"
+      }
+    ],
+    "minutes": 4
+  },
+  "concepts": [
+    "rag-pipeline",
+    "parametric-memory",
+    "non-parametric-memory",
+    "dpr"
+  ],
+  "contentVersion": 1,
+  "departureLine": "The pipeline runs: question in, grounded answer out. Next survey: the Lighthouse Oath \u2014 what an answer must show before you trust it.",
+  "difficulty": "intermediate",
+  "estimatedMinutes": 5,
+  "factCheck": {
+    "date": null,
+    "reviewer": null,
+    "status": "pending"
+  },
+  "goDeeper": [
+    {
+      "authorsOrOrg": "Lewis et al.",
+      "note": "The founding paper: pretrained seq2seq generator plus a DPR-driven Wikipedia index, trained end-to-end; RAG-Sequence vs RAG-Token.",
+      "status": "verified",
+      "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2005.11401",
+      "verifiedOn": "2026-12-06",
+      "year": 2020
+    },
+    {
+      "authorsOrOrg": "Karpukhin et al.",
+      "note": "DPR, the retriever half of the original RAG: dual encoders, dot-product search over Wikipedia passages.",
+      "status": "verified",
+      "title": "Dense Passage Retrieval for Open-Domain Question Answering",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2004.04906",
+      "verifiedOn": "2026-12-06",
+      "year": 2020
+    }
+  ],
+  "hints": [
+    {
+      "costXp": 10,
+      "text": "Follow one question with your finger. Nothing can be searched before the question exists in the same space as the scrolls \u2014 and nothing can be cited before there is an answer resting on something.",
+      "tier": 1
+    },
+    {
+      "costXp": 25,
+      "text": "Worked example on a smaller machine: a spell-check pipeline runs [look up the word] before [suggest corrections] before [apply the fix] \u2014 input prepared, evidence fetched, action taken. Your pipeline has the same spine with two extra stations: the fetched scrolls must be \u27e6 assembled into the prompt / memorised by the model \u27e7 before generation, and the citations come last of all.",
+      "tier": 2
+    },
+    {
+      "costXp": 50,
+      "text": "Your artefact, nearly complete: embed the question \u2192 search the index \u2192 assemble the prompt from the retrieved scrolls \u2192 generate the answer \u2192 \u27e6 ______ \u27e7. The final station is the one that makes the answer checkable. Lay the five in that order and submit.",
+      "tier": 3
+    }
+  ],
+  "id": "w3-l6",
+  "lab": {
+    "completableOffline": true,
+    "config": {
+      "mastery": {
+        "metric": "score01",
+        "note": "score01 = fraction of adjacent stage pairs in the correct order. A pass is the exact sequence; grades reward partial orderings banked on the way.",
+        "thresholds": {
+          "A": 0.9,
+          "B": 0.75,
+          "C": 0.5,
+          "S": 1.0
+        }
+      },
+      "mode": "rag-pipeline",
+      "opener": {
+        "grader": {
+          "kind": "numeric",
+          "target": 3,
+          "tolerancePct": 0,
+          "unit": "chunks"
+        },
+        "id": "w3-l6-opener",
+        "note": "60-second micro-challenge on new surface data. Correct banks 5 XP review bonus; a miss never blocks the level.",
+        "prompt": "Retrieval opener (from Chunking): a 1,000-token scroll is cut into 400-token chunks with 50 tokens of overlap, so the blade advances 350 each time. How many chunks come off the Guillotine?",
+        "sourceLevel": "w3-l4",
+        "xpBonus": 5
+      },
+      "prediction": {
+        "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction \u2014 most learners are most wrong exactly when most confident.",
+        "grader": {
+          "correctIndex": 2,
+          "explanation": "The common modern pattern keeps the LLM frozen and engineers the retrieval around it: embed, fetch, stuff the prompt, generate. The 2020 paper trained retriever and generator together \u2014 same idea, different training.",
+          "kind": "multiple-choice",
+          "options": [
+            "The generator is retrained every night on the archive's new scrolls",
+            "The retriever and generator are trained together end-to-end, as in the 2020 paper",
+            "A frozen, off-the-shelf LLM is prompted with text a separate retriever fetched",
+            "There is no retriever \u2014 the model memorises the archive at training time"
+          ]
+        },
+        "id": "w3-l6-prediction",
+        "prompt": "Before you run the machine: most systems sold as 'RAG' today differ from the 2020 paper in one load-bearing way. Which?",
+        "reveal": "The pipeline readout runs both designs over the same question, beside your committed call."
+      },
+      "simulatedDataLabel": "A five-stage teaching pipeline over the toy harbour archive \u2014 not a live system",
+      "stages": [
+        "embed the question",
+        "search the index",
+        "assemble the prompt from the retrieved scrolls",
+        "generate the answer",
+        "cite the spans the answer rests on"
+      ]
+    },
+    "instructions": "Run one question through the whole pipeline and stop it at every station: the question's pin, the Crane's lift, the assembled bench, the generated answer, the citations. Then run it again with one station removed and read what the answer loses.",
+    "labType": "chunking-retrieval",
+    "title": "The Full Run \u2014 Retrieve, Augment, Generate"
+  },
+  "learningObjectives": [
+    "Order and explain the retrieve \u2192 augment \u2192 generate stages of a RAG pipeline",
+    "Distinguish parametric from non-parametric memory, and the 2020 end-to-end RAG from modern retrieve-and-prompt systems"
+  ],
+  "order": 6,
+  "prerequisites": [
+    "w3-l4"
+  ],
+  "role": "spine",
+  "schemaVersion": 1,
+  "slug": "rag-pipeline-end-to-end",
+  "status": "published",
+  "subtitle": "Fetch, assemble, generate: a machine that reads the archive before it speaks",
+  "title": "The RAG Pipeline End-to-End",
+  "type": "level",
+  "worldId": "world-03",
+  "xpReward": 75
+}

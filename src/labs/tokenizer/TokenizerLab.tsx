@@ -8,6 +8,13 @@
  * fallback when the files cannot load. Learners paste text, see the
  * split + counts, and complete predict-then-reveal tasks.
  *
+ * Intent gate (Performance review, Finding 2): the real files load only
+ * after the learner shows intent — focus/keystroke/pointer inside the
+ * lab, or the lab scrolled into view (IntersectionObserver). Before
+ * that, splits come from the demo tokenizer and say so via the result
+ * label; a fresh Level 0 visitor who never touches the machine never
+ * pays the 1.36 MB fetch + parse.
+ *
  * Emitted state (graded by the level's challenge grader via the player):
  *   { text, tokenizer, tokenCount, tokens: string[],
  *     predictions: { [taskId]: number }, counts: { [taskId]: number } }
@@ -23,10 +30,17 @@
  *   { positionAdded, sameTokenTwoPositions, orderSwapChangesMeaning }
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Lab } from "../../content/types";
+import {
+  LAB_BUTTON_STYLE,
+  LAB_INPUT_STYLE,
+  LAB_ROW_STYLE,
+  LAB_SUMMARY_STYLE,
+} from "../shared/controls";
 import { LabShell } from "../shared/LabShell";
 import type { LabProps } from "../shared/types";
+import { useLabEmit } from "../shared/useLabEmit";
 import {
   computePositionDemo,
   parsePositionDemoConfig,
@@ -34,6 +48,7 @@ import {
 } from "./positionDemo";
 import {
   displayToken,
+  effectiveTokenizerKind,
   tokenizeText,
   TOKENIZER_LABELS,
   type TokenizeResult,
@@ -120,6 +135,35 @@ export default function TokenizerLab({ lab, onStateChange, initialState }: LabPr
   const [text, setText] = useState(restored.text ?? config.starterText);
   const [kind, setKind] = useState<TokenizerKind>("gpt2");
   const [result, setResult] = useState<TokenizeResult | null>(null);
+  // Intent gate (Performance Finding 2): the real tokenizer files are
+  // fetched + parsed ONLY once the learner shows intent — a focus,
+  // keystroke or pointer press inside the lab, or the lab scrolling
+  // into view. Until then every split comes from the labelled demo
+  // tokenizer (see effectiveTokenizerKind), so a fresh visitor who
+  // never touches the machine pays no 1.36 MB fetch/parse for it.
+  const [intentArmed, setIntentArmed] = useState(false);
+  const armIntent = useCallback(() => {
+    setIntentArmed((prev) => (prev ? prev : true));
+  }, []);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  // Scroll-into-view is intent too: a learner reading the lab on the
+  // home route (Level 0) gets the real machine without a first tap.
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver !== "function") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          armIntent();
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [armIntent]);
   const [predictions, setPredictions] = useState<Record<string, number>>(restored.predictions ?? {});
   const [counts, setCounts] = useState<Record<string, number>>({});
   // The position bench switch — the learner's own hand on the machine.
@@ -134,16 +178,24 @@ export default function TokenizerLab({ lab, onStateChange, initialState }: LabPr
 
   useEffect(() => {
     let cancelled = false;
-    void tokenizeText(text, kind).then((r) => {
+    // Unarmed → "demo" (no fetch, no parse); armed → the selected real
+    // kind. The result's own label says which produced the split, so
+    // the demo phase can never masquerade as a real BPE/WordPiece cut.
+    void tokenizeText(text, effectiveTokenizerKind(kind, intentArmed)).then((r) => {
       if (!cancelled) setResult(r);
     });
     return () => {
       cancelled = true;
     };
-  }, [text, kind]);
+  }, [text, kind, intentArmed]);
 
+  // Emission goes through the guarded seam (useLabEmit): the emit
+  // identity is stable and identical re-emissions are dropped, so
+  // this effect keys on the actual state inputs ONLY — never on the
+  // consumer's callback (P0 fix, see shared/emit-guard.ts).
+  const emit = useLabEmit(onStateChange);
   useEffect(() => {
-    onStateChange?.({
+    emit({
       text,
       tokenizer: result?.kind ?? kind,
       tokenCount: result?.count ?? 0,
@@ -161,16 +213,23 @@ export default function TokenizerLab({ lab, onStateChange, initialState }: LabPr
           }
         : {}),
     });
-  }, [onStateChange, text, kind, result, predictions, counts, demo]);
+  }, [emit, text, kind, result, predictions, counts, demo]);
 
   const revealTask = (task: PredictTask) => {
+    // A Reveal click is itself an intent gesture (it reaches this
+    // handler only via pointer/keyboard), so it may use the real
+    // tokenizer directly — and it arms the gate for the main split.
+    armIntent();
     void tokenizeText(task.text, task.tokenizer ?? kind).then((r) => {
       setCounts((prev) => ({ ...prev, [task.id]: r.count }));
     });
   };
 
   const realEngaged = result !== null && result.kind !== "demo";
-  const loadFailed = result !== null && kind !== "demo" && result.kind === "demo";
+  // "Load failed" is honest only once a real load was actually
+  // attempted — before intent, a demo result is the gate working,
+  // not a failure (the tier banner must not claim otherwise).
+  const loadFailed = intentArmed && result !== null && kind !== "demo" && result.kind === "demo";
 
   return (
     <LabShell
@@ -181,6 +240,16 @@ export default function TokenizerLab({ lab, onStateChange, initialState }: LabPr
       realLabel={kind === "demo" ? undefined : TOKENIZER_LABELS[kind]}
       accent={WORLD1_ACCENT}
     >
+      {/* Intent-gate surface: any focus, keystroke or pointer press
+          inside the lab arms the real-tokenizer load (Performance
+          Finding 2). Handlers are capture/bubble listeners on the
+          wrapper only — they change no behaviour, just observe. */}
+      <div
+        ref={rootRef}
+        onFocusCapture={armIntent}
+        onPointerDown={armIntent}
+        onKeyDown={armIntent}
+      >
       <SortingMachineSvg accent={WORLD1_ACCENT} />
 
       <div style={{ margin: "12px 0" }}>
@@ -197,14 +266,14 @@ export default function TokenizerLab({ lab, onStateChange, initialState }: LabPr
       <fieldset style={{ margin: "12px 0" }}>
         <legend>Tokenizer (the machine’s merge table)</legend>
         {(Object.keys(TOKENIZER_LABELS) as Array<Exclude<TokenizerKind, "demo">>).map((k) => (
-          <label key={k} style={{ marginRight: 16 }}>
+          <label key={k} style={{ ...LAB_ROW_STYLE, display: "inline-flex", marginRight: 16 }}>
             <input
               type="radio"
               name="tokenizer-kind"
               value={k}
               checked={kind === k}
               onChange={() => setKind(k)}
-            />{" "}
+            />
             {k === "gpt2" ? "GPT-2 · BPE" : "BERT · WordPiece"}
           </label>
         ))}
@@ -240,7 +309,7 @@ export default function TokenizerLab({ lab, onStateChange, initialState }: LabPr
           </ol>
 
           <details>
-            <summary>Token table (text version of the split)</summary>
+            <summary style={LAB_SUMMARY_STYLE}>Token table (text version of the split)</summary>
             <table>
               <thead>
                 <tr>
@@ -273,12 +342,12 @@ export default function TokenizerLab({ lab, onStateChange, initialState }: LabPr
             dimensions. Each word below enters the model as its embedding
             {positionAdded ? " plus the positional signal for its slot" : " alone"}.
           </p>
-          <label style={{ display: "block", margin: "8px 0" }}>
+          <label style={{ ...LAB_ROW_STYLE, margin: "8px 0" }}>
             <input
               type="checkbox"
               checked={positionAdded}
               onChange={(e) => setPositionAdded(e.target.checked)}
-            />{" "}
+            />
             Positional information
           </label>
           {demo.sentences.map((sv) => (
@@ -337,9 +406,10 @@ export default function TokenizerLab({ lab, onStateChange, initialState }: LabPr
                       return next;
                     })
                   }
+                  style={LAB_INPUT_STYLE}
                 />
               </label>{" "}
-              <button type="button" onClick={() => revealTask(task)}>
+              <button type="button" onClick={() => revealTask(task)} style={LAB_BUTTON_STYLE}>
                 Reveal count
               </button>{" "}
               {task.id in counts && (
@@ -354,6 +424,7 @@ export default function TokenizerLab({ lab, onStateChange, initialState }: LabPr
           ))}
         </section>
       )}
+      </div>
     </LabShell>
   );
 }

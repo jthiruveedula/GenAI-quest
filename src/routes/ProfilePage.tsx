@@ -1,35 +1,74 @@
 import { useEffect, useState } from "react";
-import { loadWorlds } from "../content/loader";
+import { loadLevelsAsync, loadPublishedLevels, loadWorlds } from "../content/loader";
 import { nextRank, rankForProgress } from "../engine";
 import {
   isPersistenceDurable,
   requestPersistence,
 } from "../storage/progress";
+import { ContentLoadError } from "../components/ErrorBoundary";
 import { InstallCard } from "../components/InstallCard";
+import { localToday } from "../components/player/player-lib";
 import { useProgress } from "../components/progress-context";
+import {
+  BadgeSeals,
+  ExpeditionLog,
+  LeitnerQueue,
+  MasteryGrades,
+  RankLadder,
+  SaveFileControls,
+} from "../features/profile/ProfileSections";
+import { buildStructure } from "./structure";
 import { unlockAudio } from "../sound/sound";
 
 /**
- * Profile (route `/profile`) — SHELL scope: settings that belong to the
- * shell (theme, reduced motion), storage persistence status, and the
- * install card's permanent home (§8.3.1).
- * TODO(T10): rank/badges detail, skill tree (Atlas Index), export/import
- * UI and reset live in src/features/profile — this page is their mount
- * point; do not duplicate them here.
+ * Profile (route `/profile`) — the shell's settings (theme, motion,
+ * sound) and storage status, plus the M1-T10 profile wave mounted from
+ * src/features/profile: rank ladder + seal, expedition log, survey
+ * seals, Mastery Grades, the Leitner queue, and the save-file
+ * controls (export / import / reset — §6.5).
  */
 export default function ProfilePage() {
-  const { progress, setTheme, setReducedMotion, reducedMotion, setSound } =
+  const { progress, update, setTheme, setReducedMotion, reducedMotion, setSound } =
     useProgress();
   const [durable, setDurable] = useState<boolean | null>(null);
+  const [levelsLoaded, setLevelsLoaded] = useState(false);
+  // Load-failure surface (code-review H-1, the pattern the map and
+  // world pages already use): a rejected load shows ContentLoadError
+  // in place of the T10 sections; retry re-runs the load effect
+  // against the loader's cleared pending entry. The settings and
+  // storage sections below do not depend on the load and keep
+  // rendering either way.
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const worlds = loadWorlds();
   const rank = rankForProgress(
     progress,
-    loadWorlds().map((w) => w.id),
+    worlds.map((w) => w.id),
   );
   const next = nextRank(progress.lifetimeXp);
 
   useEffect(() => {
     void isPersistenceDurable().then(setDurable).catch(() => setDurable(null));
   }, []);
+
+  // Content loads per world (loader contract): await before reading
+  // the sync accessors the T10 sections derive from.
+  useEffect(() => {
+    let live = true;
+    void loadLevelsAsync()
+      .then(() => {
+        if (live) setLevelsLoaded(true);
+      })
+      .catch(() => {
+        if (live) setLoadError(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [attempt]);
+
+  const publishedLevels = levelsLoaded ? loadPublishedLevels() : [];
+  const structure = levelsLoaded ? buildStructure() : [];
 
   return (
     <div className="mx-auto max-w-[720px] px-4 py-6 sm:px-6">
@@ -46,6 +85,32 @@ export default function ProfilePage() {
         {progress.streak.longest} · {progress.streak.freezesBanked} weather
         days banked
       </p>
+
+      {loadError ? (
+        <ContentLoadError
+          what="Your survey records"
+          onRetry={() => {
+            setLoadError(false);
+            setAttempt((a) => a + 1);
+          }}
+        />
+      ) : levelsLoaded ? (
+        <>
+          <RankLadder progress={progress} worlds={worlds} />
+          <ExpeditionLog progress={progress} />
+          <BadgeSeals progress={progress} structure={structure} worlds={worlds} />
+          <MasteryGrades
+            progress={progress}
+            levels={publishedLevels}
+            worlds={worlds}
+          />
+          <LeitnerQueue progress={progress} today={localToday()} />
+        </>
+      ) : (
+        <p role="status" className="mt-6 font-mono text-sm text-inkmuted">
+          Unrolling the chart…
+        </p>
+      )}
 
       <section
         aria-labelledby="settings-title"
@@ -185,9 +250,10 @@ export default function ProfilePage() {
         </p>
         <p className="mt-1 text-sm text-inkmuted">
           Browsers may still clear site data — an exported progress file is
-          the real backup. Export, import and reset controls arrive with the
-          profile wave (M1-T10).
+          the real backup, and importing one is the recovery path if a
+          browser ever eats your chart.
         </p>
+        <SaveFileControls progress={progress} update={update} />
         {durable === false && (
           <button
             type="button"
@@ -202,7 +268,7 @@ export default function ProfilePage() {
       </section>
 
       <div className="mt-6">
-        <InstallCard alwaysShow />
+        <InstallCard />
       </div>
     </div>
   );

@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 4,
+  "contentVersion": 5,
   "factCheck": {
-    "status": "pending",
-    "reviewer": null,
-    "date": null
+    "status": "signed-off",
+    "reviewer": "Fact-check review (independent reviewer agent)",
+    "date": "2026-12-06"
   },
   "id": "w1-l3",
   "slug": "embeddings-and-position",
@@ -84,7 +84,7 @@
       {
         "kind": "callout",
         "variant": "key",
-        "text": "Side survey — one of three branches off the coast road (with The Three Stages and Scaling Laws). The Gatekeeper opens on every spine waypoint plus any two of the three branches, so the road reaches it without this one. Chart it and the map is wider here; skip it and the route still runs — and the branch stays open for XP and Mastery Grades either way."
+        "text": "Side survey — one of three branches off the coast road (with The Three Stages and Scaling Laws). The Gatekeeper opens on every spine waypoint plus any two of the three branches, so the road reaches it without this one. Chart it and the map is wider here; skip it and the route still runs — and the branch stays open for XP and Mastery Grades either way. What this branch buys you: sight inside the token — every later machine in the atlas is built from the vectors surveyed here."
       }
     ]
   },
@@ -124,15 +124,16 @@
       "opener": {
         "id": "w1-l3-opener",
         "sourceLevel": "w1-l2",
+        "conceptTag": "tokens",
         "xpBonus": 5,
         "prompt": "Retrieval opener (from Tokens & Tokenizers): how many GPT-2 tokens is the single word 'incomprehensible'?",
         "grader": {
           "kind": "numeric",
           "target": 5,
-          "tolerancePct": 0,
+          "tolerancePct": 20,
           "unit": "tokens"
         },
-        "note": "60-second micro-challenge on new surface data (in | com | pre | hens | ible). Correct banks 5 XP review bonus; a miss never blocks the level."
+        "note": "60-second micro-challenge on new surface data (in | com | pre | hens | ible), graded with ±1 token of tolerance — a near-miss split still banks it. Correct banks 5 XP review bonus; a miss never blocks the level."
       },
       "mastery": {
         "metric": "score01",

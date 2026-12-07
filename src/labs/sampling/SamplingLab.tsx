@@ -43,8 +43,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lab } from "../../content/types";
 import { HONEST_DRAW, SETTLE } from "../motion";
 import { ghostTicksFor } from "./ghosts";
+import {
+  LAB_BUTTON_STYLE,
+  LAB_RANGE_CLASS,
+  LAB_ROW_STYLE,
+  LAB_SUMMARY_STYLE,
+} from "../shared/controls";
 import { LabShell } from "../shared/LabShell";
-import { usePrefersReducedMotion } from "../shared/usePrefersReducedMotion";
+import { useLabEmit } from "../shared/useLabEmit";
+import { useMergedReducedMotion } from "../shared/useMergedReducedMotion";
 import type { LabProps } from "../shared/types";
 import {
   computeDistribution,
@@ -164,7 +171,11 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
     }
   };
   const [draws, setDraws] = useState<DrawResult[]>([]);
-  const reducedMotion = usePrefersReducedMotion();
+  // The MERGED reduced-motion value (Accessibility M-1): the shell's
+  // in-app Profile setting + OS signal, via the existing ProgressContext
+  // seam. The WAAPI sweep below is invisible to the CSS kill-switch, so
+  // this value — not the OS query alone — is what gates animate().
+  const reducedMotion = useMergedReducedMotion();
   const markerRef = useRef<HTMLDivElement | null>(null);
 
   const distribution = useMemo(
@@ -180,6 +191,11 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
     return h;
   }, [draws]);
 
+  // Emission goes through the guarded seam (useLabEmit): the emit
+  // identity is stable and identical re-emissions are dropped, so
+  // this effect keys on the actual state inputs ONLY — never on the
+  // consumer's callback (P0 fix, see shared/emit-guard.ts).
+  const emit = useLabEmit(onStateChange);
   useEffect(() => {
     const stationStates: Record<string, ReturnType<typeof stationStateFor>> = {};
     for (const s of config.stations) {
@@ -188,7 +204,7 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
         stationParams[s.id] ?? DEFAULT_PARAMS,
       );
     }
-    onStateChange?.(
+    emit(
       buildSamplingState({
         activeParams: params,
         activeDistribution: distribution,
@@ -198,7 +214,7 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
         stationStates,
       }),
     );
-  }, [onStateChange, distribution, params, draws, histogram, config.stations, config.candidates, stationParams]);
+  }, [emit, distribution, params, draws, histogram, config.stations, config.candidates, stationParams]);
 
   const doDraw = () => {
     const seed = `${config.seed}:${params.temperature}/${params.topK}/${params.topP}:${draws.length}`;
@@ -251,14 +267,14 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
           {config.stations.map((s) => {
             const sp = stationParams[s.id] ?? DEFAULT_PARAMS;
             return (
-              <label key={s.id} style={{ display: "block", marginBottom: 6 }}>
+              <label key={s.id} style={{ ...LAB_ROW_STYLE, flexWrap: "wrap", marginBottom: 6 }}>
                 <input
                   type="radio"
                   name="sampling-station"
                   value={s.id}
                   checked={activeStationId === s.id}
                   onChange={() => setActiveStationId(s.id)}
-                />{" "}
+                />
                 {s.label}{" "}
                 <span style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 12 }}>
                   (temperature {sp.temperature.toFixed(2)} · top-k{" "}
@@ -289,6 +305,7 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
             value={params.temperature}
             aria-label="Temperature"
             onChange={(e) => setParams((p) => ({ ...p, temperature: Number(e.target.value) }))}
+            className={LAB_RANGE_CLASS}
             style={{ display: "block", width: "100%" }}
           />
         </label>
@@ -303,6 +320,7 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
             value={params.topK}
             aria-label="Top-k"
             onChange={(e) => setParams((p) => ({ ...p, topK: Number(e.target.value) }))}
+            className={LAB_RANGE_CLASS}
             style={{ display: "block", width: "100%" }}
           />
         </label>
@@ -317,6 +335,7 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
             value={params.topP}
             aria-label="Top-p"
             onChange={(e) => setParams((p) => ({ ...p, topP: Number(e.target.value) }))}
+            className={LAB_RANGE_CLASS}
             style={{ display: "block", width: "100%" }}
           />
         </label>
@@ -404,13 +423,14 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
       </div>
 
       <div style={{ margin: "12px 0" }}>
-        <button type="button" onClick={doDraw}>
+        <button type="button" onClick={doDraw} style={LAB_BUTTON_STYLE}>
           Draw one token (seeded)
         </button>{" "}
         <button
           type="button"
           onClick={() => setDraws([])}
           disabled={draws.length === 0}
+          style={LAB_BUTTON_STYLE}
         >
           Reset draws
         </button>{" "}
@@ -429,7 +449,7 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
       </div>
 
       <details>
-        <summary>Distribution table (text version of the chart)</summary>
+        <summary style={LAB_SUMMARY_STYLE}>Distribution table (text version of the chart)</summary>
         <table>
           <thead>
             <tr>

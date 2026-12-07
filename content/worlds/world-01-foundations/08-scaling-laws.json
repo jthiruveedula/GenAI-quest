@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 4,
+  "contentVersion": 5,
   "factCheck": {
-    "status": "pending",
-    "reviewer": null,
-    "date": null
+    "status": "signed-off",
+    "reviewer": "Fact-check review (independent reviewer agent)",
+    "date": "2026-12-06"
   },
   "id": "w1-l8",
   "slug": "scaling-laws",
@@ -78,7 +78,7 @@
       {
         "kind": "callout",
         "variant": "key",
-        "text": "Side survey — one of three branches off the coast road (with Embeddings & Position and The Three Stages). The Gatekeeper opens on every spine waypoint plus any two of the three branches, so the road reaches it without this one. Chart it and the map is wider here; skip it and the route still runs — and the branch stays open for XP and Mastery Grades either way."
+        "text": "Side survey — one of three branches off the coast road (with Embeddings & Position and The Three Stages). The Gatekeeper opens on every spine waypoint plus any two of the three branches, so the road reaches it without this one. Chart it and the map is wider here; skip it and the route still runs — and the branch stays open for XP and Mastery Grades either way. What this branch buys you: foresight — the power-law arithmetic that predicts what bigger actually buys, before anyone pays for the training run."
       }
     ]
   },
@@ -104,19 +104,20 @@
       ],
       "prediction": {
         "id": "w1-l8-prediction",
-        "prompt": "Before you run the machine: in the Chinchilla regime (≈20 tokens per parameter), how many training tokens should a 3B-parameter model receive? Commit your number first.",
+        "prompt": "Before you run the machine: read the survey table above. Gopher (2021) paired 280B parameters with 300B training tokens. How many training tokens per parameter is that? Commit your number first.",
         "grader": {
           "kind": "numeric",
-          "target": 60,
+          "target": 1.07,
           "tolerancePct": 10,
-          "unit": "billion tokens"
+          "unit": "tokens per parameter"
         },
-        "reveal": "The data-scale ledger fills in 3 × 20 = 60 beside your committed number.",
+        "reveal": "The data-scale ledger fills in 300 / 280 ≈ 1.07 beside your committed number — barely one token per parameter, against the ≈20 the Chinchilla regime calls for. Gopher was starved, not small.",
         "calibrationNote": "You vs. The Model: commit your call before you touch the machine. Your calibration record keeps every committed prediction — most learners are most wrong exactly when most confident."
       },
       "opener": {
         "id": "w1-l8-opener",
         "sourceLevel": "w1-l1",
+        "conceptTag": "autoregressive",
         "xpBonus": 5,
         "prompt": "Retrieval opener (from What a Language Model Is): the model has just picked its next token. What does it do immediately next?",
         "grader": {
