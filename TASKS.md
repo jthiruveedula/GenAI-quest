@@ -45,3 +45,6 @@
 - [x] FULL REGRESSION after all 3 panel waves (orchestrator-run): lint 0, typecheck 0, validate OK, links OK, 288/288 tests, build green, entry 129.3KB gz
 - [ ] Builder A shell wave: --on-xp token (C's contrast finding), release-tag workflow trigger, tokenizer assets precache
 - [ ] Route declaration in worlds.json (one line, content owner) — fork validation rides on roles until then
+- [x] R2 waves B/W1/C/E + B follow-up landed; contrast+motion gates wired into package.json (both exit 0)
+- [ ] Content follow-up running: departure lines x9, boss epilogue/teaser, fault labels end-to-end
+- [ ] Builder A shell wave NEXT (after content follow-up): cinematic F1/F2/F3, --on-xp token, ruled spring + damping ladder in shell, sound module (3 sounds, off default), Press Your Seal, Level 0, territoryName + Expedition Brief + survey question in worlds.json, release-tag workflow trigger, tokenizer precache fix, hint-sheet frame string
