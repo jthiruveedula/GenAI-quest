@@ -28,11 +28,14 @@ import {
   annLift,
   answerableCount,
   entailedClaimIds,
+  evalSplitState,
   keywordWinners,
+  meanReciprocalRank,
   overlapIndex,
   parseAnn,
   parseChunking,
   parseEntailment,
+  parseEvalSplit,
   parseFinderComparison,
   parseRerank,
   parseStages,
@@ -43,6 +46,7 @@ import {
 } from "./retrieval";
 
 const WORLD3_ACCENT = "#0A6653"; // World 3 — Teal (design-system §4.2)
+const WORLD5_ACCENT = "#1d5c86"; // World 5 — Steel (design-system §4.2)
 const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
 
 function Note({ children }: { children: React.ReactNode }) {
@@ -564,6 +568,68 @@ function EntailmentCheck({ lab, onStateChange }: LabProps) {
 /* The lab                                                             */
 /* ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ */
+/* eval-split (w5-l3)                                                  */
+/* ------------------------------------------------------------------ */
+
+function EvalSplit({ lab, onStateChange }: LabProps) {
+  const cfg = useMemo(() => parseEvalSplit(lab.config as Record<string, unknown>), [lab]);
+  const [retrievalSeparate, setRetrievalSeparate] = useState(false);
+  const [generationSeparate, setGenerationSeparate] = useState(false);
+  const emit = useLabEmit(onStateChange);
+  const mrr = meanReciprocalRank(cfg.firstRelevantRanks);
+  useEffect(() => {
+    emit(
+      evalSplitState(
+        {
+          retrievalScoredSeparately: retrievalSeparate,
+          generationScoredSeparately: generationSeparate,
+        },
+        mrr,
+      ),
+    );
+  }, [emit, retrievalSeparate, generationSeparate, mrr]);
+  return (
+    <div>
+      <Note>
+        One bad answer, two possible machines at fault: the finder that fetched the wrong scrolls,
+        or the writer that misread the right ones. Score them on separate cards or you will fix
+        the wrong one. Retrieval's card is the rank of the first relevant passage, per query.
+      </Note>
+      <Readout label="Queries" value={cfg.queries ?? cfg.firstRelevantRanks.length} />
+      {cfg.firstRelevantRanks.map((rank, i) => (
+        <Readout key={i} label={`Query ${i + 1} — first relevant at rank ${rank}`} value={`1/${rank} = ${(1 / rank).toFixed(4)}`} />
+      ))}
+      <Readout label="MRR — the mean of the reciprocals" value={mrr.toFixed(4)} />
+      <Readout label="Generation card" value={cfg.generationCard} />
+      <label
+        style={{
+          ...LAB_ROW_STYLE,
+          border: "1px solid var(--border, #c9c9d4)",
+          borderRadius: 4,
+          padding: "4px 10px",
+          marginBottom: 6,
+        }}
+      >
+        <input type="checkbox" checked={retrievalSeparate} onChange={(e) => setRetrievalSeparate(e.target.checked)} />
+        Score retrieval on its own card (ranks and recall, before any writing)
+      </label>
+      <label
+        style={{
+          ...LAB_ROW_STYLE,
+          border: "1px solid var(--border, #c9c9d4)",
+          borderRadius: 4,
+          padding: "4px 10px",
+          marginBottom: 6,
+        }}
+      >
+        <input type="checkbox" checked={generationSeparate} onChange={(e) => setGenerationSeparate(e.target.checked)} />
+        Score generation on its own card (faithfulness and answer relevance)
+      </label>
+    </div>
+  );
+}
+
 export default function ChunkingRetrievalLab(props: LabProps) {
   const { lab } = props;
   const mode = typeof lab.config.mode === "string" ? lab.config.mode : "";
@@ -587,6 +653,9 @@ export default function ChunkingRetrievalLab(props: LabProps) {
     case "entailment-check":
       bench = <EntailmentCheck {...props} />;
       break;
+    case "eval-split":
+      bench = <EvalSplit {...props} />;
+      break;
     default:
       bench = (
         <Note>
@@ -596,7 +665,7 @@ export default function ChunkingRetrievalLab(props: LabProps) {
       );
   }
   return (
-    <LabShell lab={lab} hasRealPath={false} accent={WORLD3_ACCENT}>
+    <LabShell lab={lab} hasRealPath={false} accent={mode === "eval-split" ? WORLD5_ACCENT : WORLD3_ACCENT}>
       {bench}
     </LabShell>
   );
