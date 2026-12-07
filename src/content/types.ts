@@ -14,6 +14,16 @@ import type { GraderSpec } from "../graders/index";
 export type { GraderSpec };
 
 export type WorldId = "world-01" | "world-02" | "world-03" | "world-04" | "world-05" | "world-06";
+/**
+ * Release scope of a world (worlds.json `releaseStatus`). "published"
+ * worlds ship in the current release: their levels load in the app and
+ * the release gates (lab registration, fact-check sign-off) apply.
+ * "forthcoming" worlds may carry fully written content on disk, but
+ * the loader treats them as having no content yet and the validator
+ * downgrades the release gates to warnings for them. v1.0.0 publishes
+ * World 1 only; Worlds 2–6 are forthcoming.
+ */
+export type WorldReleaseStatus = "published" | "forthcoming";
 export type LevelType = "level" | "boss";
 export type Difficulty = "beginner" | "intermediate" | "advanced" | "expert";
 export type ContentStatus = "published" | "outline";
@@ -244,6 +254,8 @@ export interface WorldInfo {
   subtitle: string;
   bossId: string;
   bossTitle: string;
+  /** Release scope — see WorldReleaseStatus. Required in worlds.json. */
+  releaseStatus: WorldReleaseStatus;
   route?: WorldRoute;
   /**
    * Panel R2 (Narrative F2): the territory's place name (design-system

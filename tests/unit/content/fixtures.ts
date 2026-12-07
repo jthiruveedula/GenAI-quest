@@ -100,6 +100,9 @@ export function makeWorlds(): WorldsIndex {
       subtitle: `${title} subtitle`,
       bossId: `w${i + 1}-boss`,
       bossTitle,
+      // Mirrors the real worlds.json release scope: World 1 published,
+      // Worlds 2–6 forthcoming.
+      releaseStatus: (i === 0 ? "published" : "forthcoming") as "published" | "forthcoming",
     })),
   };
 }

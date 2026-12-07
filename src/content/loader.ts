@@ -21,6 +21,12 @@
  * Files arrive AJV-validated by `npm run validate` at build time; the
  * guard here is a light structural check so a malformed file fails
  * loudly in dev instead of rendering garbage.
+ *
+ * Release scope (worlds.json `releaseStatus`): only "published"
+ * worlds load. A "forthcoming" world behaves exactly like a world
+ * with no content yet — `loadWorldLevelsAsync` resolves [] for it and
+ * its chunk is never fetched — even when fully written content files
+ * exist on disk for it. v1.0.0 publishes World 1 only.
  */
 
 import type { Level, PlacementIndex, PricesIndex, WorldInfo, WorldsIndex } from "./types";
@@ -148,12 +154,27 @@ export function loadWorldLevelsFrom(
   return promise;
 }
 
-/** Load one world's level files (its own chunk) and cache them, sorted. */
+/**
+ * Whether a world is in the current release's scope. Worlds absent
+ * from the index count as published (the pre-releaseStatus default);
+ * only an explicit "forthcoming" takes a world out of scope.
+ */
+export function isPublishedWorld(worldId: string): boolean {
+  return getWorld(worldId)?.releaseStatus !== "forthcoming";
+}
+
+/**
+ * Load one world's level files (its own chunk) and cache them, sorted.
+ * Forthcoming worlds resolve [] without touching their chunk — the
+ * app renders them locked/uncharted, exactly like worlds whose
+ * content does not exist yet.
+ */
 export function loadWorldLevelsAsync(worldId: string): Promise<Level[]> {
+  if (!isPublishedWorld(worldId)) return loadWorldLevelsFrom(worldId, {});
   return loadWorldLevelsFrom(worldId, WORLD_LEVEL_LOADERS[worldId] ?? {});
 }
 
-/** Load every world's levels (all chunks) and cache them, sorted. */
+/** Load every published world's levels (their chunks) and cache them, sorted. */
 export async function loadLevelsAsync(): Promise<Level[]> {
   const worlds = await Promise.all(Object.keys(WORLD_LEVEL_LOADERS).map(loadWorldLevelsAsync));
   return sortLevels(worlds.flat());

@@ -431,6 +431,40 @@ describe("layer 2 — source & fact-check gates (§5.2/§5.3)", () => {
     expect(dev.errors.map((e) => e.rule)).not.toContain("factcheck-gate");
     expect(dev.warnings.map((e) => e.rule)).toContain("factcheck-gate");
   });
+
+  it("release scope: a forthcoming world's gates downgrade to warnings in BOTH modes", () => {
+    const set = cloneSet();
+    // World 1 becomes forthcoming: its levels keep their shape checks,
+    // but the release gates no longer apply to them.
+    set.worlds.worlds[0].releaseStatus = "forthcoming";
+    set.levels[0].data.factCheck = { status: "pending", reviewer: null, date: null };
+    for (const mode of [true, false]) {
+      const { errors, warnings } = run(set, {
+        ...GOOD_OPTIONS,
+        release: mode,
+        registeredLabs: ["sampling-visualizer"], // the boss's pipeline-debug is unregistered
+      });
+      expect(errors.map((e) => e.rule)).not.toContain("lab-not-registered");
+      expect(errors.map((e) => e.rule)).not.toContain("factcheck-gate");
+      const lab = warnings.filter((w) => w.rule === "lab-not-registered");
+      expect(lab.length).toBeGreaterThan(0);
+      expect(lab.every((w) => w.message.includes("forthcoming"))).toBe(true);
+      const fact = warnings.filter((w) => w.rule === "factcheck-gate");
+      expect(fact.length).toBeGreaterThan(0);
+      expect(fact.every((w) => w.message.includes("forthcoming"))).toBe(true);
+    }
+    // …and flipping the same world back to published restores the errors.
+    set.worlds.worlds[0].releaseStatus = "published";
+    const rel = run(set, { ...GOOD_OPTIONS, release: true, registeredLabs: ["sampling-visualizer"] });
+    expect(rel.errors.map((e) => e.rule)).toContain("lab-not-registered");
+    expect(rel.errors.map((e) => e.rule)).toContain("factcheck-gate");
+  });
+
+  it("worlds-release-status: an unknown releaseStatus value is an error", () => {
+    const set = cloneSet();
+    (set.worlds.worlds[1] as { releaseStatus: string }).releaseStatus = "draft";
+    expectRule(set, "worlds-release-status");
+  });
 });
 
 describe("layer 2 — boss transfer audit (panel M1-13)", () => {

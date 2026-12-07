@@ -306,6 +306,22 @@ export function validateContentSet(input, options = {}) {
     }
   }
 
+  /* Release scope (worlds.json `releaseStatus`): a "published" world
+   * ships in the current release — the release gates below (lab
+   * registration, fact-check sign-off) apply to it in full.
+   * A "forthcoming" world may carry fully written content on disk,
+   * but it does not ship: its files still get schema/shape and
+   * structural validation, while the two release gates downgrade to
+   * warnings that name the world as forthcoming. A world absent from
+   * the index (or an index without the field) counts as published —
+   * the pre-releaseStatus behaviour. */
+  const isForthcoming = (worldId) => worldById.get(worldId)?.releaseStatus === "forthcoming";
+  for (const w of worldById.values()) {
+    if (w.releaseStatus !== undefined && w.releaseStatus !== "published" && w.releaseStatus !== "forthcoming") {
+      errors.push(err("content/worlds.json", `worlds.${w.id}.releaseStatus`, "worlds-release-status", `world ${w.id} has releaseStatus ${JSON.stringify(w.releaseStatus)}, expected "published" or "forthcoming"`));
+    }
+  }
+
   /* ---- per-level rules --------------------------------------------- */
   const byId = new Map();
   const slugSeen = new Map();
@@ -389,7 +405,12 @@ export function validateContentSet(input, options = {}) {
     }
     if (options.registeredLabs) {
       if (!options.registeredLabs.includes(lv.lab?.labType)) {
-        errors.push(err(file, "lab.labType", "lab-not-registered", `labType ${lv.lab?.labType} has no registered component in src/labs/registry.ts`));
+        const finding = err(file, "lab.labType", "lab-not-registered", `labType ${lv.lab?.labType} has no registered component in src/labs/registry.ts`);
+        if (isForthcoming(lv.worldId)) {
+          warnings.push({ ...finding, message: `${finding.message} — ${lv.worldId} is forthcoming (not in this release's scope), so this is a warning, not a release blocker; it becomes an error when the world is marked published` });
+        } else {
+          errors.push(finding);
+        }
       }
     } else if (lv.lab) {
       warnings.push(err(file, "lab.labType", "lab-registry-unavailable", "src/labs/registry.ts not present yet — lab registration check skipped"));
@@ -688,10 +709,15 @@ export function validateContentSet(input, options = {}) {
       }
     });
 
-    /* factCheck release gate (§5.2). */
+    /* factCheck release gate (§5.2). Forthcoming worlds are outside
+     * the release scope: the gate never errors for them, in either
+     * mode — their sign-off is due when the world is marked
+     * published, not before. */
     if (lv.status === "published" && lv.factCheck?.status !== "signed-off") {
       const finding = err(file, "factCheck.status", "factcheck-gate", `published level is not fact-check signed-off (status: ${lv.factCheck?.status})`);
-      if (release) errors.push(finding);
+      if (isForthcoming(lv.worldId)) {
+        warnings.push({ ...finding, message: `${finding.message} — ${lv.worldId} is forthcoming (not in this release's scope), so the release fact-check gate does not apply; sign-off is required when the world is marked published` });
+      } else if (release) errors.push(finding);
       else warnings.push({ ...finding, message: `${finding.message} — warning in dev builds, error in release builds (§5.2)` });
     }
   }
