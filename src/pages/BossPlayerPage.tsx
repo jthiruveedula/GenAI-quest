@@ -1,0 +1,455 @@
+/**
+ * Boss player (M1-T8, Builder D) — route `/world/:worldId/boss`.
+ *
+ * The Gatekeeper survey. Locked: the gate state is shown honestly —
+ * every spine waypoint's charted status and the fork quota (any 2 of
+ * 3 branches) — with the standing line that XP alone does not open
+ * this gate. Open: the Cinematic F3 cold open runs first (the machine
+ * misbehaves before any symptom text exists), then the brief, the
+ * retrieval opener, and the fault-selection challenge over the
+ * artefact, graded by the boss's set-match spec with labelled
+ * feedback. A pass records the REAL score + banked extras through
+ * passBoss (panel R2 Finding 1), seeds the boss's Leitner concepts,
+ * and closes with the epilogue, Press Your Seal, the departure line,
+ * the next-world teaser, and the forward hook.
+ */
+
+import { useEffect, useRef, useState } from "react";
+import { Navigate, useParams } from "react-router-dom";
+import { ViewTransitionLink } from "../components/ViewTransitionLink";
+import { useProgress } from "../components/progress-context";
+import {
+  getLevel,
+  getWorld,
+  levelsForWorld,
+  loadWorldLevelsAsync,
+  loadWorlds,
+} from "../content/loader";
+import type { Level, WorldInfo } from "../content/types";
+import {
+  applyActivityToStreak,
+  evaluateBadges,
+  getLevelState,
+  gradeForLevel,
+  gradeHasExtras,
+  isBossAttemptable,
+  passBoss,
+  purchaseHint,
+  recordChallengeAttempt,
+  recordOpenerOutcome,
+  seedLeitnerConcepts,
+  shouldPresentOpener,
+  worldPartition,
+  type QuestStructure,
+} from "../engine";
+import type { GradeResult } from "../graders/types";
+import { grade } from "../graders/grade";
+import { playFaultAnnotated, playWaypointCharted } from "../sound/sound";
+import type { ProgressV1 } from "../storage/progress";
+import { BossArtefact } from "../components/player/BossArtefact";
+import { ConceptBlocks } from "../components/player/ConceptBlocks";
+import { HintSheet } from "../components/player/HintSheet";
+import { OpenerSlot } from "../components/player/OpenerSlot";
+import { PlateFrame } from "../components/player/PlateFrame";
+import { PressYourSeal } from "../components/player/PressYourSeal";
+import {
+  buildPlayerStructure,
+  localToday,
+  nextAfterBoss,
+  openerConceptTag,
+  parseMastery,
+  parseOpener,
+} from "../components/player/player-lib";
+
+export default function BossPlayerPage() {
+  const { worldId } = useParams();
+  return <BossSession key={worldId ?? ""} worldId={worldId} />;
+}
+
+function currentStructure(): QuestStructure {
+  const worlds = loadWorlds();
+  const byWorld: Record<string, Level[]> = {};
+  for (const w of worlds) byWorld[w.id] = levelsForWorld(w.id);
+  return buildPlayerStructure(worlds, byWorld);
+}
+
+function BossSession({ worldId }: { worldId?: string }) {
+  const { progress, update, reducedMotion } = useProgress();
+  const [loaded, setLoaded] = useState(false);
+  const [briefShown, setBriefShown] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [verdict, setVerdict] = useState<GradeResult | null>(null);
+  const [sessionPass, setSessionPass] = useState<{ xpAwarded: number } | null>(null);
+  const [nextLevels, setNextLevels] = useState<Level[]>([]);
+  const verdictRef = useRef<HTMLDivElement | null>(null);
+
+  const progressRef = useRef(progress);
+  useEffect(() => {
+    progressRef.current = progress;
+  }, [progress]);
+  const applyNext = (next: ProgressV1) => {
+    progressRef.current = next;
+    update(() => next);
+  };
+
+  const world: WorldInfo | undefined = worldId ? getWorld(worldId) : undefined;
+  const worlds = loadWorlds();
+  const nextWorld = world ? worlds.find((w) => w.order === world.order + 1) : undefined;
+
+  useEffect(() => {
+    let live = true;
+    if (worldId) {
+      void loadWorldLevelsAsync(worldId).then(() => {
+        if (live) setLoaded(true);
+      });
+    }
+    return () => {
+      live = false;
+    };
+  }, [worldId]);
+
+  useEffect(() => {
+    let live = true;
+    if (nextWorld) {
+      void loadWorldLevelsAsync(nextWorld.id).then(() => {
+        if (live) setNextLevels(levelsForWorld(nextWorld.id));
+      });
+    }
+    return () => {
+      live = false;
+    };
+  }, [nextWorld]);
+
+  if (!world) return <Navigate to="/404" replace />;
+
+  if (!loaded) {
+    return (
+      <p role="status" className="mx-auto max-w-[720px] px-4 py-10 font-mono text-sm text-inkmuted">
+        Approaching the Gatekeeper…
+      </p>
+    );
+  }
+
+  const boss = getLevel(world.bossId);
+  const structure = currentStructure();
+  const passed = progress.bossesPassed.includes(world.id);
+  const attemptable = isBossAttemptable(progress, structure, world.id);
+  const mastery = boss ? parseMastery(boss) : null;
+  const bossGrade = boss ? gradeForLevel(progress, boss.id, mastery?.thresholds) : null;
+  const opener = boss ? parseOpener(boss) : null;
+
+  if (!boss) {
+    return (
+      <div className="mx-auto max-w-[720px] px-4 py-6 sm:px-6">
+        <h1 className="font-display text-[1.6rem] font-bold">The Gatekeeper is not yet surveyed</h1>
+        <p className="mt-2 text-inkmuted">
+          This territory's boss content is still being prepared.
+        </p>
+        <p className="mt-4">
+          <ViewTransitionLink to={`/world/${world.id}`} className="text-[var(--brand)] underline">
+            ← Back to {world.territoryName ?? world.title}
+          </ViewTransitionLink>
+        </p>
+      </div>
+    );
+  }
+
+  /* ------------------------- gate (locked) ------------------------- */
+
+  if (!attemptable && !passed) {
+    const entry = structure.find((w) => w.worldId === world.id);
+    const partition = entry ? worldPartition(entry) : null;
+    const byId = new Map(levelsForWorld(world.id).map((l) => [l.id, l]));
+    const charted = (id: string) => getLevelState(progress, id).labCompleted;
+    const forkCharted = partition?.fork.filter(charted).length ?? 0;
+    return (
+      <div data-world={world.id} className="mx-auto max-w-[720px] px-4 py-6 sm:px-6">
+        <p className="font-mono text-[0.75rem] uppercase tracking-[0.04em] text-[var(--accent)]">
+          World {world.order} — {world.territoryName ?? world.title} · Boss — Gatekeeper
+        </p>
+        <h1 className="mt-1 font-display text-[1.6rem] font-bold leading-[1.15]">{boss.title}</h1>
+        <p className="mt-2 text-inkmuted">{boss.subtitle}</p>
+
+        <div className="mt-6">
+          <PlateFrame
+            worldOrder={world.order}
+            coordinate={`W${world.order} · ${(world.territoryName ?? world.title).toUpperCase()} · GATEKEEPER GATE`}
+            caption="Pass to chart the next territory. XP alone does not open this gate."
+          >
+            <h2 className="font-display text-lg font-bold">The gate is not yet open</h2>
+            <p className="mt-1 text-sm leading-relaxed">
+              The Gatekeeper opens on the spine plus any two fork branches. Here is exactly where
+              the survey stands:
+            </p>
+            {partition && (
+              <>
+                <h3 className="mt-4 font-mono text-[0.75rem] font-bold uppercase tracking-[0.05em]">
+                  Spine — every lab charted ({partition.spine.filter(charted).length} of{" "}
+                  {partition.spine.length})
+                </h3>
+                <ul className="mt-1 space-y-1 text-sm">
+                  {partition.spine.map((id) => (
+                    <li key={id}>
+                      {charted(id) ? "✓ Charted" : "○ Not charted"} —{" "}
+                      <ViewTransitionLink to={`/world/${world.id}/level/${id}`} className="text-[var(--brand)] underline">
+                        {byId.get(id)?.title ?? id}
+                      </ViewTransitionLink>
+                    </li>
+                  ))}
+                </ul>
+                {partition.forked && (
+                  <>
+                    <h3 className="mt-4 font-mono text-[0.75rem] font-bold uppercase tracking-[0.05em]">
+                      Fork branches — any {partition.forkRequired} of {partition.fork.length}{" "}
+                      charted ({forkCharted} of {partition.fork.length})
+                    </h3>
+                    <ul className="mt-1 space-y-1 text-sm">
+                      {partition.fork.map((id) => (
+                        <li key={id}>
+                          {charted(id) ? "✓ Charted" : "○ Not charted"} —{" "}
+                          <ViewTransitionLink to={`/world/${world.id}/level/${id}`} className="text-[var(--brand)] underline">
+                            {byId.get(id)?.title ?? id}
+                          </ViewTransitionLink>{" "}
+                          <span className="text-inkmuted">(side survey)</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </>
+            )}
+          </PlateFrame>
+        </div>
+        <p className="mt-4">
+          <ViewTransitionLink to={`/world/${world.id}`} className="text-[var(--brand)] underline">
+            ← Back to {world.territoryName ?? world.title}
+          </ViewTransitionLink>
+        </p>
+      </div>
+    );
+  }
+
+  /* ---------------------------- handlers ---------------------------- */
+
+  const handleGraded = (result: GradeResult) => {
+    const today = localToday();
+    const nowIso = new Date().toISOString();
+    let next = recordChallengeAttempt(progressRef.current, boss.id, result);
+    next = applyActivityToStreak(next, today, "challenge-attempt");
+    if (result.pass) {
+      const bossResult = passBoss(next, world.id, {
+        bossLevelId: boss.id,
+        contentVersion: boss.contentVersion,
+        nowIso,
+        score01: result.score01,
+        extrasBanked: gradeHasExtras(result),
+      });
+      next = seedLeitnerConcepts(bossResult.progress, boss.concepts, today);
+      setSessionPass({ xpAwarded: bossResult.xpAwarded });
+      playWaypointCharted();
+    } else {
+      playFaultAnnotated();
+    }
+    next = evaluateBadges(next, { worlds: structure }, nowIso).progress;
+    applyNext(next);
+  };
+
+  const submitReport = () => {
+    const result = grade(boss.challenge.grader, selected);
+    setVerdict(result);
+    handleGraded(result);
+    requestAnimationFrame(() => verdictRef.current?.focus({ preventScroll: false }));
+  };
+
+  const handleOpenerAnswer = (correct: boolean): number => {
+    if (!opener) return 0;
+    const tag = openerConceptTag(progressRef.current, levelsForWorld(world.id), opener.sourceLevel);
+    if (tag === null) return 0;
+    const outcome = recordOpenerOutcome(progressRef.current, tag, correct, localToday());
+    applyNext(outcome.progress);
+    return outcome.xpAwarded;
+  };
+
+  const handleBuyHint = () => {
+    const result = purchaseHint(progressRef.current, boss.id, { isBoss: true });
+    applyNext(result.progress);
+  };
+
+  const hook = nextAfterBoss(worlds, world, nextLevels);
+  const showBrief = briefShown || passed;
+
+  /* ----------------------------- render ----------------------------- */
+
+  return (
+    <div data-world={world.id} className="mx-auto max-w-[720px] px-4 py-6 sm:px-6">
+      <p className="font-mono text-[0.75rem] uppercase tracking-[0.04em] text-[var(--accent)]">
+        World {world.order} — {world.territoryName ?? world.title} · Boss — Gatekeeper
+      </p>
+      <h1 className="mt-1 font-display text-[1.6rem] font-bold leading-[1.15]">{boss.title}</h1>
+      <p className="mt-2 text-inkmuted">{boss.subtitle}</p>
+      {bossGrade && (
+        <p className="mt-3 inline-block rounded-full border border-[var(--border)] px-3 py-1 font-mono text-[0.72rem] uppercase">
+          Survey grade {bossGrade}
+        </p>
+      )}
+
+      {/* The cold open: the machine misbehaves before any symptom text. */}
+      <section aria-labelledby="boss-machine-title" className="mt-6">
+        <h2 id="boss-machine-title" className="sr-only">
+          The Gatekeeper's machine
+        </h2>
+        <PlateFrame
+          worldOrder={world.order}
+          coordinate={`W${world.order} · ${(world.territoryName ?? world.title).toUpperCase()} · GATEKEEPER SURVEY`}
+          caption={showBrief ? boss.lab.title : undefined}
+        >
+          <BossArtefact
+            level={boss}
+            reducedMotion={reducedMotion}
+            startOpen={passed}
+            selected={selected}
+            onToggle={(id, checked) => {
+              setVerdict(null);
+              setSelected((prev) => (checked ? [...prev, id] : prev.filter((x) => x !== id)));
+            }}
+            revealed={passed}
+            interactive={showBrief}
+            onColdOpenDone={() => setBriefShown(true)}
+          />
+        </PlateFrame>
+      </section>
+
+      {showBrief && (
+        <>
+          <section aria-labelledby="boss-brief-title" className="mt-8">
+            <h2 id="boss-brief-title" className="font-display text-[1.3rem] font-bold">
+              The brief — what the crew reported
+            </h2>
+            <div className="mt-3">
+              <ConceptBlocks blocks={boss.concept.blocks} />
+            </div>
+          </section>
+
+          {opener && shouldPresentOpener(progress, opener) && (
+            <div className="mt-8">
+              <OpenerSlot
+                key={opener.id}
+                opener={opener}
+                sourceTitle={getLevel(opener.sourceLevel)?.title}
+                onAnswer={handleOpenerAnswer}
+              />
+            </div>
+          )}
+
+          <section aria-labelledby="boss-challenge-title" className="mt-8">
+            <h2 id="boss-challenge-title" className="font-display text-[1.3rem] font-bold">
+              Challenge — file the fault report
+            </h2>
+            <p className="mt-2 leading-relaxed">{boss.challenge.prompt}</p>
+            <p className="mt-1 font-mono text-[0.75rem] uppercase tracking-[0.04em] text-inkmuted">
+              Artefact: {boss.challenge.artefactLabel} · Reward {boss.challenge.passXp} XP · No
+              attempt cap
+            </p>
+            <button
+              type="button"
+              onClick={submitReport}
+              className="mt-4 rounded-[var(--radius-instrument)] bg-[var(--brand)] px-5 py-2.5 font-display font-bold text-[var(--on-brand)]"
+            >
+              Submit fault report
+            </button>
+
+            {verdict && (
+              <div
+                ref={verdictRef}
+                tabIndex={-1}
+                role="status"
+                aria-live="polite"
+                className="mt-5 rounded-[var(--radius-instrument)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 outline-none"
+              >
+                <p className="font-display text-lg font-bold">
+                  {verdict.pass ? "The gate opens." : "The Gatekeeper keeps the gate — for now."}
+                </p>
+                {verdict.feedback.length > 0 ? (
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+                    {verdict.feedback.map((f, i) => (
+                      <li key={`${f.key}-${i}`}>{f.message}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1 font-mono text-[0.8rem] text-inkmuted">
+                    Recall {(verdict.score01 * 100).toFixed(0)}% — the full fault set, cleanly
+                    reported.
+                  </p>
+                )}
+                {!verdict.pass && (
+                  <p className="mt-2 text-sm text-inkmuted">
+                    Re-inspect the machine and amend the report — retries are free and unlimited.
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className="mt-5">
+              <HintSheet
+                levelId={boss.id}
+                hints={boss.hints}
+                isBoss
+                progress={progress}
+                onBuy={handleBuyHint}
+              />
+            </div>
+          </section>
+        </>
+      )}
+
+      {passed && (
+        <section
+          aria-labelledby="boss-passed-title"
+          className="mt-10 rounded-[var(--radius-card)] border-2 border-double border-[var(--accent)] bg-[var(--surface)] p-4"
+        >
+          <h2 id="boss-passed-title" className="text-center font-display text-[1.3rem] font-bold">
+            {world.territoryName ?? world.title} — Gatekeeper passed
+          </h2>
+          <p className="mt-1 text-center font-mono text-[0.8rem] text-inkmuted">
+            {sessionPass !== null
+              ? sessionPass.xpAwarded > 0
+                ? `+${sessionPass.xpAwarded} XP banked · a streak freeze is banked with it`
+                : "Replay pass — XP and freeze were already banked; the grade can still rise"
+              : "Passed on an earlier expedition"}
+            {bossGrade ? ` · Survey grade ${bossGrade}` : ""}
+          </p>
+          {boss.epilogue && (
+            <p className="mx-auto mt-3 max-w-[560px] leading-relaxed">{boss.epilogue}</p>
+          )}
+          <PressYourSeal
+            worldOrder={world.order}
+            face={`W${world.order}`}
+            alreadySet={sessionPass === null}
+            reducedMotion={reducedMotion}
+          />
+          {boss.departureLine && (
+            <p className="mx-auto mt-2 max-w-[520px] text-center italic leading-relaxed">
+              {boss.departureLine}
+            </p>
+          )}
+          {boss.nextWorldTeaser && (
+            <p className="mx-auto mt-3 max-w-[560px] border-t border-[var(--border)] pt-3 text-center leading-relaxed">
+              {boss.nextWorldTeaser}
+            </p>
+          )}
+          <div className="mt-4 flex flex-col items-center gap-2">
+            <ViewTransitionLink
+              to={hook.to}
+              className="rounded-[var(--radius-instrument)] bg-[var(--brand)] px-5 py-2.5 font-display font-bold text-[var(--on-brand)]"
+            >
+              {hook.label} →
+            </ViewTransitionLink>
+            <ViewTransitionLink to="/" className="text-sm text-[var(--brand)] underline">
+              Back to the Atlas
+            </ViewTransitionLink>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
