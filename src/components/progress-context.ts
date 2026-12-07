@@ -11,6 +11,8 @@ export interface ProgressContextValue {
   reducedMotion: boolean;
   setTheme: (theme: ProgressV1["settings"]["theme"]) => void;
   setReducedMotion: (value: boolean | null) => void;
+  /** Sound opt-in (panel R2 Finding 5): "off" by default, forever. */
+  setSound: (value: ProgressV1["settings"]["sound"]) => void;
 }
 
 export const ProgressContext = createContext<ProgressContextValue | null>(null);

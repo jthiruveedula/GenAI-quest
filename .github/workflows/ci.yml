@@ -1,13 +1,17 @@
 name: CI
 
-# Architecture §11: one workflow, jobs in dependency order. The deploy job
-# runs only on push to main — which, per the push rule, happens once per
-# milestone at the very end (after the pre-push review gate).
+# Architecture §11: one workflow, jobs in dependency order.
+# Deploy rule (user ruling, 2026-12-06): pushing to main runs the full CI
+# but NEVER deploys. Deployment happens only when a GitHub release with a
+# v* tag is published — the release tag is the ship decision, taken after
+# the pre-push review gate.
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -85,7 +89,8 @@ jobs:
       # size-limit performance budget gate (§9.3): entry JS ≤ 200 KB gz.
       - run: npm run size
       - name: Upload Pages artifact (for deploy job)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        # Only a published v* release deploys — a main push is CI-only.
+        if: github.event_name == 'release' && startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -109,7 +114,10 @@ jobs:
 
   deploy:
     name: Deploy to GitHub Pages
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Release-tag deploy only: publishing a GitHub release whose tag
+    # matches v* builds (from the tag) and deploys. Pushes to main run
+    # every CI job above but stop before this one.
+    if: github.event_name == 'release' && startsWith(github.ref, 'refs/tags/v')
     needs: [build, e2e]
     runs-on: ubuntu-latest
     permissions:

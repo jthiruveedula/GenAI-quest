@@ -5,15 +5,6 @@ import { useProgress } from "../components/progress-context";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
 import { buildStructure } from "./structure";
 
-const TERRITORY: Record<string, string> = {
-  "world-01": "The Token Coast",
-  "world-02": "The Script Terraces",
-  "world-03": "The Vector Archipelago",
-  "world-04": "The Toolworks Highlands",
-  "world-05": "The Observatory Plateau",
-  "world-06": "The Deep Latent",
-};
-
 const STATE_LABEL = {
   completed: "Charted",
   "in-progress": "In progress",
@@ -34,17 +25,31 @@ export default function MapHome() {
   const worlds = loadWorlds();
   const structure = buildStructure();
   const placed = progress.placement !== null;
+  // Panel R2 (Narrative F1): the Expedition Brief states the through-line
+  // once and then lives here as the map header's standing text. It is
+  // content (worlds.json, World 1), not shell copy.
+  const brief = worlds.find((w) => w.expeditionBrief)?.expeditionBrief;
 
   return (
     <div className="mx-auto max-w-[1120px] px-4 py-6 sm:px-6">
       <h1 className="font-display text-[2rem] font-bold leading-[1.1]">
         The Latent Atlas
       </h1>
-      <p className="mt-2 max-w-[65ch] text-inkmuted">
-        You are charting the hidden geography inside a language model. Each
-        territory is surveyed waypoint by waypoint; a territory's Gatekeeper
-        boss — not XP alone — opens the next.
-      </p>
+      {brief ? (
+        <div className="mt-2 max-w-[65ch] text-inkmuted">
+          {brief.split("\n").map((line) => (
+            <p key={line} className="mt-1 first:mt-0">
+              {line}
+            </p>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-2 max-w-[65ch] text-inkmuted">
+          You are charting the hidden geography inside a language model. Each
+          territory is surveyed waypoint by waypoint; a territory's Gatekeeper
+          boss — not XP alone — opens the next.
+        </p>
+      )}
 
       {!placed && (
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -89,8 +94,12 @@ export default function MapHome() {
             className="contour mt-8 overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6"
           >
             <div className="relative">
+              {/* Narrative F2: the map renders PLACES, not syllabus labels —
+                  territoryName is the header, the syllabus title is the
+                  secondary line, and the world's survey question (F1) is
+                  the question this territory answers. */}
               <p className="font-mono text-[0.75rem] uppercase tracking-[0.04em] text-[var(--accent)]">
-                World {world.order} · {TERRITORY[world.id] ?? ""}
+                World {world.order} · {world.title}
               </p>
               <h2
                 id={`map-${world.id}`}
@@ -100,9 +109,14 @@ export default function MapHome() {
                   to={`/world/${world.id}`}
                   className="hover:underline"
                 >
-                  {world.title}
+                  {world.territoryName ?? world.title}
                 </ViewTransitionLink>
               </h2>
+              {world.surveyQuestion && (
+                <p className="mt-1 font-display text-[1.05rem] leading-snug">
+                  {world.surveyQuestion}
+                </p>
+              )}
               <p className="mt-1 text-sm text-inkmuted">{world.subtitle}</p>
               <p className="mt-2 font-mono text-[0.75rem] text-inkmuted">
                 {unlocked
@@ -165,7 +179,8 @@ export default function MapHome() {
                 className="mt-3 flex min-h-11 items-center gap-3 rounded-[var(--radius-card)] border-2 border-double border-[var(--accent)] px-3 py-2"
               >
                 <span className="font-display font-bold">
-                  Boss — Gatekeeper: {world.bossTitle}
+                  Boss — Gatekeeper of {world.territoryName ?? world.title}:{" "}
+                  {world.bossTitle}
                 </span>
                 <span className="ml-auto font-mono text-[0.75rem] uppercase text-inkmuted">
                   {bossPassed ? "Passed ✓" : "Not yet passed"}

@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { LazyMotion, MotionConfig, domAnimation } from "motion/react";
 import { Header } from "./components/Header";
+import { applyNavDirection } from "./components/nav-direction";
 import { ProgressProvider } from "./components/ProgressContext";
 import { useProgress } from "./components/progress-context";
 import { SwUpdatePrompt } from "./components/SwUpdatePrompt";
@@ -37,6 +38,15 @@ function RouteFocus() {
 function Shell() {
   const { reducedMotion, progress } = useProgress();
   const mainRef = RouteFocus();
+
+  // Cinematic F2: browser back/forward fires popstate outside any link
+  // click — stamp the return direction so a VT triggered by history
+  // navigation settles instead of rising (see nav-direction.ts).
+  useEffect(() => {
+    const onPopState = () => applyNavDirection("back");
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   return (
     // MotionConfig reducedMotion: "user" follows the OS; the in-app

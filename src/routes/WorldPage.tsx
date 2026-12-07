@@ -25,12 +25,20 @@ export default function WorldPage() {
       data-world={world.id}
       className="mx-auto max-w-[720px] px-4 py-6 sm:px-6"
     >
+      {/* Narrative F2: territory name is the header; the syllabus title
+          is the secondary line. F1: the survey question is the question
+          this whole territory answers. */}
       <p className="font-mono text-[0.75rem] uppercase tracking-[0.04em] text-[var(--accent)]">
-        World {world.order}
+        World {world.order} · {world.title}
       </p>
       <h1 className="mt-1 font-display text-[2rem] font-bold leading-[1.1]">
-        {world.title}
+        {world.territoryName ?? world.title}
       </h1>
+      {world.surveyQuestion && (
+        <p className="mt-2 font-display text-[1.15rem] leading-snug">
+          {world.surveyQuestion}
+        </p>
+      )}
       <p className="mt-2 text-inkmuted">{world.subtitle}</p>
       <p className="mt-3 font-mono text-[0.75rem] text-inkmuted">
         {unlocked
@@ -81,7 +89,8 @@ export default function WorldPage() {
         className="mt-8 rounded-[var(--radius-card)] border-2 border-double border-[var(--accent)] bg-[var(--surface)] p-4"
       >
         <h2 id="boss-card-title" className="font-display text-xl font-bold">
-          Boss — Gatekeeper: {world.bossTitle}
+          Boss — Gatekeeper of {world.territoryName ?? world.title}:{" "}
+          {world.bossTitle}
         </h2>
         <p className="mt-1 text-sm text-inkmuted">
           The final survey of this territory: one realistic scenario that

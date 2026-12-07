@@ -7,6 +7,7 @@ import {
 } from "../storage/progress";
 import { InstallCard } from "../components/InstallCard";
 import { useProgress } from "../components/progress-context";
+import { unlockAudio } from "../sound/sound";
 
 /**
  * Profile (route `/profile`) — SHELL scope: settings that belong to the
@@ -17,7 +18,7 @@ import { useProgress } from "../components/progress-context";
  * point; do not duplicate them here.
  */
 export default function ProfilePage() {
-  const { progress, setTheme, setReducedMotion, reducedMotion } =
+  const { progress, setTheme, setReducedMotion, reducedMotion, setSound } =
     useProgress();
   const [durable, setDurable] = useState<boolean | null>(null);
   const rank = rankForProgress(
@@ -123,6 +124,50 @@ export default function ProfilePage() {
             Currently: {reducedMotion ? "reduced" : "full"} motion. Reduced
             motion makes every animation an instant state change with a text
             confirmation — never a missing message.
+          </p>
+        </div>
+
+        <div className="mt-5">
+          <span id="sound-label" className="text-sm font-medium">
+            Sound
+          </span>
+          <div role="group" aria-labelledby="sound-label" className="mt-2 flex gap-2">
+            <button
+              type="button"
+              aria-pressed={progress.settings.sound === "off"}
+              onClick={() => setSound("off")}
+              className={`min-h-11 rounded-full px-4 text-sm ${
+                progress.settings.sound === "off"
+                  ? "bg-[var(--brand)] text-[var(--on-brand)]"
+                  : "border border-[var(--border)]"
+              }`}
+            >
+              Off
+            </button>
+            <button
+              type="button"
+              aria-pressed={progress.settings.sound === "on"}
+              onClick={() => {
+                setSound("on");
+                // This click IS the unlocking gesture (Finding 5): the
+                // context may only be created/resumed inside a handler.
+                unlockAudio();
+              }}
+              className={`min-h-11 rounded-full px-4 text-sm ${
+                progress.settings.sound === "on"
+                  ? "bg-[var(--brand)] text-[var(--on-brand)]"
+                  : "border border-[var(--border)]"
+              }`}
+            >
+              On
+            </button>
+          </div>
+          <p className="mt-2 text-sm text-inkmuted">
+            Off by default. On enables exactly three paper-and-wood sounds —
+            the seal setting, a waypoint charted, a margin note on a miss —
+            synthesised in your browser, never ambient, never on a route
+            change. Sound and motion are separate choices; neither implies
+            the other.
           </p>
         </div>
       </section>

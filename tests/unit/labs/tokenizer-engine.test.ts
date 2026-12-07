@@ -9,7 +9,7 @@ import {
   type TokenizerDeps,
 } from "../../../src/labs/tokenizer/tokenizerEngine";
 
-const ASSETS = new URL("../../../src/labs/tokenizer/assets/", import.meta.url);
+const ASSETS = new URL("../../../public/tokenizer/", import.meta.url);
 
 function realDeps(): TokenizerDeps {
   return {

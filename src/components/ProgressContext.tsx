@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { setSoundEnabled } from "../sound/sound";
 import {
   loadProgress,
   saveProgress,
@@ -79,6 +80,20 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     [update],
   );
 
+  const setSound = useCallback(
+    (value: ProgressV1["settings"]["sound"]) =>
+      update((p) => ({ ...p, settings: { ...p.settings, sound: value } })),
+    [update],
+  );
+
+  // Keep the sound module's gate in sync with the persisted opt-in
+  // (src/sound/sound.ts). This effect only flips a boolean — it never
+  // creates an AudioContext and never fires a sound (Finding 5:
+  // gesture-unlocked, handler-fired only).
+  useEffect(() => {
+    setSoundEnabled(progress.settings.sound === "on");
+  }, [progress.settings.sound]);
+
   const value = useMemo<ProgressContextValue>(
     () => ({
       progress,
@@ -87,8 +102,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       reducedMotion,
       setTheme,
       setReducedMotion,
+      setSound,
     }),
-    [progress, update, resolvedTheme, reducedMotion, setTheme, setReducedMotion],
+    [progress, update, resolvedTheme, reducedMotion, setTheme, setReducedMotion, setSound],
   );
 
   return (

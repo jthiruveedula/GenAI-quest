@@ -129,6 +129,15 @@ export interface ProgressV1 {
     theme: "light" | "dark" | "system";
     reducedMotion: boolean | null;
     realModelOptIn: boolean;
+    /**
+     * Sound opt-in (panel R2, Sound & Motion Finding 5): "off" by
+     * default, forever — the three synthesised material sounds fire
+     * only for learners who turn this on. Added within v1 by the R2
+     * shell wave: older saves are filled with "off" by
+     * `normalizeProgress` (§6.4 — added fields are filled, not
+     * migrated), so no version bump.
+     */
+    sound: "off" | "on";
   };
   modelCache: {
     embedding: "none" | "cached";
@@ -241,7 +250,7 @@ export function createFreshProgress(now: Date): ProgressV1 {
     hintsUsed: {},
     leitner: {},
     surveyKit: createEmptySurveyKit(),
-    settings: { theme: "system", reducedMotion: null, realModelOptIn: false },
+    settings: { theme: "system", reducedMotion: null, realModelOptIn: false, sound: "off" },
     modelCache: { embedding: "none", sizeBytes: null, cachedAt: null },
     lastExportAt: null,
   };
@@ -460,6 +469,9 @@ export function normalizeProgress(raw: unknown, now: Date): ProgressV1 | null {
       theme: st.theme === "light" || st.theme === "dark" || st.theme === "system" ? st.theme : "system",
       reducedMotion: typeof st.reducedMotion === "boolean" ? st.reducedMotion : null,
       realModelOptIn: typeof st.realModelOptIn === "boolean" ? st.realModelOptIn : false,
+      // sound was added within v1 (R2 shell wave): anything but the
+      // explicit opt-in "on" means "off" — filled, not migrated (§6.4).
+      sound: st.sound === "on" ? "on" : "off",
     };
   }
 
@@ -542,7 +554,7 @@ export const migrations: Record<number, (old: unknown) => unknown> = {
       hintsUsed: {},
       leitner: {},
       surveyKit: createEmptySurveyKit(), // FULL-4 reservation (M1 panel wave)
-      settings: { theme: "system", reducedMotion: null, realModelOptIn: false },
+      settings: { theme: "system", reducedMotion: null, realModelOptIn: false, sound: "off" },
       modelCache: { embedding: "none", sizeBytes: null, cachedAt: null },
       lastExportAt: null,
     };

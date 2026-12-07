@@ -40,16 +40,21 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Precache the app shell only (architecture §8.1). Per-world chunks are
-        // runtime-cached on first visit (see runtimeCaching below). Model files
-        // and anything from huggingface.co are NEVER in a Workbox cache list —
-        // Transformers.js owns its own Cache API entries.
+        // Precache the app shell (architecture §8.1) plus the tokenizer
+        // lab's data files: public/tokenizer/*.json are versioned app
+        // assets (GPT-2 1.36 MB + BERT 0.47 MB, both under the 2 MB cap
+        // below), and the lab's offline promise needs them in the
+        // precache, not in a first-visit runtime cache. Per-world chunks
+        // are runtime-cached on first visit (see runtimeCaching below).
+        // Real model files and anything from huggingface.co are NEVER in
+        // a Workbox cache list — Transformers.js owns its own entries.
         globPatterns: [
           'index.html',
           'manifest.webmanifest',
           'icons/*.png',
           'assets/index-*.js',
           'assets/index-*.css',
+          'tokenizer/*.json',
         ],
         // Fail loudly if a shell chunk ever grows past the legitimate range
         // (entry budget is 200 KB gz, §9.3; uncompressed shell stays well under this).

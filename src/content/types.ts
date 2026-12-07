@@ -173,6 +173,21 @@ export interface WorldInfo {
   bossId: string;
   bossTitle: string;
   route?: WorldRoute;
+  /**
+   * Panel R2 (Narrative F2): the territory's place name (design-system
+   * §3) — the map renders places, not syllabus labels, so this is the
+   * header and `title` is demoted to the secondary line. Optional in the
+   * type for pre-R2 fixtures; the shipped worlds.json carries it for
+   * all six worlds (pinned by the shell data test).
+   */
+  territoryName?: string;
+  /** Panel R2 (Narrative F1): the one question the whole world answers. */
+  surveyQuestion?: string;
+  /**
+   * Panel R2 (Narrative F1): the expedition brief — newline-separated
+   * lines rendered on the map. World 1 carries it in M1.
+   */
+  expeditionBrief?: string;
 }
 
 export interface WorldsIndex {

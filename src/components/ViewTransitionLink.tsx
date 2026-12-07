@@ -1,10 +1,29 @@
 import { flushSync } from "react-dom";
-import { Link, useNavigate, type LinkProps } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  type LinkProps,
+} from "react-router-dom";
+import {
+  applyNavDirection,
+  resolveNavDirection,
+  type NavDirection,
+} from "./nav-direction";
 import { useProgress } from "./progress-context";
 
 type ViewTransitionDocument = Document & {
   startViewTransition?: (cb: () => void) => unknown;
 };
+
+export interface ViewTransitionLinkProps extends LinkProps {
+  /**
+   * Cinematic F2: explicit cut direction. Omit to use the total rule —
+   * the map and ancestor routes are "back" (settle), everything else is
+   * "forward" (rise). See components/nav-direction.ts.
+   */
+  navDirection?: NavDirection;
+}
 
 /**
  * Link that routes through the native View Transitions API (M-09) when
@@ -15,9 +34,11 @@ type ViewTransitionDocument = Document & {
 export function ViewTransitionLink({
   to,
   onClick,
+  navDirection,
   ...rest
-}: LinkProps) {
+}: ViewTransitionLinkProps) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { reducedMotion } = useProgress();
 
   return (
@@ -33,6 +54,9 @@ export function ViewTransitionLink({
           return; // plain <Link> navigation proceeds
         }
         e.preventDefault();
+        // Direction must be stamped BEFORE the transition snapshots the
+        // new page — tokens.css reads html[data-nav] at animation start.
+        applyNavDirection(resolveNavDirection(to, pathname, navDirection));
         doc.startViewTransition(() => {
           flushSync(() => {
             navigate(to);

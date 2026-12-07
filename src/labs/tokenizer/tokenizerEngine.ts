@@ -1,11 +1,14 @@
 /**
  * Tokenizer engine — real tokenization for the tokenizer lab (M1-T9,
  * architecture §9.2). Uses the standalone `@huggingface/tokenizers`
- * package (pure JS, ~36 KB gz) with tokenizer files BUNDLED with the app
+ * package (pure JS, ~36 KB gz) with tokenizer files shipped with the app
  * (GPT-2 BPE + BERT WordPiece), so the lab works fully offline after
- * first load. The library and the files are reached only through dynamic
- * `import()` / asset URLs from this module, which itself is only loaded
- * by the lazy tokenizer lab chunk — nothing here touches the entry bundle.
+ * first load. The files live in `public/tokenizer/` and are PRECACHED by
+ * the service worker (vite.config.ts workbox glob) — they are versioned
+ * app assets, not runtime model downloads. The library and the files are
+ * reached only through dynamic `import()` / fetch from this module,
+ * which itself is only loaded by the lazy tokenizer lab chunk — nothing
+ * here touches the entry bundle.
  *
  * Fallback chain (honesty rule §9.2 — always show which tokenizer
  * produced the split):
@@ -14,6 +17,16 @@
 
 import type { Tokenizer } from "@huggingface/tokenizers";
 import { demoTokenize, DEMO_TOKENIZER_LABEL } from "./demoTokenizer";
+
+/* import.meta.env is provided by Vite (and Vitest). The repo does not
+ * carry vite/client types in src (see src/content/loader.ts for the
+ * same pattern), so the one field this module reads is declared here,
+ * narrowly; if vite/client types land later this merges. */
+declare global {
+  interface ImportMeta {
+    env: { BASE_URL: string };
+  }
+}
 
 export type TokenizerKind = "gpt2" | "bert" | "demo";
 
@@ -36,10 +49,14 @@ export const TOKENIZER_LABELS: Record<Exclude<TokenizerKind, "demo">, string> = 
   bert: "BERT tokenizer (WordPiece, bundled — real)",
 };
 
-/** Asset URLs for the bundled tokenizer files (emitted by Vite as assets). */
+/**
+ * URLs for the shipped tokenizer files: `public/tokenizer/*.json`,
+ * resolved against the app base path (case-sensitive /GenAI-quest/) and
+ * precached by the service worker so the lab works offline.
+ */
 const TOKENIZER_FILES: Record<Exclude<TokenizerKind, "demo">, string> = {
-  gpt2: new URL("./assets/gpt2-tokenizer.json", import.meta.url).href,
-  bert: new URL("./assets/bert-tokenizer.json", import.meta.url).href,
+  gpt2: `${import.meta.env.BASE_URL}tokenizer/gpt2-tokenizer.json`,
+  bert: `${import.meta.env.BASE_URL}tokenizer/bert-tokenizer.json`,
 };
 
 /** Injectable seams for tests: how files are fetched and parsed. */

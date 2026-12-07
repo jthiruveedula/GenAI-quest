@@ -2,6 +2,7 @@ import { LazyMotion, domAnimation, m } from "motion/react";
 import { NavLink } from "react-router-dom";
 import { loadWorlds } from "../content/loader";
 import { rankForProgress } from "../engine";
+import { PRESS_SPRING } from "../labs/motion";
 import { useProgress } from "./progress-context";
 import { ViewTransitionLink } from "./ViewTransitionLink";
 import { XpBar } from "./XpBar";
@@ -26,6 +27,16 @@ const THEME_LABEL: Record<string, string> = {
  * the product's only overshoot — fired by keying the seal on rank name so
  * a promotion re-mounts it through the Motion spring; LazyMotion strict
  * mode keeps this at ~4.6 KB gz (motion-design stack decision).
+ *
+ * The spring is THE Press (panel R2, Sound & Motion Finding 2):
+ * PRESS_SPRING from src/labs/motion.ts — stiffness 380, damping 26,
+ * mass 0.9 at the reference worlds. The values live in exactly one
+ * module; the header imports them, never restates them (a drift test
+ * pins this). The old 320/17 spring (ζ≈0.47) made the seal boing.
+ *
+ * Cinematic F1: the header element carries .gq-shell-header
+ * (view-transition-name: gq-header in tokens.css) so it holds frame
+ * across route cuts — the frame is constant, only the scene changes.
  */
 export function Header() {
   const { progress, resolvedTheme, setTheme } = useProgress();
@@ -36,7 +47,7 @@ export function Header() {
   const streak = progress.streak;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/95 backdrop-blur-sm">
+    <header className="gq-shell-header sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-[1120px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
         <ViewTransitionLink
           to="/"
@@ -48,7 +59,12 @@ export function Header() {
               key={rank.name}
               initial={{ scale: 1.6, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: "spring", stiffness: 320, damping: 17 }}
+              transition={{
+                type: "spring",
+                stiffness: PRESS_SPRING.stiffness,
+                damping: PRESS_SPRING.damping,
+                mass: PRESS_SPRING.mass,
+              }}
               className="grid size-11 shrink-0 place-items-center rounded-full border-2 border-double border-[var(--brand)] font-display text-[0.6rem] font-bold uppercase leading-tight tracking-wide text-[var(--brand)]"
               role="img"
               aria-label={`Rank seal: ${rank.name}`}

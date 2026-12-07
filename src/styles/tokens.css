@@ -16,6 +16,11 @@
   --brand: #4b2fbf;
   --on-brand: #ffffff;
   --xp: #ffc94d;
+  /* Text on XP gold: the neutral ink in BOTH themes (panel M1-3 — gold is
+   * a material colour; dark-theme paper ink on it would be ~1.4:1). The
+   * contrast gate enumerated this pair from a hard-coded value; this token
+   * makes it real so components cannot pick the wrong ink. */
+  --on-xp: #191a24;
   --success: #1e6b34;
   --danger: #b3261e;
   --border: rgb(25 26 36 / 0.14);
@@ -46,7 +51,11 @@
   --dur-draw: 320ms;
   --dur-scene: 560ms;
   --ease-ink: cubic-bezier(0.22, 0.8, 0.24, 1);
-  --ease-stamp: cubic-bezier(0.2, 1.4, 0.3, 1);
+  /* --ease-stamp retired as a live token (panel R2, Sound & Motion
+   * Finding 2): the seal's motion is the one true Motion spring —
+   * PRESS_SPRING in src/labs/motion.ts (380/26/0.9, per-world damping
+   * ladder). The old cubic-bezier(0.2, 1.4, 0.3, 1) survives here in
+   * prose only, as the historical no-JS fallback record. */
   --ease-route: cubic-bezier(0.45, 0, 0.15, 1);
   /* Per-world motion personality multiplier (motion-design §2); W3 = reference. */
   --motion-scale: 1;
@@ -59,6 +68,7 @@
   --ink-muted: #b9bbc9;
   --brand: #b7a6ff;
   --on-brand: #191a24;
+  --on-xp: #191a24;
   --success: #6fe08c;
   --danger: #ff9d94;
   --border: rgb(244 242 234 / 0.16);
@@ -125,10 +135,8 @@ body {
 /* on <html>, set by the shell from progress.settings.reducedMotion).  */
 /* ------------------------------------------------------------------ */
 
-@keyframes gq-stamp-in {
-  from { transform: scale(1.6); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
-}
+/* gq-stamp-in keyframes retired with --ease-stamp (Finding 2): the seal
+ * press is owned by the Motion spring (PRESS_SPRING), never by CSS. */
 @keyframes gq-rise {
   from { transform: translateY(8px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
@@ -180,5 +188,38 @@ body {
 }
 @keyframes gq-vt-in {
   from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Cinematic F1 (panel R2): continuity editing — the header is the frame
+ * and HOLDS across the cut; only the scene beneath it transitions. The
+ * header carries view-transition-name: gq-header (class .gq-shell-header
+ * in Header.tsx); its snapshot group is pinned with no animation, so the
+ * rank seal / XP bar / nav never dissolve. This does NOT conflict with
+ * round-1 §2.6 (which banned view-transition-name on the map node disc,
+ * owned by Motion's layoutId): the header has no Motion owner — Motion
+ * animates the seal INSIDE it, never the header element itself. */
+.gq-shell-header {
+  view-transition-name: gq-header;
+}
+::view-transition-group(gq-header) {
+  animation: none;
+}
+::view-transition-old(gq-header),
+::view-transition-new(gq-header) {
+  animation: none;
+}
+
+/* Cinematic F2 (panel R2): directional cuts. Forward navigation rises
+ * (gq-vt-in above); RETURN navigation settles DOWN from −6 px — the pull
+ * back to the wide shot. Direction is data-nav on <html>, set by
+ * ViewTransitionLink (target-based) and by the popstate listener in
+ * App.tsx (browser back) before the transition starts. Same 240 ms,
+ * same easing family; only the sign of travel flips. */
+html[data-nav="back"] ::view-transition-new(root) {
+  animation-name: gq-vt-in-back;
+}
+@keyframes gq-vt-in-back {
+  from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: translateY(0); }
 }
