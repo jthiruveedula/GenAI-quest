@@ -46,9 +46,9 @@
   "difficulty": "intermediate",
   "estimatedMinutes": 5,
   "factCheck": {
-    "date": null,
-    "reviewer": null,
-    "status": "pending"
+    "date": "2026-12-07",
+    "reviewer": "M2 fact-check (overnight wave)",
+    "status": "signed-off"
   },
   "forkGroup": "w3-fork-a",
   "goDeeper": [
