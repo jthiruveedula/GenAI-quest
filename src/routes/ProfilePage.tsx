@@ -5,6 +5,7 @@ import {
   isPersistenceDurable,
   requestPersistence,
 } from "../storage/progress";
+import { ContentLoadError } from "../components/ErrorBoundary";
 import { InstallCard } from "../components/InstallCard";
 import { localToday } from "../components/player/player-lib";
 import { useProgress } from "../components/progress-context";
@@ -31,6 +32,14 @@ export default function ProfilePage() {
     useProgress();
   const [durable, setDurable] = useState<boolean | null>(null);
   const [levelsLoaded, setLevelsLoaded] = useState(false);
+  // Load-failure surface (code-review H-1, the pattern the map and
+  // world pages already use): a rejected load shows ContentLoadError
+  // in place of the T10 sections; retry re-runs the load effect
+  // against the loader's cleared pending entry. The settings and
+  // storage sections below do not depend on the load and keep
+  // rendering either way.
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const worlds = loadWorlds();
   const rank = rankForProgress(
     progress,
@@ -46,13 +55,17 @@ export default function ProfilePage() {
   // the sync accessors the T10 sections derive from.
   useEffect(() => {
     let live = true;
-    void loadLevelsAsync().then(() => {
-      if (live) setLevelsLoaded(true);
-    });
+    void loadLevelsAsync()
+      .then(() => {
+        if (live) setLevelsLoaded(true);
+      })
+      .catch(() => {
+        if (live) setLoadError(true);
+      });
     return () => {
       live = false;
     };
-  }, []);
+  }, [attempt]);
 
   const publishedLevels = levelsLoaded ? loadPublishedLevels() : [];
   const structure = levelsLoaded ? buildStructure() : [];
@@ -73,7 +86,15 @@ export default function ProfilePage() {
         days banked
       </p>
 
-      {levelsLoaded ? (
+      {loadError ? (
+        <ContentLoadError
+          what="Your survey records"
+          onRetry={() => {
+            setLoadError(false);
+            setAttempt((a) => a + 1);
+          }}
+        />
+      ) : levelsLoaded ? (
         <>
           <RankLadder progress={progress} worlds={worlds} />
           <ExpeditionLog progress={progress} />

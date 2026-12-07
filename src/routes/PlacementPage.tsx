@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { loadLevelsAsync, loadPlacement, loadWorlds } from "../content/loader";
+import { ContentLoadError } from "../components/ErrorBoundary";
 import { useProgress } from "../components/progress-context";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
 import { PlacementRunner } from "../features/placement/PlacementRunner";
@@ -19,19 +20,29 @@ export default function PlacementPage() {
   const { progress, update } = useProgress();
   const worlds = loadWorlds();
   const [levelsLoaded, setLevelsLoaded] = useState(false);
+  // Load-failure surface (code-review H-1, the pattern the map and
+  // world pages already use): a rejected load shows ContentLoadError;
+  // retry re-runs the effect against the loader's cleared pending
+  // entry, instead of hanging on the loading line forever.
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [runId, setRunId] = useState(0);
   const [running, setRunning] = useState(false);
   const placed = progress.placement;
 
   useEffect(() => {
     let live = true;
-    void loadLevelsAsync().then(() => {
-      if (live) setLevelsLoaded(true);
-    });
+    void loadLevelsAsync()
+      .then(() => {
+        if (live) setLevelsLoaded(true);
+      })
+      .catch(() => {
+        if (live) setLoadError(true);
+      });
     return () => {
       live = false;
     };
-  }, []);
+  }, [attempt]);
 
   const structure = levelsLoaded ? buildStructure() : [];
   const available = levelsLoaded && placementAvailable(progress, structure);
@@ -58,7 +69,15 @@ export default function PlacementPage() {
         the world simply opens for normal play.
       </p>
 
-      {!levelsLoaded ? (
+      {loadError ? (
+        <ContentLoadError
+          what="The Placement Survey's chart data"
+          onRetry={() => {
+            setLoadError(false);
+            setAttempt((a) => a + 1);
+          }}
+        />
+      ) : !levelsLoaded ? (
         <p role="status" className="mt-6 font-mono text-sm text-inkmuted">
           Unrolling the chart…
         </p>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { loadLevelsAsync, loadLevels, loadWorlds } from "../content/loader";
 import { exportProgress } from "../storage/progress";
+import { ContentLoadError } from "../components/ErrorBoundary";
 import { useProgress } from "../components/progress-context";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
 import {
@@ -36,18 +37,30 @@ export default function CardPage() {
   const { progress } = useProgress();
   const [searchParams] = useSearchParams();
   const [levelsLoaded, setLevelsLoaded] = useState(false);
+  // Load-failure surface (code-review H-1, the pattern the map and
+  // world pages already use): a rejected load shows ContentLoadError;
+  // retry re-runs the effect against the loader's cleared pending
+  // entry. A shared snapshot (?s=) does not depend on this load, so
+  // the error only replaces the own-chart path — a visitor reading
+  // someone else's chart is never blocked by it.
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let live = true;
-    void loadLevelsAsync().then(() => {
-      if (live) setLevelsLoaded(true);
-    });
+    void loadLevelsAsync()
+      .then(() => {
+        if (live) setLevelsLoaded(true);
+      })
+      .catch(() => {
+        if (live) setLoadError(true);
+      });
     return () => {
       live = false;
     };
-  }, []);
+  }, [attempt]);
 
   const sharedParam = searchParams.get("s");
   const sharedModel = useMemo(
@@ -136,7 +149,15 @@ export default function CardPage() {
         </p>
       )}
 
-      {!levelsLoaded && !isShared ? (
+      {loadError && !isShared ? (
+        <ContentLoadError
+          what="Your chart data"
+          onRetry={() => {
+            setLoadError(false);
+            setAttempt((a) => a + 1);
+          }}
+        />
+      ) : !levelsLoaded && !isShared ? (
         <p role="status" className="mt-6 font-mono text-sm text-inkmuted">
           Inking the chart…
         </p>
