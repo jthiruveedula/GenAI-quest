@@ -5,9 +5,11 @@
  * Six benches over the toy harbour archive (see retrieval.ts for the
  * pure computations every bench emits through): the two finders, the
  * Guillotine, the Crane's approximate lift, the full RAG run, the
- * Lens, and the Lighthouse audit. All simulated by design over
- * curated data from the level's own config — the shell's tier banner
- * carries the config's honesty label.
+ * Lens, and the Lighthouse audit — plus the Split Bench (eval-split,
+ * World 5's RAG/agent evals level), which rides this lab's retrieval
+ * arithmetic. All simulated by design over curated data from the
+ * level's own config — the shell's tier banner carries the config's
+ * honesty label.
  *
  * Controls use the shared 44 px styles; the one reorder animation
  * (the Lens) is a Settle transform, instant under the merged reduced
