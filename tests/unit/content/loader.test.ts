@@ -71,14 +71,18 @@ describe("real content tree", () => {
   });
 
   it("loadWorldLevelsAsync returns [] for a world with no content yet", async () => {
-    expect(await loadWorldLevelsAsync("world-02")).toEqual([]);
+    // Worlds 1–3 have published content; world-04's folder does not
+    // exist yet, so its glob is empty and the load resolves to [].
+    expect(await loadWorldLevelsAsync("world-04")).toEqual([]);
   });
 
   it("loadLevelsAsync loads every world; the sync accessors then read the cache", async () => {
     const levels = await loadLevelsAsync();
-    expect(levels).toHaveLength(9);
-    expect(loadLevels()).toHaveLength(9);
+    // Worlds 1–3 published: 9 files (8 levels + boss) per world.
+    expect(levels).toHaveLength(27);
+    expect(loadLevels()).toHaveLength(27);
     expect(levelsForWorld("world-01")).toHaveLength(9);
+    expect(levelsForWorld("world-02")).toHaveLength(9);
     expect(getLevel("w1-boss")?.type).toBe("boss");
   });
 

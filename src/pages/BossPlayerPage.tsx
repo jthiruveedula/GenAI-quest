@@ -16,6 +16,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
+import { ContentLoadError } from "../components/ErrorBoundary";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
 import { useProgress } from "../components/progress-context";
 import {
@@ -99,24 +100,41 @@ function BossSession({ worldId }: { worldId?: string }) {
   const worlds = loadWorlds();
   const nextWorld = world ? worlds.find((w) => w.order === world.order + 1) : undefined;
 
+  // Load-failure surface (code-review H-1): a rejected load of THIS
+  // world shows ContentLoadError; retry re-runs the effect against
+  // the loader's cleared pending entry.
+  const [failedWorld, setFailedWorld] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     let live = true;
     if (worldId) {
-      void loadWorldLevelsAsync(worldId).then(() => {
-        if (live) setLoaded(true);
-      });
+      void loadWorldLevelsAsync(worldId)
+        .then(() => {
+          if (live) setLoaded(true);
+        })
+        .catch(() => {
+          if (live) setFailedWorld(worldId);
+        });
     }
     return () => {
       live = false;
     };
-  }, [worldId]);
+  }, [worldId, attempt]);
 
   useEffect(() => {
     let live = true;
     if (nextWorld) {
-      void loadWorldLevelsAsync(nextWorld.id).then(() => {
-        if (live) setNextLevels(levelsForWorld(nextWorld.id));
-      });
+      void loadWorldLevelsAsync(nextWorld.id)
+        .then(() => {
+          if (live) setNextLevels(levelsForWorld(nextWorld.id));
+        })
+        .catch(() => {
+          // The next-world teaser is an enhancement, not this page's
+          // content: a failed load degrades to no teaser (the state
+          // it already starts in) rather than failing the boss page.
+          // The catch exists so the rejection is handled, not lost.
+        });
     }
     return () => {
       live = false;
@@ -124,6 +142,18 @@ function BossSession({ worldId }: { worldId?: string }) {
   }, [nextWorld]);
 
   if (!world) return <Navigate to="/404" replace />;
+
+  if (worldId && failedWorld === worldId) {
+    return (
+      <ContentLoadError
+        what="The Gatekeeper's chart"
+        onRetry={() => {
+          setFailedWorld(null);
+          setAttempt((a) => a + 1);
+        }}
+      />
+    );
+  }
 
   if (!loaded) {
     return (

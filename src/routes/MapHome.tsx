@@ -7,6 +7,7 @@ import {
   isWorldUnlocked,
   worldPartition,
 } from "../engine";
+import { ContentLoadError } from "../components/ErrorBoundary";
 import { useProgress } from "../components/progress-context";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
 import { bossGateState, buildStructure } from "./structure";
@@ -44,16 +45,26 @@ let mapAnchorFired = false;
 export default function MapHome() {
   const { progress } = useProgress();
   const [loaded, setLoaded] = useState(false);
+  // Load-failure surface (code-review H-1): a rejected content load
+  // shows ContentLoadError with a retry that re-runs this effect
+  // (the loader clears its pending entry on failure, so the retry is
+  // a fresh fetch, not a replayed rejection).
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
-    void loadLevelsAsync().then(() => {
-      if (live) setLoaded(true);
-    });
+    void loadLevelsAsync()
+      .then(() => {
+        if (live) setLoaded(true);
+      })
+      .catch(() => {
+        if (live) setLoadError(true);
+      });
     return () => {
       live = false;
     };
-  }, []);
+  }, [attempt]);
 
   // F4 establishing shot (R3 A2): on the session's first map mount, a
   // RETURNING learner whose current waypoint sits off-screen is
@@ -77,6 +88,18 @@ export default function MapHome() {
     if (el.getBoundingClientRect().top < window.innerHeight) return;
     el.scrollIntoView({ behavior: "instant", block: "start" });
   }, [loaded, progress]);
+
+  if (loadError) {
+    return (
+      <ContentLoadError
+        what="The Atlas chart data"
+        onRetry={() => {
+          setLoadError(false);
+          setAttempt((a) => a + 1);
+        }}
+      />
+    );
+  }
 
   if (!loaded) {
     return (

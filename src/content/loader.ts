@@ -108,25 +108,49 @@ export function sortLevels(levels: Level[]): Level[] {
 const worldCache = new Map<string, Level[]>();
 const worldPending = new Map<string, Promise<Level[]>>();
 
-/** Load one world's level files (its own chunk) and cache them, sorted. */
-export function loadWorldLevelsAsync(worldId: string): Promise<Level[]> {
+/**
+ * The cache/pending core, parameterised on the module loaders so the
+ * retry contract is testable without the real content tree.
+ *
+ * Failure contract (code-review H-1): a rejected load — a failed chunk
+ * fetch, a `parseLevel` throw — must NOT stay in `worldPending`. The
+ * first version deleted the pending entry only on success, so one
+ * transient failure poisoned the world for the whole session: every
+ * later call returned the same rejected promise. Here the rejection
+ * handler clears the entry before rethrowing, so the next call starts
+ * a fresh load (and the pages' retry affordance can actually work).
+ */
+export function loadWorldLevelsFrom(
+  worldId: string,
+  loaders: LazyModules,
+): Promise<Level[]> {
   const cached = worldCache.get(worldId);
   if (cached) return Promise.resolve(cached);
   const pending = worldPending.get(worldId);
   if (pending) return pending;
-  const loaders = WORLD_LEVEL_LOADERS[worldId] ?? {};
   const promise = Promise.all(
     Object.entries(loaders).map(async ([path, load]) =>
       parseLevel(defaultExport(await load()), path),
     ),
-  ).then((levels) => {
-    const sorted = sortLevels(levels);
-    worldCache.set(worldId, sorted);
-    worldPending.delete(worldId);
-    return sorted;
-  });
+  ).then(
+    (levels) => {
+      const sorted = sortLevels(levels);
+      worldCache.set(worldId, sorted);
+      worldPending.delete(worldId);
+      return sorted;
+    },
+    (err: unknown) => {
+      worldPending.delete(worldId);
+      throw err;
+    },
+  );
   worldPending.set(worldId, promise);
   return promise;
+}
+
+/** Load one world's level files (its own chunk) and cache them, sorted. */
+export function loadWorldLevelsAsync(worldId: string): Promise<Level[]> {
+  return loadWorldLevelsFrom(worldId, WORLD_LEVEL_LOADERS[worldId] ?? {});
 }
 
 /** Load every world's levels (all chunks) and cache them, sorted. */

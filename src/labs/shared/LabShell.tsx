@@ -28,9 +28,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Lab } from "../../content/types";
 import { grade } from "../../graders/grade";
 import type { GradeResult } from "../../graders/types";
+import { LAB_BUTTON_STYLE, LAB_INPUT_STYLE, LAB_ROW_STYLE } from "./controls";
 import { parsePrediction, type PredictionConfig } from "./prediction";
 import { probeCapabilities, resolveTier } from "./probe";
 import type { TierInfo } from "./types";
+/* Range-thumb sizing for every lab (Accessibility M-5) — imported here
+ * so any lab mounted through the shell carries it. */
+import "./lab-controls.css";
 
 export interface LabShellProps {
   lab: Lab;
@@ -121,13 +125,13 @@ export function PredictionGate({
                   Your call
                 </legend>
                 {options.map((opt, i) => (
-                  <label key={i} style={{ display: "block", marginBottom: 4 }}>
+                  <label key={i} style={{ ...LAB_ROW_STYLE, marginBottom: 4 }}>
                     <input
                       type="radio"
                       name={`prediction-${prediction.id}`}
                       checked={selected === i}
                       onChange={() => setSelected(i)}
-                    />{" "}
+                    />
                     {opt}
                   </label>
                 ))}
@@ -140,11 +144,12 @@ export function PredictionGate({
                   inputMode="decimal"
                   value={numericText}
                   onChange={(e) => setNumericText(e.target.value)}
+                  style={LAB_INPUT_STYLE}
                 />
                 {unit ? ` ${unit}` : ""}
               </label>
             )}{" "}
-            <button type="button" onClick={commit} disabled={!ready}>
+            <button type="button" onClick={commit} disabled={!ready} style={LAB_BUTTON_STYLE}>
               Commit your call
             </button>
             <p style={{ fontSize: 12, margin: "8px 0 0" }}>

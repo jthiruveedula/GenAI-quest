@@ -16,6 +16,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
+import { ContentLoadError } from "../components/ErrorBoundary";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
 import { useProgress } from "../components/progress-context";
 import {
@@ -93,17 +94,28 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
     update(() => next);
   };
 
+  // Load-failure surface (code-review H-1): a rejected content load
+  // shows ContentLoadError; retry re-runs the effect against the
+  // loader's cleared pending entry. Keyed by worldId for safety,
+  // though the route wrapper remounts this session per level anyway.
+  const [failedWorld, setFailedWorld] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     let live = true;
     if (worldId) {
-      void loadWorldLevelsAsync(worldId).then(() => {
-        if (live) setLoaded(true);
-      });
+      void loadWorldLevelsAsync(worldId)
+        .then(() => {
+          if (live) setLoaded(true);
+        })
+        .catch(() => {
+          if (live) setFailedWorld(worldId);
+        });
     }
     return () => {
       live = false;
     };
-  }, [worldId]);
+  }, [worldId, attempt]);
 
   /**
    * The lab-state seam (P0 fix — see labs/shared/emit-guard.ts).
@@ -137,6 +149,18 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
   const structure = currentStructure();
 
   if (!world) return <Navigate to="/404" replace />;
+
+  if (worldId && failedWorld === worldId) {
+    return (
+      <ContentLoadError
+        what="This waypoint's chart"
+        onRetry={() => {
+          setFailedWorld(null);
+          setAttempt((a) => a + 1);
+        }}
+      />
+    );
+  }
 
   if (!loaded) {
     return (

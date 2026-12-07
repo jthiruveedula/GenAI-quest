@@ -78,7 +78,10 @@ describe("World-1-complete chart", () => {
     expect(model.rankName).toBe("Surveyor");
     expect(model.lifetimeXp).toBe(780);
     expect(model.levelsCharted).toBe(8);
-    expect(model.levelsTotal).toBe(8);
+    // Total counts every loaded world's levels: Worlds 1–3 are
+    // published (8 levels each), so 24 — was 8 when only World 1
+    // existed. Charted stays 8: the fixture save completed World 1.
+    expect(model.levelsTotal).toBe(24);
     expect(model.worlds[0].passed).toBe(true);
     expect(model.worlds[0].levelsCharted).toBe(8);
     expect(model.routeInk).toBeCloseTo(1 / 6);

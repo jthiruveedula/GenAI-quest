@@ -7,6 +7,7 @@ import {
 } from "../content/loader";
 import type { Level } from "../content/types";
 import { deriveLevelStatus, isWorldUnlocked, worldPartition } from "../engine";
+import { ContentLoadError } from "../components/ErrorBoundary";
 import { useProgress } from "../components/progress-context";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
 import { bossGateState, buildStructure } from "./structure";
@@ -24,21 +25,43 @@ export default function WorldPage() {
   const { worldId } = useParams();
   const { progress } = useProgress();
   const [loaded, setLoaded] = useState(false);
+  // Load-failure surface (code-review H-1): a rejected load shows
+  // ContentLoadError; retry re-runs the effect against the loader's
+  // cleared pending entry. The failure is keyed by worldId so an
+  // error from one territory can never stick to another.
+  const [failedWorld, setFailedWorld] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
     if (worldId) {
-      void loadWorldLevelsAsync(worldId).then(() => {
-        if (live) setLoaded(true);
-      });
+      void loadWorldLevelsAsync(worldId)
+        .then(() => {
+          if (live) setLoaded(true);
+        })
+        .catch(() => {
+          if (live) setFailedWorld(worldId);
+        });
     }
     return () => {
       live = false;
     };
-  }, [worldId]);
+  }, [worldId, attempt]);
 
   const world = worldId ? getWorld(worldId) : undefined;
   if (!world) return <Navigate to="/404" replace />;
+
+  if (worldId && failedWorld === worldId) {
+    return (
+      <ContentLoadError
+        what="This territory's chart"
+        onRetry={() => {
+          setFailedWorld(null);
+          setAttempt((a) => a + 1);
+        }}
+      />
+    );
+  }
 
   if (!loaded) {
     return (

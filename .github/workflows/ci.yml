@@ -58,6 +58,16 @@ jobs:
       - run: npm ci
       # JSON Schema + cross-file rules (scripts/validate-content.mjs, §5.4)…
       - run: npm run validate
+        if: github.event_name != 'release'
+      # Release path (code-review H-2): in release mode the fact-check
+      # gate (§5.2) and the M1-13 fault-kind gates are ERRORS, not
+      # warnings — content whose factCheck is still pending can never
+      # deploy. The deploy job reaches this job through build → e2e,
+      # so a red release gate stops the ship. (Same gate locally:
+      # GENAI_QUEST_RELEASE=1 npm run validate.)
+      - name: Validate content (release mode — fact-check gate)
+        if: github.event_name == 'release'
+        run: npm run validate -- --release
       # …and goDeeper/prices link + freshness checks (scripts/check-links.mjs).
       - run: npm run check-links
 
@@ -107,10 +117,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run build
-      # Playwright runs against `vite preview` of the built artifact (§12);
-      # playwright.config.ts is owned by the M1-T11 task.
-      - run: npx playwright test
+      # Playwright runs against `vite preview` of the built artifact
+      # (§12): playwright.config.ts's webServer builds and previews
+      # itself, so no separate build step is needed here.
+      - run: npm run test:e2e
 
   deploy:
     name: Deploy to GitHub Pages
