@@ -247,7 +247,7 @@ export default function ProfilePage() {
       </section>
 
       <div className="mt-6">
-        <InstallCard alwaysShow />
+        <InstallCard />
       </div>
     </div>
   );

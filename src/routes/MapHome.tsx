@@ -7,7 +7,6 @@ import {
   isWorldUnlocked,
   worldPartition,
 } from "../engine";
-import { InstallCard } from "../components/InstallCard";
 import { useProgress } from "../components/progress-context";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
 import { bossGateState, buildStructure } from "./structure";
@@ -155,10 +154,6 @@ export default function MapHome() {
           )}
         </div>
       )}
-
-      <div className="mt-6">
-        <InstallCard />
-      </div>
 
       {worlds.map((world) => {
         const unlocked = isWorldUnlocked(progress, structure, world.id);

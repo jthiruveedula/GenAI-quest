@@ -184,6 +184,35 @@ describe("release-tag deploy (workflow)", () => {
   });
 });
 
+describe("M1-14 — the install ask has exactly one prompt moment", () => {
+  const card = read("src/components/InstallCard.tsx");
+  const map = read("src/routes/MapHome.tsx");
+  const profile = read("src/routes/ProfilePage.tsx");
+  const bossPrompt = read("src/features/profile/FirstBossSavePrompt.tsx");
+
+  it("the map never mounts the install card (no prompt after any level)", () => {
+    expect(map).not.toContain("InstallCard");
+  });
+
+  it("the card itself carries no progress-based auto-trigger", () => {
+    expect(card).not.toContain("anyCompleted");
+    expect(card).not.toContain("alwaysShow");
+    expect(card).not.toContain('status === "completed"');
+    expect(card).not.toContain("useProgress");
+  });
+
+  it("the card's one home is Profile, rendered unconditionally", () => {
+    expect(profile).toContain("<InstallCard />");
+  });
+
+  it("the ruled prompt moment is the boss flow's win-framed prompt", () => {
+    expect(bossPrompt).toContain("You charted a world.");
+    expect(read("src/pages/BossPlayerPage.tsx")).toContain(
+      "FirstBossSavePrompt",
+    );
+  });
+});
+
 describe("tokenizer precache (T9 follow-up)", () => {
   it("the files live under public/tokenizer/ and the workbox glob carries them", () => {
     expect(existsSync(join(ROOT, "public/tokenizer/gpt2-tokenizer.json"))).toBe(true);

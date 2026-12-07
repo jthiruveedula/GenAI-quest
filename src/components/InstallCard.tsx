@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { isPersistenceDurable, requestPersistence } from "../storage/progress";
-import { useProgress } from "./progress-context";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -22,28 +21,24 @@ function isStandalone(): boolean {
 }
 
 /**
- * Install / save-file card (architecture §8.3.1 — an iOS-eviction CORE
- * mitigation, not a nice-to-have): Safari can erase a non-installed
- * site's storage after 7 days away, so after the first completed level
- * the shell explains the risk in one sentence and gives platform-specific
- * install steps. Dismissal is session-scoped here; the card also lives
- * permanently on the Profile route (its re-show home, §8.3.1).
+ * Install / save-file card — the PERMANENT Profile resident
+ * (architecture §8.3.1's re-show home), and nothing else.
  *
- * SEAM: ProgressV1.settings has no persisted "install card dismissed"
- * field, so cross-session "shown once" cannot be honoured without a
- * storage-shape change owned by M1-T2. Reported to the orchestrator.
+ * Panel ruling M1-14 owns the one prompt moment: the install/export
+ * ask appears ONLY at the first boss pass, framed as a win, and that
+ * moment is delivered by FirstBossSavePrompt in the boss flow. This
+ * card therefore never auto-fires: an earlier shell version mounted
+ * it on the map after ANY level completion, which put a storage
+ * prompt in front of learners with nothing yet worth losing and
+ * duplicated the boss-pass prompt. Removed — the map shows no
+ * install card at any progress state; a learner who wants the steps
+ * finds them here, on Profile, where they came on purpose.
  */
-export function InstallCard({ alwaysShow = false }: { alwaysShow?: boolean }) {
-  const { progress } = useProgress();
-  const [dismissed, setDismissed] = useState(false);
+export function InstallCard() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(
     null,
   );
   const [durable, setDurable] = useState<boolean | null>(null);
-
-  const anyCompleted = Object.values(progress.levels).some(
-    (l) => l.status === "completed",
-  );
 
   useEffect(() => {
     const onPrompt = (e: Event) => {
@@ -56,7 +51,6 @@ export function InstallCard({ alwaysShow = false }: { alwaysShow?: boolean }) {
   }, []);
 
   if (isStandalone()) return null;
-  if (!alwaysShow && (dismissed || !anyCompleted)) return null;
 
   return (
     <section
@@ -119,16 +113,6 @@ export function InstallCard({ alwaysShow = false }: { alwaysShow?: boolean }) {
         The browser may still clear data — export from Profile is the real
         backup.
       </p>
-
-      {!alwaysShow && (
-        <button
-          type="button"
-          className="mt-3 min-h-11 rounded-[var(--radius-card)] border border-[var(--border)] px-4 text-sm"
-          onClick={() => setDismissed(true)}
-        >
-          Not now
-        </button>
-      )}
     </section>
   );
 }
