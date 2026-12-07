@@ -52,3 +52,5 @@
 - [ ] Running: InstallCard re-gate micro-fix; M1-T11 Playwright E2E
 - [ ] NEXT: 5-reviewer round (code, FACT-CHECK sign-off of all W1 lessons — flips factCheck pending→verified, learner tester, accessibility, creative R3) → fix loop → deep test → FULL regression → preview package for Jagadeesh
 - Known accepted gap: Chart uses deterministic artefacts of completed levels (lab session state isn't persisted in ProgressV1) — storage-shape change is a future wave, not M1
+- [ ] RECONCILIATION (orchestrator, after fix loop): stash@{0} holds a snapshot of parallel waves' in-flight files swept by the content wave's baseline stash — diff it against the tree before dropping; also fix loader.test.ts "empty world" assumptions (W2/W3 content now exists)
+- [x] Fix loop content: factCheck signed-off on W1 (release-mode 0 W1 errors), all learner majors/minors fixed, contract checks 9/9
