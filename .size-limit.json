@@ -1,1 +1,14 @@
-[{"gzip":true,"limit":"200 KB","name":"Entry JS (gz) — architecture §9.3","path":"dist/assets/index-*.js"}]
+[
+  {
+    "name": "Entry JS (gz) — architecture §9.3",
+    "path": "dist/assets/index-*.js",
+    "limit": "200 KB",
+    "gzip": true
+  },
+  {
+    "name": "Entry CSS (gz) — architecture §9.3",
+    "path": "dist/assets/index-*.css",
+    "limit": "30 KB",
+    "gzip": true
+  }
+]

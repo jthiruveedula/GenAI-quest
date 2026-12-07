@@ -1,0 +1,101 @@
+/**
+ * Lab registry — GenAI Quest M1-T9 (architecture §4, §5.4, §9).
+ *
+ * Maps each content `labType` to a LAZY-loaded lab component. Every entry
+ * uses a dynamic `import()`, so a lab's code (and its assets — e.g. the
+ * tokenizer lab's bundled tokenizer files) ships in its own chunk and is
+ * never part of the entry bundle (budget §9.3).
+ *
+ * How the level player (M1-T8) mounts a lab:
+ *   const reg = getLabRegistration(level.lab.labType);
+ *   const { default: LabComponent } = await reg.load();
+ *   <LabComponent lab={level.lab} onStateChange={setLabState} />
+ * …then grades with `grade(level.challenge.grader, labState)`.
+ * Or use the `LazyLab` convenience component exported below.
+ *
+ * The content validator (scripts/validate-content.mjs) reads the labType
+ * strings out of this file to check that every labType used by published
+ * content has a registered component — keep the keys as plain literals.
+ *
+ * M1 registers: "tokenizer", "sampling-visualizer". Later milestones add
+ * their own entries (embedding-map, chunking-retrieval, …) — a labType
+ * with no entry here renders the honest "not built yet" fallback below,
+ * never a crash.
+ */
+
+import { createElement, lazy, Suspense, type ComponentType } from "react";
+import type { LabType } from "../content/types";
+import type { LabComponent, LabProps, LabRegistration } from "./shared/types";
+
+export type { LabProps, LabRegistration };
+
+const REGISTRY: Partial<Record<LabType, LabRegistration>> = {
+  "tokenizer": {
+    labType: "tokenizer",
+    hasRealPath: true,
+    load: () => import("./tokenizer/TokenizerLab"),
+  },
+  "sampling-visualizer": {
+    labType: "sampling-visualizer",
+    hasRealPath: false,
+    load: () => import("./sampling/SamplingLab"),
+  },
+};
+
+/** All labTypes with a registered component (validator + diagnostics). */
+export const REGISTERED_LAB_TYPES: LabType[] = Object.keys(REGISTRY) as LabType[];
+
+export function getLabRegistration(labType: LabType): LabRegistration | undefined {
+  return REGISTRY[labType];
+}
+
+export function hasLab(labType: LabType): boolean {
+  return labType in REGISTRY;
+}
+
+const lazyCache = new Map<LabType, ComponentType<LabProps>>();
+
+/** React.lazy wrapper around a registration (cached per labType). */
+export function lazyLab(labType: LabType): ComponentType<LabProps> | undefined {
+  const reg = REGISTRY[labType];
+  if (!reg) return undefined;
+  let comp = lazyCache.get(labType);
+  if (!comp) {
+    comp = lazy(reg.load) as ComponentType<LabProps>;
+    lazyCache.set(labType, comp);
+  }
+  return comp;
+}
+
+/**
+ * Convenience mount point for the player: resolves the labType, lazy
+ * loads the component, and renders an honest fallback for labTypes that
+ * are registered in content but not built yet in this milestone.
+ */
+export function LazyLab(props: LabProps) {
+  const Comp = lazyLab(props.lab.labType);
+  if (!Comp) {
+    return createElement(
+      "section",
+      { "aria-label": props.lab.title },
+      createElement("h3", null, props.lab.title),
+      createElement(
+        "p",
+        null,
+        `This lab (“${props.lab.labType}”) is not built yet in this milestone. ` +
+          "The lesson above is complete; the hands-on lab arrives in a later world update.",
+      ),
+    );
+  }
+  return createElement(
+    Suspense,
+    {
+      fallback: createElement(
+        "p",
+        { role: "status" },
+        `Loading the ${props.lab.title} lab…`,
+      ),
+    },
+    createElement(Comp as LabComponent, props),
+  );
+}

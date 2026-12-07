@@ -1,0 +1,106 @@
+import { Suspense, lazy, useEffect, useRef } from "react";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { LazyMotion, MotionConfig, domAnimation } from "motion/react";
+import { Header } from "./components/Header";
+import { ProgressProvider, useProgress } from "./components/ProgressContext";
+import { SwUpdatePrompt } from "./components/SwUpdatePrompt";
+import MapHome from "./routes/MapHome";
+
+// Per-route lazy chunks (architecture §3 route table). The map is the
+// entry screen and ships in the entry chunk; everything else splits.
+const WorldPage = lazy(() => import("./routes/WorldPage"));
+const LevelPage = lazy(() => import("./routes/LevelPage"));
+const PlacementPage = lazy(() => import("./routes/PlacementPage"));
+const ProfilePage = lazy(() => import("./routes/ProfilePage"));
+const ReviewPage = lazy(() => import("./routes/ReviewPage"));
+const CardPage = lazy(() => import("./routes/CardPage"));
+const NotFound = lazy(() => import("./routes/NotFound"));
+
+function RouteFocus() {
+  const { pathname } = useLocation();
+  const mainRef = useRef<HTMLElement | null>(null);
+  const first = useRef(true);
+
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    window.scrollTo(0, 0);
+    mainRef.current?.focus({ preventScroll: true });
+  }, [pathname]);
+
+  return mainRef;
+}
+
+function Shell() {
+  const { reducedMotion, progress } = useProgress();
+  const mainRef = RouteFocus();
+
+  return (
+    // MotionConfig reducedMotion: "user" follows the OS; the in-app
+    // setting escalates to "always" (motion-design §2 — one system).
+    <MotionConfig
+      reducedMotion={progress.settings.reducedMotion === true ? "always" : "user"}
+    >
+      <LazyMotion features={domAnimation} strict>
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-[var(--radius-card)] focus:bg-[var(--brand)] focus:px-4 focus:py-2 focus:text-[var(--on-brand)]"
+        >
+          Skip to content
+        </a>
+        <Header />
+        <main
+          id="main"
+          ref={mainRef}
+          tabIndex={-1}
+          className="outline-none"
+          data-reduced-motion={reducedMotion ? "true" : "false"}
+        >
+          <Suspense
+            fallback={
+              <p className="mx-auto max-w-[720px] px-4 py-10 font-mono text-sm text-inkmuted">
+                Charting…
+              </p>
+            }
+          >
+            <Routes>
+              <Route path="/" element={<MapHome />} />
+              <Route path="/world/:worldId" element={<WorldPage />} />
+              <Route
+                path="/world/:worldId/level/:levelId"
+                element={<LevelPage />}
+              />
+              <Route
+                path="/world/:worldId/boss"
+                element={<LevelPage boss />}
+              />
+              <Route path="/placement" element={<PlacementPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/review" element={<ReviewPage />} />
+              <Route path="/card" element={<CardPage />} />
+              <Route path="/404" element={<NotFound />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </main>
+        <footer className="mx-auto max-w-[1120px] px-4 pb-10 pt-4 text-[0.75rem] text-inkmuted sm:px-6">
+          GenAI Quest — The Latent Atlas. Progress lives in this browser;
+          export it from Profile to keep it safe.
+        </footer>
+        <SwUpdatePrompt />
+      </LazyMotion>
+    </MotionConfig>
+  );
+}
+
+export default function App() {
+  return (
+    <ProgressProvider>
+      <BrowserRouter basename="/GenAI-quest/">
+        <Shell />
+      </BrowserRouter>
+    </ProgressProvider>
+  );
+}

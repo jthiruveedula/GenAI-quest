@@ -18,3 +18,22 @@
 - Single commit+push at the END, after: all iterations + 4 reviewers + creative agent feedback incorporated, ship gate green. No incremental pushes.
 - PRE-PUSH GATE: deliver screenshot set (phone+desktop, light+dark) + preview build to Jagadeesh, get his review, THEN commit+push.
 - [x] Creative skills deep search -> docs/research/creative-skills-deep-search.md (orchestrator-verified: star counts match GitHub API exactly)
+
+## Release discipline (2026-12-06, every milestone)
+1. Deep testing: unit + Playwright E2E + a11y + perf budget + security (storage/BYOK) + phone/desktop + light/dark
+2. Bug fixing: critical/high = zero open; mediums fixed or filed as issues
+3. FULL regression: entire suite re-run after fixes; any failure loops back to (2) then (3) again
+4. Jagadeesh pre-push review gate
+5. Single push + live smoke test — the only release
+- [x] M1-T4 Graders (67/67 tests verified by orchestrator re-run)
+- [x] M1-T1 Scaffold/CI (orchestrator-verified: build green, entry 69.42KB gz vs 200KB budget, preview serves /GenAI-quest/ 200)
+- [ ] M1-T2/T3 Storage+Engine (Builder B, running)
+- [x] M1-T5 Schema/validation (45 content tests; full regression 192/192 orchestrator-verified)
+- NOTE for T7: re-add CSS size-limit entry (<=30KB gz) when first stylesheet lands (deferred by Builder A)
+- NOTE: builders must git add ONLY own paths (git add -A swept files twice)
+- [x] M1-T2 Storage + M1-T3 Engine (Builder B: 23+57 tests, suites green 147/147 incl graders; full-suite check waits on T5 landing)
+
+## SCOPE EXPANSION (2026-12-06) — FULL BUILD target
+- M3 upgraded: ALL Worlds 4-6 levels published (no outline-only levels; issues only for post-launch ideas)
+- All 8 labs + boss engine + MiniLM opt-in + BYOK + Leitner + Remotion renders produced
+- Polish phase: OG/social assets, README screenshots, Phase 2 profile/showcase PRs

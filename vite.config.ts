@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // Architecture §3: base path is CASE-SENSITIVE — /GenAI-quest/ (capital G, A, I).
@@ -9,6 +10,8 @@ export default defineConfig({
   base: '/GenAI-quest/',
   plugins: [
     react(),
+    // M1-T7: Tailwind v4 (CSS-first design tokens live in src/styles/).
+    tailwindcss(),
     VitePWA({
       registerType: 'prompt',
       // Registration script is injected into index.html at build time so the SW

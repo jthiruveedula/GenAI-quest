@@ -1,0 +1,184 @@
+/*
+ * The Latent Atlas — design tokens (design-system.md §4–§6, motion-design.md §2).
+ * Every colour below is copied verbatim from design-system §4.1/§4.2; all
+ * text pairs were arithmetically verified WCAG 2.1 AA there (§4.3).
+ * Theme resolution: the shell sets data-theme="light"|"dark" on <html>
+ * (setting "system" is resolved against prefers-color-scheme by the
+ * ProgressProvider before it reaches CSS, §4.4).
+ */
+
+:root {
+  /* Neutrals & brand — light (chart paper) */
+  --bg: #fbfaf6;
+  --surface: #ffffff;
+  --ink: #191a24;
+  --ink-muted: #4b4f5e;
+  --brand: #4b2fbf;
+  --on-brand: #ffffff;
+  --xp: #ffc94d;
+  --success: #1e6b34;
+  --danger: #b3261e;
+  --border: rgb(25 26 36 / 0.14);
+
+  /* Per-world accent-ink (text weight) — light */
+  --accent-w1: #96460a; /* Ember */
+  --accent-w2: #35459e; /* Indigo ink */
+  --accent-w3: #0a6653; /* Teal */
+  --accent-w4: #6a2fbf; /* Violet */
+  --accent-w5: #1d5c86; /* Steel */
+  --accent-w6: #9c1568; /* Magenta-plum */
+  --accent: var(--accent-w1);
+
+  /* Typography (design-system §5) */
+  --font-display: "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+
+  /* Spacing / radius / elevation (§6) */
+  --radius-instrument: 4px;
+  --radius-card: 10px;
+  --shadow-sheet: 0 8px 28px rgb(0 0 0 / 0.18);
+
+  /* Motion tokens (motion-design §2) */
+  --dur-instant: 0ms;
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-draw: 320ms;
+  --dur-scene: 560ms;
+  --ease-ink: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --ease-stamp: cubic-bezier(0.2, 1.4, 0.3, 1);
+  --ease-route: cubic-bezier(0.45, 0, 0.15, 1);
+  /* Per-world motion personality multiplier (motion-design §2); W3 = reference. */
+  --motion-scale: 1;
+}
+
+[data-theme="dark"] {
+  --bg: #0d0e15;
+  --surface: #171924;
+  --ink: #f4f2ea;
+  --ink-muted: #b9bbc9;
+  --brand: #b7a6ff;
+  --on-brand: #191a24;
+  --success: #6fe08c;
+  --danger: #ff9d94;
+  --border: rgb(244 242 234 / 0.16);
+  --accent-w1: #ffb35c;
+  --accent-w2: #a3b1ff;
+  --accent-w3: #4fe0c3;
+  --accent-w4: #cda6ff;
+  --accent-w5: #84ccf5;
+  --accent-w6: #ff8fc7;
+  --shadow-sheet: 0 8px 28px rgb(0 0 0 / 0.5);
+}
+
+/* World context: a subtree opts into a world's accent + motion personality. */
+[data-world="world-01"] { --accent: var(--accent-w1); --motion-scale: 1.15; }
+[data-world="world-02"] { --accent: var(--accent-w2); --motion-scale: 1.05; }
+[data-world="world-03"] { --accent: var(--accent-w3); --motion-scale: 1; }
+[data-world="world-04"] { --accent: var(--accent-w4); --motion-scale: 1; }
+[data-world="world-05"] { --accent: var(--accent-w5); --motion-scale: 0.9; }
+[data-world="world-06"] { --accent: var(--accent-w6); --motion-scale: 0.85; }
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.55;
+  /* Theme switch: 120 ms surface ease only (design-system §4.4). */
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Contour-line terrain (design-system §1/§6): one reusable inline SVG
+ * pattern, CSS-masked at low opacity. Decorative — aria-hidden in markup,
+ * never animated (paint cost + paper must stay paper). */
+.contour {
+  position: relative;
+}
+.contour::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23888' stroke-width='1.5'%3E%3Cpath d='M-20 60C40 20 90 100 150 60s90-30 110 10'/%3E%3Cpath d='M-20 90C40 50 90 130 150 90s90-30 110 10'/%3E%3Cpath d='M-20 150c50-50 110 20 170-20s80-20 110 20'/%3E%3Cpath d='M-20 185c50-50 110 20 170-20s80-20 110 20'/%3E%3Cpath d='M60 250c10-60 80-70 90-130'/%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.07;
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion system (motion-design §2): one kill-switch, two triggers —   */
+/* the OS media query AND the in-app setting (data-motion="reduced"   */
+/* on <html>, set by the shell from progress.settings.reducedMotion).  */
+/* ------------------------------------------------------------------ */
+
+@keyframes gq-stamp-in {
+  from { transform: scale(1.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes gq-rise {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes gq-node-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}
+
+[data-motion="reduced"] {
+  scroll-behavior: auto;
+}
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+[data-motion="reduced"] ::view-transition-old(root),
+[data-motion="reduced"] ::view-transition-new(root) {
+  animation: none !important;
+}
+
+/* View Transitions (M-09): 240 ms cross-fade + slight rise on the new page.
+ * Manually skipped in JS under reduced motion (the API does not auto-skip)
+ * — see components/ViewTransitionLink.tsx + App route wrapper. */
+::view-transition-old(root) {
+  animation: gq-vt-out var(--dur-fast) ease both;
+}
+::view-transition-new(root) {
+  animation: gq-vt-in 240ms var(--ease-ink) both;
+}
+@keyframes gq-vt-out {
+  to { opacity: 0; }
+}
+@keyframes gq-vt-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}

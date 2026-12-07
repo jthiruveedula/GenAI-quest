@@ -1,0 +1,35 @@
+/* Shell stylesheet entry (M1-T7). Import order matters: the variable font
+ * and Tailwind first, then the Latent Atlas tokens/base/motion system. */
+@import "@fontsource-variable/space-grotesk";
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* Tailwind v4 theme bridge: utilities resolve to the design tokens, so a
+ * theme switch (data-theme on <html>) restyles every utility for free. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-inkmuted: var(--ink-muted);
+  --color-brand: var(--brand);
+  --color-onbrand: var(--on-brand);
+  --color-xp: var(--xp);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-accent: var(--accent);
+  --color-w1: var(--accent-w1);
+  --color-w2: var(--accent-w2);
+  --color-w3: var(--accent-w3);
+  --color-w4: var(--accent-w4);
+  --color-w5: var(--accent-w5);
+  --color-w6: var(--accent-w6);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-mono);
+  --radius-instrument: var(--radius-instrument);
+  --radius-card: var(--radius-card);
+  --shadow-sheet: var(--shadow-sheet);
+  --animate-stamp-in: gq-stamp-in var(--dur-draw) var(--ease-stamp) both;
+  --animate-rise: gq-rise var(--dur-base) var(--ease-ink) both;
+  --animate-node-pulse: gq-node-pulse 2.4s ease-in-out infinite;
+}

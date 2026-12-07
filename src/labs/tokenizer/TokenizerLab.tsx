@@ -1,0 +1,273 @@
+/**
+ * Tokenizer lab — "The Sorting Machine" (M1-T9, architecture §9.2,
+ * design-system lab table: text goes in the chute; pieces drop through
+ * slots sized by the merge table; piece size/count = tokens).
+ *
+ * Real tokenization via @huggingface/tokenizers with bundled GPT-2 (BPE)
+ * and BERT (WordPiece) files; a clearly-labelled demo tokenizer is the
+ * fallback when the files cannot load. Learners paste text, see the
+ * split + counts, and complete predict-then-reveal tasks.
+ *
+ * Emitted state (graded by the level's challenge grader via the player):
+ *   { text, tokenizer, tokenCount, tokens: string[],
+ *     predictions: { [taskId]: number }, counts: { [taskId]: number } }
+ * `counts[taskId]` appears only after the learner reveals that task —
+ * a state-predicate grader can require e.g. predictions.t1 within
+ * tolerance of counts.t1, or an exact counts value via a numeric path.
+ */
+
+import { useEffect, useMemo, useState } from "react";
+import type { Lab } from "../../content/types";
+import { LabShell } from "../shared/LabShell";
+import type { LabProps } from "../shared/types";
+import {
+  displayToken,
+  tokenizeText,
+  TOKENIZER_LABELS,
+  type TokenizeResult,
+  type TokenizerKind,
+} from "./tokenizerEngine";
+
+const WORLD1_ACCENT = "#96460A"; // design-system §4.2, World 1 — Ember (light ink)
+const DEFAULT_TEXT = "Tokenization is not the same as splitting words!";
+
+interface PredictTask {
+  id: string;
+  prompt: string;
+  text: string;
+  tokenizer?: TokenizerKind;
+}
+
+interface TokenizerLabConfig {
+  starterText: string;
+  tasks: PredictTask[];
+}
+
+function parseConfig(lab: Lab): TokenizerLabConfig {
+  const raw = lab.config as Record<string, unknown>;
+  const tasks: PredictTask[] = [];
+  if (Array.isArray(raw.tasks)) {
+    for (const t of raw.tasks) {
+      if (t && typeof t === "object") {
+        const o = t as Record<string, unknown>;
+        if (typeof o.id === "string" && typeof o.text === "string") {
+          tasks.push({
+            id: o.id,
+            prompt: typeof o.prompt === "string" ? o.prompt : "Predict the token count, then reveal.",
+            text: o.text,
+            tokenizer: o.tokenizer === "bert" || o.tokenizer === "gpt2" ? o.tokenizer : undefined,
+          });
+        }
+      }
+    }
+  }
+  return {
+    starterText: typeof raw.starterText === "string" ? raw.starterText : DEFAULT_TEXT,
+    tasks,
+  };
+}
+
+/** The Sorting Machine: chute + sized slots, one lit slot in world accent. */
+function SortingMachineSvg({ accent }: { accent: string }) {
+  return (
+    <svg viewBox="0 0 220 84" width="220" height="84" aria-hidden="true" focusable="false">
+      {/* feed chute */}
+      <polygon points="20,6 110,6 78,34 52,34" fill="none" stroke="currentColor" strokeWidth="2" />
+      {/* falling piece */}
+      <rect x="58" y="38" width="14" height="10" fill={accent} />
+      {/* sized slots */}
+      {[0, 1, 2, 3].map((i) => (
+        <g key={i}>
+          <rect
+            x={20 + i * 48}
+            y="58"
+            width={26 + i * 4}
+            height="16"
+            fill={i === 1 ? accent : "none"}
+            stroke="currentColor"
+            strokeWidth="2"
+          />
+        </g>
+      ))}
+      <text x="20" y="82" fontSize="8" fill="currentColor">
+        pieces drop through slots sized by the merge table
+      </text>
+    </svg>
+  );
+}
+
+export default function TokenizerLab({ lab, onStateChange, initialState }: LabProps) {
+  const config = useMemo(() => parseConfig(lab), [lab]);
+  const restored = (initialState ?? {}) as { text?: string; predictions?: Record<string, number> };
+  const [text, setText] = useState(restored.text ?? config.starterText);
+  const [kind, setKind] = useState<TokenizerKind>("gpt2");
+  const [result, setResult] = useState<TokenizeResult | null>(null);
+  const [predictions, setPredictions] = useState<Record<string, number>>(restored.predictions ?? {});
+  const [counts, setCounts] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    void tokenizeText(text, kind).then((r) => {
+      if (!cancelled) setResult(r);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [text, kind]);
+
+  useEffect(() => {
+    onStateChange?.({
+      text,
+      tokenizer: result?.kind ?? kind,
+      tokenCount: result?.count ?? 0,
+      tokens: result?.tokens.map((t) => t.text) ?? [],
+      predictions,
+      counts,
+    });
+  }, [onStateChange, text, kind, result, predictions, counts]);
+
+  const revealTask = (task: PredictTask) => {
+    void tokenizeText(task.text, task.tokenizer ?? kind).then((r) => {
+      setCounts((prev) => ({ ...prev, [task.id]: r.count }));
+    });
+  };
+
+  const realEngaged = result !== null && result.kind !== "demo";
+  const loadFailed = result !== null && kind !== "demo" && result.kind === "demo";
+
+  return (
+    <LabShell
+      lab={lab}
+      hasRealPath
+      realEngaged={realEngaged}
+      loadFailed={loadFailed}
+      realLabel={kind === "demo" ? undefined : TOKENIZER_LABELS[kind]}
+      accent={WORLD1_ACCENT}
+    >
+      <SortingMachineSvg accent={WORLD1_ACCENT} />
+
+      <div style={{ margin: "12px 0" }}>
+        <label htmlFor="tok-text">Text for the Sorting Machine</label>
+        <textarea
+          id="tok-text"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={3}
+          style={{ display: "block", width: "100%", marginTop: 4 }}
+        />
+      </div>
+
+      <fieldset style={{ margin: "12px 0" }}>
+        <legend>Tokenizer (the machine’s merge table)</legend>
+        {(Object.keys(TOKENIZER_LABELS) as Array<Exclude<TokenizerKind, "demo">>).map((k) => (
+          <label key={k} style={{ marginRight: 16 }}>
+            <input
+              type="radio"
+              name="tokenizer-kind"
+              value={k}
+              checked={kind === k}
+              onChange={() => setKind(k)}
+            />{" "}
+            {k === "gpt2" ? "GPT-2 · BPE" : "BERT · WordPiece"}
+          </label>
+        ))}
+      </fieldset>
+
+      <p aria-live="polite" style={{ fontFamily: "ui-monospace, Menlo, monospace" }}>
+        {result
+          ? `${result.count} token${result.count === 1 ? "" : "s"} · produced by: ${result.label}` +
+            (result.kind === "bert" ? " · special tokens [CLS]/[SEP] are off in this lab" : "")
+          : "Sorting…"}
+      </p>
+
+      {result && (
+        <>
+          <ol
+            aria-label="Tokens"
+            style={{ display: "flex", flexWrap: "wrap", gap: 6, listStyle: "none", padding: 0 }}
+          >
+            {result.tokens.map((t, i) => (
+              <li
+                key={i}
+                style={{
+                  border: "1px solid var(--ink-muted, #4b4f5e)",
+                  borderRadius: 4,
+                  padding: "2px 8px",
+                  fontFamily: "ui-monospace, Menlo, monospace",
+                  background: i % 2 ? "var(--surface, #fff)" : "var(--bg, #fbfaf6)",
+                }}
+              >
+                {displayToken(t.text)} <small>#{t.id}</small>
+              </li>
+            ))}
+          </ol>
+
+          <details>
+            <summary>Token table (text version of the split)</summary>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Token</th>
+                  <th scope="col">Token id</th>
+                  <th scope="col">Characters</th>
+                </tr>
+              </thead>
+              <tbody>
+                {result.tokens.map((t, i) => (
+                  <tr key={i}>
+                    <td>{i + 1}</td>
+                    <td>{displayToken(t.text)}</td>
+                    <td>{t.id}</td>
+                    <td>{t.text.length}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        </>
+      )}
+
+      {config.tasks.length > 0 && (
+        <section aria-label="Predict the count" style={{ marginTop: 16 }}>
+          <h4>Predict, then reveal</h4>
+          {config.tasks.map((task) => (
+            <div key={task.id} style={{ marginBottom: 12 }}>
+              <p>
+                {task.prompt} <code>{task.text}</code>
+              </p>
+              <label>
+                Your prediction (tokens){" "}
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={predictions[task.id] ?? ""}
+                  onChange={(e) =>
+                    setPredictions((prev) => {
+                      const next = { ...prev };
+                      if (e.target.value === "") delete next[task.id];
+                      else next[task.id] = Number(e.target.value);
+                      return next;
+                    })
+                  }
+                />
+              </label>{" "}
+              <button type="button" onClick={() => revealTask(task)}>
+                Reveal count
+              </button>{" "}
+              {task.id in counts && (
+                <span aria-live="polite">
+                  Actual: <strong>{counts[task.id]}</strong>
+                  {Number.isFinite(predictions[task.id]) &&
+                    ` — your prediction was ${predictions[task.id]}` +
+                      (predictions[task.id] === counts[task.id] ? " (exact!)" : "")}
+                </span>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
+    </LabShell>
+  );
+}
