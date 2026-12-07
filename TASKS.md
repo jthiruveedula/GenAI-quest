@@ -38,3 +38,10 @@
 - All 8 labs + boss engine + MiniLM opt-in + BYOK + Leitner + Remotion renders produced
 - Polish phase: OG/social assets, README screenshots, Phase 2 profile/showcase PRs
 - [ ] M1-REL prep: switch/add release-tag trigger (v*) in .github/workflows for Pages deploy; release = tag + GitHub release notes after Jagadeesh gate approval
+- [x] Panel fix wave — engine/storage (B): Atlas ranks, forks, Leitner, mastery grades, kit field, placement boundaries (119/119 own tests)
+- [ ] Panel fix waves — content (W1) + validation (C) running; full regression after both land (known transient: boss-fault-symptom rule vs mid-edit boss.json; loader.ts duplicate glob mid-edit)
+- [x] Panel fix wave — content W1: forks (5 spine + 3 fork, shortcut on L2), predictions, openers, faded hints (leak audit clean), boss 5 faults incl combination+symptom-only, placement v2 (5 mini-labs + 6 screen MC), mastery thresholds; 288/288 green in their run; grader contract 38/38
+- FULL-10 ruling needed: W1 episode-format retrofit deferred (M effort); Worlds 2-6 authored in episode format from the start
+- [x] FULL REGRESSION after all 3 panel waves (orchestrator-run): lint 0, typecheck 0, validate OK, links OK, 288/288 tests, build green, entry 129.3KB gz
+- [ ] Builder A shell wave: --on-xp token (C's contrast finding), release-tag workflow trigger, tokenizer assets precache
+- [ ] Route declaration in worlds.json (one line, content owner) — fork validation rides on roles until then
