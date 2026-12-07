@@ -1,7 +1,7 @@
 import { Navigate, useParams } from "react-router-dom";
 import { getWorld, levelsForWorld } from "../content/loader";
 import { deriveLevelStatus, isWorldUnlocked } from "../engine";
-import { useProgress } from "../components/ProgressContext";
+import { useProgress } from "../components/progress-context";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
 import { buildStructure } from "./structure";
 

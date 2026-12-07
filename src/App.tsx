@@ -2,7 +2,8 @@ import { Suspense, lazy, useEffect, useRef } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { LazyMotion, MotionConfig, domAnimation } from "motion/react";
 import { Header } from "./components/Header";
-import { ProgressProvider, useProgress } from "./components/ProgressContext";
+import { ProgressProvider } from "./components/ProgressContext";
+import { useProgress } from "./components/progress-context";
 import { SwUpdatePrompt } from "./components/SwUpdatePrompt";
 import MapHome from "./routes/MapHome";
 

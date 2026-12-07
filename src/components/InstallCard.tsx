@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { isPersistenceDurable, requestPersistence } from "../storage/progress";
-import { useProgress } from "./ProgressContext";
+import { useProgress } from "./progress-context";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;

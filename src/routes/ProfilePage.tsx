@@ -6,7 +6,7 @@ import {
   requestPersistence,
 } from "../storage/progress";
 import { InstallCard } from "../components/InstallCard";
-import { useProgress } from "../components/ProgressContext";
+import { useProgress } from "../components/progress-context";
 
 /**
  * Profile (route `/profile`) — SHELL scope: settings that belong to the

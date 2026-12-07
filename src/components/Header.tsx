@@ -2,7 +2,7 @@ import { LazyMotion, domAnimation, m } from "motion/react";
 import { NavLink } from "react-router-dom";
 import { loadWorlds } from "../content/loader";
 import { rankForProgress } from "../engine";
-import { useProgress } from "./ProgressContext";
+import { useProgress } from "./progress-context";
 import { ViewTransitionLink } from "./ViewTransitionLink";
 import { XpBar } from "./XpBar";
 

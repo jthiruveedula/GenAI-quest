@@ -1,5 +1,5 @@
 import { nextRank, rankForXp, xpToNextRank } from "../engine";
-import { useProgress } from "./ProgressContext";
+import { useProgress } from "./progress-context";
 
 /**
  * XP bar (design-system §8.3): gold route-segment being inked. The fill is

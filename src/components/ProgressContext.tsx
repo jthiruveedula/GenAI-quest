@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -14,20 +12,10 @@ import {
   type ProgressV1,
 } from "../storage/progress";
 import { useOsDarkScheme, useOsReducedMotion } from "./hooks";
-
-export interface ProgressContextValue {
-  progress: ProgressV1;
-  /** Apply a pure update and persist it through the storage module. */
-  update: (fn: (p: ProgressV1) => ProgressV1) => void;
-  /** Resolved theme actually rendered ("system" already resolved). */
-  resolvedTheme: "light" | "dark";
-  /** Effective reduced motion: in-app setting wins, else the OS signal. */
-  reducedMotion: boolean;
-  setTheme: (theme: ProgressV1["settings"]["theme"]) => void;
-  setReducedMotion: (value: boolean | null) => void;
-}
-
-const ProgressContext = createContext<ProgressContextValue | null>(null);
+import {
+  ProgressContext,
+  type ProgressContextValue,
+} from "./progress-context";
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
   const [progress, setProgress] = useState<ProgressV1>(() => loadProgress());
@@ -106,10 +94,4 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   return (
     <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>
   );
-}
-
-export function useProgress(): ProgressContextValue {
-  const ctx = useContext(ProgressContext);
-  if (!ctx) throw new Error("useProgress must be used inside ProgressProvider");
-  return ctx;
 }

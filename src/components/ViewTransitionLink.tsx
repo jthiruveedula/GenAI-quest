@@ -1,6 +1,6 @@
 import { flushSync } from "react-dom";
 import { Link, useNavigate, type LinkProps } from "react-router-dom";
-import { useProgress } from "./ProgressContext";
+import { useProgress } from "./progress-context";
 
 type ViewTransitionDocument = Document & {
   startViewTransition?: (cb: () => void) => unknown;

@@ -1,6 +1,6 @@
 import { loadWorlds } from "../content/loader";
 import { rankForProgress } from "../engine";
-import { useProgress } from "../components/ProgressContext";
+import { useProgress } from "../components/progress-context";
 
 /**
  * The Chart (route `/card`) — SHELL STUB toward M1-T10

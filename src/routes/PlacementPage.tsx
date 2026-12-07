@@ -1,5 +1,5 @@
 import { loadWorlds } from "../content/loader";
-import { useProgress } from "../components/ProgressContext";
+import { useProgress } from "../components/progress-context";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
 
 /**
