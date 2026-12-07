@@ -55,3 +55,7 @@
 - **2026-12-06 (Jagadeesh): code must be clean under industry security tooling (Sonar, Black Duck class).** Wiring the free industry-standard equivalents into CI: CodeQL (SAST), SonarCloud (Sonar's public-repo tier), Dependabot + npm audit gate (SCA, the Black Duck class), action pinning. Black Duck itself is paid enterprise — equivalents cover the same checks; anything critical/high from any scanner blocks release. SonarCloud needs a one-time repo link by Jagadeesh.
 - Security review verdict (2026-12-06): 0 critical / 0 high; M-01 share-link /card crash must be fixed before release; M-02 BYOK guardrails to be written into the architecture doc before BYOK ships.
 - **2026-12-06: SonarCloud activation PARKED by Jagadeesh** (GitHub SSO sign-in not working from his phone; he will retry tomorrow near a system). The CI sonar job self-skips without SONAR_TOKEN, so nothing is blocked; do not chase it before he retries.
+
+## Amendment — deploy path (2026-12-07, overnight)
+- The github-pages environment only allows deploys from the `main` branch ref (tag policies need Administration permission the token lacks). Deploy therefore runs from a **push to main**, gated by the `release-gate` job: a push deploys only when the latest published release's tag equals `v<package.json version>`. Tag discipline is unchanged in effect — no release, no deploy; version bumps right after each release keep in-development pushes gated off.
+- v1.0.0 shipped 2026-12-06 ~23:32 CT via this path. v1.1.0 (Worlds 2-3 + validation fixes + media) shipped via PR #19 the same night.
