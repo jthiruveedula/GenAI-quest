@@ -2,7 +2,8 @@
  * Hints — GenAI Quest M1-T3. Architecture §7.4.
  *
  * Three tiers per level, purchasable IN ORDER, costing 10 / 25 / 50
- * spendable XP (bosses: five tiers at 10 / 25 / 50 / 75 / 100).
+ * spendable XP (bosses: four tiers at 10 / 25 / 50 / 75 — boss content
+ * authors exactly 4 hint tiers, so the cost table must not sell a 5th).
  * Purchases persist per level in `hintsUsed` — leaving and returning
  * never re-charges. The waiver rule: if spendable XP < cost, the hint
  * is shown anyway with the cost waived — a broke learner is never
@@ -16,7 +17,7 @@
 import type { LevelId, ProgressV1 } from "../storage/progress";
 
 export const HINT_COSTS: readonly number[] = [10, 25, 50];
-export const BOSS_HINT_COSTS: readonly number[] = [10, 25, 50, 75, 100];
+export const BOSS_HINT_COSTS: readonly number[] = [10, 25, 50, 75];
 
 export function hintCosts(isBoss: boolean): readonly number[] {
   return isBoss ? BOSS_HINT_COSTS : HINT_COSTS;

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createFreshProgress } from "../../../src/storage/progress";
 import type { ProgressV1 } from "../../../src/storage/progress";
 import {
+  BOSS_HINT_COSTS,
   hintCostForTier,
   nextHintTier,
   purchaseHint,
@@ -14,12 +15,28 @@ function withXp(xp: number): ProgressV1 {
 }
 
 describe("hints: costs (§7.4)", () => {
-  it("level tiers cost 10 / 25 / 50, boss tiers 10 / 25 / 50 / 75 / 100", () => {
+  it("level tiers cost 10 / 25 / 50, boss tiers 10 / 25 / 50 / 75", () => {
     expect([1, 2, 3].map((t) => hintCostForTier(t, false))).toEqual([10, 25, 50]);
-    expect([1, 2, 3, 4, 5].map((t) => hintCostForTier(t, true))).toEqual([10, 25, 50, 75, 100]);
+    expect([1, 2, 3, 4].map((t) => hintCostForTier(t, true))).toEqual([10, 25, 50, 75]);
     expect(hintCostForTier(4, false)).toBeNull();
-    expect(hintCostForTier(6, true)).toBeNull();
+    expect(hintCostForTier(5, true)).toBeNull();
     expect(hintCostForTier(0, false)).toBeNull();
+  });
+
+  it("regression: boss hint cost table has exactly 4 tiers (boss content authors 4)", () => {
+    expect(BOSS_HINT_COSTS).toHaveLength(4);
+    expect(BOSS_HINT_COSTS).toEqual([10, 25, 50, 75]);
+  });
+
+  it("boss ladder exhausts after 4 purchases — no purchasable empty tier 5", () => {
+    let p = withXp(1000);
+    for (let i = 0; i < 4; i += 1) {
+      const r = purchaseHint(p, "w1-boss", { isBoss: true });
+      if (r.status !== "purchased") throw new Error("unreachable");
+      p = r.progress;
+    }
+    expect(purchasedHintTiers(p, "w1-boss")).toEqual([1, 2, 3, 4]);
+    expect(purchaseHint(p, "w1-boss", { isBoss: true }).status).toBe("exhausted");
   });
 
   it("purchases happen in order and deduct spendable XP only", () => {
@@ -46,7 +63,7 @@ describe("hints: costs (§7.4)", () => {
     expect(again).toMatchObject({ status: "purchased", tier: 2 });
   });
 
-  it("levels are independent; boss levels get the 5-tier ladder", () => {
+  it("levels are independent; boss levels get the 4-tier ladder", () => {
     const p0 = withXp(500);
     const a = purchaseHint(p0, "w1-l1");
     if (a.status !== "purchased") throw new Error("unreachable");

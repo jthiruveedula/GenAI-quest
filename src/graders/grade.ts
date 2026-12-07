@@ -201,6 +201,9 @@ export function gradeSetMatch(spec: SetMatchSpec, submission: unknown): GradeRes
   const found = [...expected].filter((x) => submitted.has(x));
   const missing = [...expected].filter((x) => !submitted.has(x));
   const extras = [...submitted].filter((x) => !expected.has(x));
+  // Learner-facing strings prefer the content-supplied label; ids stay
+  // in the machine-readable expected/actual fields untouched.
+  const display = (id: string): string => spec.labels?.[id] ?? id;
   const recall = expected.size === 0 ? 1 : found.length / expected.size;
   const minRecall = spec.minRecall ?? 1;
   const recallOk = recall >= minRecall;
@@ -218,7 +221,7 @@ export function gradeSetMatch(spec: SetMatchSpec, submission: unknown): GradeRes
     {
       id: "extras",
       pass: extrasOk,
-      message: extras.length === 0 ? "No unexpected items." : `Unexpected items: ${extras.join(", ")}.`,
+      message: extras.length === 0 ? "No unexpected items." : `Unexpected items: ${extras.map(display).join(", ")}.`,
       expected: [],
       actual: extras,
     },
@@ -227,14 +230,14 @@ export function gradeSetMatch(spec: SetMatchSpec, submission: unknown): GradeRes
   if (!recallOk) {
     feedback.push({
       key: "set-match.incomplete",
-      message: `Missing: ${missing.join(", ")}. Partial matches do not pass — find them all.`,
+      message: `Missing: ${missing.map(display).join(", ")}. Partial matches do not pass — find them all.`,
       checkId: "recall",
     });
   }
   if (!extrasOk) {
     feedback.push({
       key: "set-match.extras-not-allowed",
-      message: `Remove the unexpected items: ${extras.join(", ")}.`,
+      message: `Remove the unexpected items: ${extras.map(display).join(", ")}.`,
       checkId: "extras",
     });
   }

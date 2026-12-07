@@ -40,6 +40,13 @@ export interface SetMatchSpec extends SpecSeed {
   allowExtras: boolean;
   /** Fraction of `expected` that must be found, 0..1. Defaults to 1 (all) when omitted. */
   minRecall?: number;
+  /**
+   * Optional human-readable label per item id (e.g. a boss fault's
+   * content-supplied `label`). Feedback strings prefer the label and
+   * fall back to the raw id when an item has none. Grading itself is
+   * always by id — labels are display-only.
+   */
+  labels?: Record<string, string>;
 }
 
 export interface SequenceMatchSpec extends SpecSeed {
