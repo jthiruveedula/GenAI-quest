@@ -1,7 +1,8 @@
-import { Suspense, lazy, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { LazyMotion, MotionConfig, domAnimation } from "motion/react";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { lazyWithRecovery } from "./components/lazy-recovery";
 import { Header } from "./components/Header";
 import { applyNavDirection } from "./components/nav-direction";
 import { ProgressProvider } from "./components/ProgressContext";
@@ -11,13 +12,15 @@ import MapHome from "./routes/MapHome";
 
 // Per-route lazy chunks (architecture §3 route table). The map is the
 // entry screen and ships in the entry chunk; everything else splits.
-const WorldPage = lazy(() => import("./routes/WorldPage"));
-const LevelPage = lazy(() => import("./routes/LevelPage"));
-const PlacementPage = lazy(() => import("./routes/PlacementPage"));
-const ProfilePage = lazy(() => import("./routes/ProfilePage"));
-const ReviewPage = lazy(() => import("./routes/ReviewPage"));
-const CardPage = lazy(() => import("./routes/CardPage"));
-const NotFound = lazy(() => import("./routes/NotFound"));
+// lazyWithRecovery (v1.2.1): a chunk orphaned by a newer deploy is
+// retried, then healed by one guarded reload — never a dead-end.
+const WorldPage = lazyWithRecovery(() => import("./routes/WorldPage"));
+const LevelPage = lazyWithRecovery(() => import("./routes/LevelPage"));
+const PlacementPage = lazyWithRecovery(() => import("./routes/PlacementPage"));
+const ProfilePage = lazyWithRecovery(() => import("./routes/ProfilePage"));
+const ReviewPage = lazyWithRecovery(() => import("./routes/ReviewPage"));
+const CardPage = lazyWithRecovery(() => import("./routes/CardPage"));
+const NotFound = lazyWithRecovery(() => import("./routes/NotFound"));
 
 function RouteFocus() {
   const { pathname } = useLocation();

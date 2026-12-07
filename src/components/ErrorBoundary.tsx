@@ -9,7 +9,10 @@
  *    recoverable: it says the page failed, keeps the header/footer
  *    alive, and offers a reload. App keys it by pathname, so
  *    navigating to another route mounts a fresh boundary instead of
- *    leaving the fallback wedged on screen.
+ *    leaving the fallback wedged on screen. Since v1.2.1 a caught
+ *    CHUNK-load error first attempts the guarded auto-reload from
+ *    lazy-recovery.ts — the fallback is what remains when the guard
+ *    declines (or for any non-chunk error).
  *  - `ContentLoadError`: the per-page surface for a rejected content
  *    load (failed chunk fetch / parse). The loader now clears its
  *    pending entry on failure, so the Retry button re-runs the
@@ -18,6 +21,10 @@
  */
 
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import {
+  isChunkLoadError,
+  recoverFromChunkError,
+} from "./lazy-recovery";
 
 const PANEL =
   "mx-auto max-w-[720px] px-4 py-10 sm:px-6";
@@ -54,6 +61,12 @@ export function ContentLoadError({ what, onRetry }: ContentLoadErrorProps) {
 
 interface ErrorBoundaryProps {
   children: ReactNode;
+  /**
+   * Chunk-recovery hook (v1.2.1), injectable for tests. Defaults to
+   * the real guarded reload in lazy-recovery.ts. Returns true when a
+   * reload was triggered.
+   */
+  recover?: (error: unknown) => boolean;
 }
 
 interface ErrorBoundaryState {
@@ -75,6 +88,20 @@ export class ErrorBoundary extends Component<
     // data); the console is the honest sink, matching the app's
     // local-only posture.
     console.error("GenAI Quest: route render failed", error, info);
+
+    // Stale-build chunk failure (v1.2.1): a lazy chunk orphaned by a
+    // newer deploy is not a dead end — one guarded reload lets the
+    // waiting service worker take over with a consistent build (the
+    // exact recovery a manual reload performed on 2026-12-07). The
+    // guard in lazy-recovery caps this at one auto-reload per 30s;
+    // when it declines, the honest fallback below stays on screen.
+    // Non-chunk errors are never reloaded away — they render the
+    // fallback, as before.
+    if (isChunkLoadError(error)) {
+      const recover =
+        this.props.recover ?? (() => recoverFromChunkError());
+      recover(error);
+    }
   }
 
   render(): ReactNode {
