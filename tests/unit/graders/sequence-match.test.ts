@@ -50,10 +50,8 @@ describe("sequence-match grader", () => {
   it("score01 uses LCS fraction when substitutions are not allowed", () => {
     const r = grade(trace, ["thought", "observation", "thought", "action", "final"]);
     expect(r.pass).toBe(false);
-    // LCS of submission vs expected = thought, observation? no — expected order:
-    // thought, action, observation, thought, action, final; common subsequence
-    // thought, thought, action, final = 4 of 6.
-    expect(r.score01).toBeCloseTo(4 / 6);
+    // Common subsequence: thought, observation, thought, action, final = 5 of 6.
+    expect(r.score01).toBeCloseTo(5 / 6);
   });
 
   it("score01 uses position-wise fraction when substitutions are allowed", () => {
