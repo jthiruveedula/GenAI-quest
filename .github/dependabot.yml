@@ -1,0 +1,16 @@
+# Dependabot — free SCA/version-update automation (the update half of
+# Black Duck-class software composition analysis). Opens PRs; CI gates them.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 10
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 10
