@@ -49,6 +49,8 @@ import { labStatesEqual } from "../labs/shared/emit-guard";
 import { parsePrediction } from "../labs/shared/prediction";
 import { playFaultAnnotated, playWaypointCharted } from "../sound/sound";
 import type { ProgressV1 } from "../storage/progress";
+import { isGameFirstLevel } from "../components/player/game-first";
+import GameFirstLevelPage from "./GameFirstLevelPage";
 import { ChallengePanel } from "../components/player/ChallengePanel";
 import { ConceptBlocks } from "../components/player/ConceptBlocks";
 import { HintSheet } from "../components/player/HintSheet";
@@ -67,6 +69,10 @@ import { buildStructure } from "../routes/structure";
 
 export default function LevelPlayerPage() {
   const { worldId, levelId } = useParams();
+  // Game-first prototype (design review): the flagged levels render
+  // the play-first variant; every other level keeps this player, so
+  // the two experiences can be compared on the same build.
+  if (isGameFirstLevel(levelId)) return <GameFirstLevelPage />;
   return <LevelSession key={`${worldId ?? ""}:${levelId ?? ""}`} worldId={worldId} levelId={levelId} />;
 }
 
