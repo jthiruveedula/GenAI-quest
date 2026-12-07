@@ -14,9 +14,10 @@
  * construction.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Lab } from "../../content/types";
 import { LazyLab } from "../../labs/registry";
+import { labStatesEqual } from "../../labs/shared/emit-guard";
 import { ViewTransitionLink } from "../../components/ViewTransitionLink";
 import {
   detectDiscoveries,
@@ -46,6 +47,12 @@ interface LabEmission {
 
 export function LevelZero({ firstLevelPath }: { firstLevelPath: string }) {
   const [emission, setEmission] = useState<LabEmission>({});
+  // Stable, equality-guarded lab consumer (P0 fix — the inline arrow
+  // that used to sit on LazyLab was a new identity every render and
+  // re-fired the lab's emit effect; see labs/shared/emit-guard.ts).
+  const handleEmission = useCallback((s: unknown) => {
+    setEmission((prev) => (labStatesEqual(prev, s) ? prev : (s as LabEmission)));
+  }, []);
   const [stamped, setStamped] = useState<ReadonlySet<DiscoveryId>>(new Set());
 
   const text = emission.text ?? "";
@@ -85,7 +92,7 @@ export function LevelZero({ firstLevelPath }: { firstLevelPath: string }) {
         </p>
 
         <div className="mt-4">
-          <LazyLab lab={LEVEL_ZERO_LAB} onStateChange={(s) => setEmission(s as LabEmission)} />
+          <LazyLab lab={LEVEL_ZERO_LAB} onStateChange={handleEmission} />
         </div>
 
         <p className="mt-3 font-mono text-sm" role="status">

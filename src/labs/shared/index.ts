@@ -7,6 +7,9 @@ export { LabShell, PredictionGate, TierBanner } from "./LabShell";
 export { parsePrediction } from "./prediction";
 export type { PredictionConfig } from "./prediction";
 export { usePrefersReducedMotion } from "./usePrefersReducedMotion";
+/** Guarded lab-state emission seam (P0 fix — see emit-guard.ts). */
+export { createLabEmitGate, labStatesEqual, serialiseLabState } from "./emit-guard";
+export { useLabEmit } from "./useLabEmit";
 export type { LabShellProps } from "./LabShell";
 /** The lab motion vocabulary — the only legal motion values in labs (panel R2). */
 export {

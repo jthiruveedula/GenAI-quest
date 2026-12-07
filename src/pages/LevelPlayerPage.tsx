@@ -14,7 +14,7 @@
  * its world before reading the sync accessors (the loader's contract).
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
 import { useProgress } from "../components/progress-context";
@@ -45,6 +45,7 @@ import {
 } from "../engine";
 import type { GradeResult } from "../graders/types";
 import { LazyLab } from "../labs/registry";
+import { labStatesEqual } from "../labs/shared/emit-guard";
 import { playFaultAnnotated, playWaypointCharted } from "../sound/sound";
 import type { ProgressV1 } from "../storage/progress";
 import { ChallengePanel } from "../components/player/ChallengePanel";
@@ -104,6 +105,33 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
     };
   }, [worldId]);
 
+  /**
+   * The lab-state seam (P0 fix — see labs/shared/emit-guard.ts).
+   * This callback is STABLE across renders (useCallback over the
+   * route params + the provider's stable `update`), and the stored
+   * state is only replaced when an emission is not deep-equal to it,
+   * so a fresh-but-identical emission object can never re-render the
+   * page. The first emission of a lab mount also charts the lab
+   * through the engine — guarded by labRecordedRef, so it fires
+   * exactly once per mount, never per emission.
+   */
+  const handleLabState = useCallback(
+    (next: unknown) => {
+      setLabState((prev: unknown) => (labStatesEqual(prev, next) ? prev : next));
+      if (labRecordedRef.current) return;
+      labRecordedRef.current = true;
+      if (!levelId) return;
+      const lvl = getLevel(levelId);
+      if (!lvl) return;
+      const today = localToday();
+      let nextProgress = completeLab(progressRef.current, lvl.id, lvl.contentVersion).progress;
+      nextProgress = applyActivityToStreak(nextProgress, today, "lab-attempt");
+      progressRef.current = nextProgress;
+      update(() => nextProgress);
+    },
+    [levelId, update],
+  );
+
   const world: WorldInfo | undefined = worldId ? getWorld(worldId) : undefined;
   const level: Level | undefined = levelId ? getLevel(levelId) : undefined;
   const structure = currentStructure();
@@ -148,16 +176,8 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
   const hook = nextAfterLevel(world, levelsForWorld(world.id), level.id);
 
   /* ---------------------------- handlers ---------------------------- */
-
-  const handleLabState = (next: unknown) => {
-    setLabState(next);
-    if (labRecordedRef.current) return;
-    labRecordedRef.current = true;
-    const today = localToday();
-    let nextProgress = completeLab(progressRef.current, level.id, level.contentVersion).progress;
-    nextProgress = applyActivityToStreak(nextProgress, today, "lab-attempt");
-    applyNext(nextProgress);
-  };
+  /* handleLabState lives with the hooks above: it must stay a stable
+     useCallback (P0 fix — see labs/shared/emit-guard.ts). */
 
   const handleGraded = (result: GradeResult, passXp: number) => {
     const today = localToday();

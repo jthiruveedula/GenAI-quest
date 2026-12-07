@@ -27,6 +27,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Lab } from "../../content/types";
 import { LabShell } from "../shared/LabShell";
 import type { LabProps } from "../shared/types";
+import { useLabEmit } from "../shared/useLabEmit";
 import {
   computePositionDemo,
   parsePositionDemoConfig,
@@ -142,8 +143,13 @@ export default function TokenizerLab({ lab, onStateChange, initialState }: LabPr
     };
   }, [text, kind]);
 
+  // Emission goes through the guarded seam (useLabEmit): the emit
+  // identity is stable and identical re-emissions are dropped, so
+  // this effect keys on the actual state inputs ONLY — never on the
+  // consumer's callback (P0 fix, see shared/emit-guard.ts).
+  const emit = useLabEmit(onStateChange);
   useEffect(() => {
-    onStateChange?.({
+    emit({
       text,
       tokenizer: result?.kind ?? kind,
       tokenCount: result?.count ?? 0,
@@ -161,7 +167,7 @@ export default function TokenizerLab({ lab, onStateChange, initialState }: LabPr
           }
         : {}),
     });
-  }, [onStateChange, text, kind, result, predictions, counts, demo]);
+  }, [emit, text, kind, result, predictions, counts, demo]);
 
   const revealTask = (task: PredictTask) => {
     void tokenizeText(task.text, task.tokenizer ?? kind).then((r) => {

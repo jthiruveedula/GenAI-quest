@@ -44,6 +44,7 @@ import type { Lab } from "../../content/types";
 import { HONEST_DRAW, SETTLE } from "../motion";
 import { ghostTicksFor } from "./ghosts";
 import { LabShell } from "../shared/LabShell";
+import { useLabEmit } from "../shared/useLabEmit";
 import { usePrefersReducedMotion } from "../shared/usePrefersReducedMotion";
 import type { LabProps } from "../shared/types";
 import {
@@ -180,6 +181,11 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
     return h;
   }, [draws]);
 
+  // Emission goes through the guarded seam (useLabEmit): the emit
+  // identity is stable and identical re-emissions are dropped, so
+  // this effect keys on the actual state inputs ONLY — never on the
+  // consumer's callback (P0 fix, see shared/emit-guard.ts).
+  const emit = useLabEmit(onStateChange);
   useEffect(() => {
     const stationStates: Record<string, ReturnType<typeof stationStateFor>> = {};
     for (const s of config.stations) {
@@ -188,7 +194,7 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
         stationParams[s.id] ?? DEFAULT_PARAMS,
       );
     }
-    onStateChange?.(
+    emit(
       buildSamplingState({
         activeParams: params,
         activeDistribution: distribution,
@@ -198,7 +204,7 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
         stationStates,
       }),
     );
-  }, [onStateChange, distribution, params, draws, histogram, config.stations, config.candidates, stationParams]);
+  }, [emit, distribution, params, draws, histogram, config.stations, config.candidates, stationParams]);
 
   const doDraw = () => {
     const seed = `${config.seed}:${params.temperature}/${params.topK}/${params.topP}:${draws.length}`;
