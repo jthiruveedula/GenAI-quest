@@ -3,6 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/GenAI-quest/icons/icon-192.png" />
+    <!-- Performance review Finding 4: preload the display font's latin
+         subset. The home route's headings/brief are the likely LCP
+         element and paint in Space Grotesk; without this the text swaps
+         late on slow connections. The href is stable across builds —
+         vite.config.ts emits this one subset under a fixed name while
+         every other asset stays content-hashed. -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/GenAI-quest/assets/space-grotesk-latin.woff2"
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"

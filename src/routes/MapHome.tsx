@@ -22,6 +22,12 @@ const STATE_LABEL = {
 // never weigh down the entry bundle it sits on.
 const LevelZero = lazy(() => import("../features/level0/LevelZero"));
 
+// Cinematic F4 (panel R2) / R3 A2 — the establishing shot fires at most
+// once per browser session (a full page load starts a new session;
+// SPA route changes do not). Intra-session returns to the map are the
+// learner's own scroll story, never re-anchored.
+let mapAnchorFired = false;
+
 /**
  * The Atlas (route `/`) — home = syllabus = save file (design-system §8.1).
  * Territories and waypoints are a real list of links in DOM order (the
@@ -49,6 +55,29 @@ export default function MapHome() {
     };
   }, []);
 
+  // F4 establishing shot (R3 A2): on the session's first map mount, a
+  // RETURNING learner whose current waypoint sits off-screen is
+  // anchored to it — one instant jump, positioned by the waypoint's
+  // CSS scroll-margin (.gq-map-anchor parks it in the upper third).
+  // Conditions, all required: the expedition has begun (a fresh chart
+  // opens on the brief + Level 0, which ARE the establishing shot),
+  // restored scroll is at the top, and the waypoint is below the fold.
+  // No scroll listeners, no easing, no hijacking — a single declarative
+  // anchor under narrow conditions, then never again this session.
+  useEffect(() => {
+    if (!loaded || mapAnchorFired) return;
+    mapAnchorFired = true;
+    const begun =
+      progress.lifetimeXp > 0 ||
+      progress.bossesPassed.length > 0 ||
+      Object.values(progress.levels).some((l) => l.status !== "locked");
+    if (!begun || window.scrollY > 0) return;
+    const el = document.getElementById("current-waypoint");
+    if (!el) return;
+    if (el.getBoundingClientRect().top < window.innerHeight) return;
+    el.scrollIntoView({ behavior: "instant", block: "start" });
+  }, [loaded, progress]);
+
   if (!loaded) {
     return (
       <p
@@ -62,6 +91,26 @@ export default function MapHome() {
 
   const worlds = loadWorlds();
   const structure = buildStructure();
+  // The current waypoint (F4): the first reachable, unfinished level in
+  // route order across unlocked territories — where the expedition
+  // actually stands. Its row carries the anchor id + scroll-margin
+  // class the establishing shot targets.
+  const currentLevelId = ((): string | null => {
+    for (const entry of structure) {
+      if (!isWorldUnlocked(progress, structure, entry.worldId)) continue;
+      const partition = worldPartition(entry);
+      for (const id of [...partition.spine, ...partition.fork]) {
+        const status = deriveLevelStatus(
+          progress,
+          structure,
+          entry.worldId,
+          id,
+        );
+        if (status === "available" || status === "in-progress") return id;
+      }
+    }
+    return null;
+  })();
   const placed = progress.placement !== null;
   // Level 0 (M1-5) is for first-time visitors only: a fresh chart —
   // no XP, nothing charted, no boss faced. Once the expedition has
@@ -180,8 +229,13 @@ export default function MapHome() {
             world.id,
             level.id,
           );
+          const isCurrent = level.id === currentLevelId;
           return (
-            <li key={level.id}>
+            <li
+              key={level.id}
+              id={isCurrent ? "current-waypoint" : undefined}
+              className={isCurrent ? "gq-map-anchor" : undefined}
+            >
               <ViewTransitionLink
                 to={`/world/${world.id}/level/${level.id}`}
                 className="flex min-h-11 items-center gap-3 rounded-[var(--radius-card)] border border-[var(--border)] px-3 py-2"

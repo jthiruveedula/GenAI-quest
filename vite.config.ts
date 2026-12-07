@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -8,6 +8,38 @@ import { VitePWA } from 'vite-plugin-pwa';
 // (never autoUpdate — an auto-reload mid-lab would lose learner state).
 export default defineConfig({
   base: '/GenAI-quest/',
+  // Vitest (code-review C-1): the unit gate collects ONLY tests/unit.
+  // The Playwright specs under tests/e2e are a separate suite with its
+  // own runner (`npm run test:e2e`); when Vitest collected them, every
+  // one failed collection ("Playwright Test did not expect test()…")
+  // and `npm test` exited 1 despite all unit tests passing — a red-by-
+  // default gate. The include pins the partition; the exclude restates
+  // the defaults Vitest would otherwise drop plus the e2e tree, so the
+  // partition survives an include edit.
+  test: {
+    include: ['tests/unit/**/*.test.{ts,tsx}'],
+    exclude: ['**/node_modules/**', '**/dist/**', 'tests/e2e/**'],
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        // The display font's latin subset gets a STABLE emitted name so
+        // index.html can preload it (performance review, Finding 4): the
+        // home route's headings are the LCP element and paint in Space
+        // Grotesk, so the font must not wait on the CSS cascade. Every
+        // other asset keeps the default content-hashed name — if the
+        // latin font file itself ever changes, this name must be bumped
+        // (or the preload will fetch a stale-but-valid file that the
+        // runtime font cache then refreshes).
+        assetFileNames: (info) => {
+          const name = info.names?.[0] ?? info.name ?? '';
+          return name === 'space-grotesk-latin-wght-normal.woff2'
+            ? 'assets/space-grotesk-latin.woff2'
+            : 'assets/[name]-[hash][extname]';
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     // M1-T7: Tailwind v4 (CSS-first design tokens live in src/styles/).
@@ -40,12 +72,16 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Precache the app shell (architecture §8.1) plus the tokenizer
-        // lab's data files: public/tokenizer/*.json are versioned app
-        // assets (GPT-2 1.36 MB + BERT 0.47 MB, both under the 2 MB cap
-        // below), and the lab's offline promise needs them in the
-        // precache, not in a first-visit runtime cache. Per-world chunks
-        // are runtime-cached on first visit (see runtimeCaching below).
+        // Precache the app shell ONLY (architecture §8.1). The tokenizer
+        // lab's data files (public/tokenizer/*.json — GPT-2 1.36 MB +
+        // BERT 0.47 MB) are NOT precached: performance review Finding 1
+        // measured them at 82% of a 2,220 KiB precache, paid by every
+        // install for files the app fetches lazily per kind (BERT only
+        // on an explicit toggle in one lab). They are runtime-cached
+        // CacheFirst below — first fetch online caches them for offline,
+        // and until then the lab's labelled demo tokenizer keeps the
+        // offline story honest. Per-world chunks are likewise
+        // runtime-cached on first visit (see runtimeCaching below).
         // Real model files and anything from huggingface.co are NEVER in
         // a Workbox cache list — Transformers.js owns its own entries.
         globPatterns: [
@@ -54,7 +90,6 @@ export default defineConfig({
           'icons/*.png',
           'assets/index-*.js',
           'assets/index-*.css',
-          'tokenizer/*.json',
         ],
         // Fail loudly if a shell chunk ever grows past the legitimate range
         // (entry budget is 200 KB gz, §9.3; uncompressed shell stays well under this).
@@ -73,6 +108,24 @@ export default defineConfig({
             urlPattern: /\/GenAI-quest\/assets\/.+\.(?:js|css)$/,
             handler: 'CacheFirst',
             options: { cacheName: 'genai-quest-chunks-v1' },
+          },
+          {
+            // Tokenizer lab data (performance review Finding 1): fetched
+            // on demand per kind by the lab, cached on first fetch. The
+            // URLs are NOT content-hashed, so if the tokenizer data ever
+            // changes, bump this cache name — GPT-2/BERT vocab data is
+            // effectively frozen, which is what makes CacheFirst safe.
+            urlPattern: /\/GenAI-quest\/tokenizer\/.+\.json$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'genai-quest-tokenizers-v1' },
+          },
+          {
+            // Display-font subsets (performance review Finding 4): the
+            // preloaded latin file and any subset the CSS pulls must
+            // survive repeat visits on the SW cache, not just HTTP cache.
+            urlPattern: /\/GenAI-quest\/assets\/.+\.woff2$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'genai-quest-fonts-v1' },
           },
         ],
       },

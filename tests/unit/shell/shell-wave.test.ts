@@ -213,12 +213,20 @@ describe("M1-14 — the install ask has exactly one prompt moment", () => {
   });
 });
 
-describe("tokenizer precache (T9 follow-up)", () => {
-  it("the files live under public/tokenizer/ and the workbox glob carries them", () => {
+describe("tokenizer delivery (T9 follow-up; perf Finding 1 policy)", () => {
+  it("the files live under public/tokenizer/ (never in src)", () => {
     expect(existsSync(join(ROOT, "public/tokenizer/gpt2-tokenizer.json"))).toBe(true);
     expect(existsSync(join(ROOT, "public/tokenizer/bert-tokenizer.json"))).toBe(true);
     expect(existsSync(join(ROOT, "src/labs/tokenizer/assets"))).toBe(false);
-    expect(read("vite.config.ts")).toContain("'tokenizer/*.json'");
+  });
+
+  it("the tokenizers are runtime-cached CacheFirst, NOT precached", () => {
+    const config = read("vite.config.ts");
+    // The precache glob must not carry them (82% of the old precache).
+    expect(config).not.toContain("'tokenizer/*.json'");
+    // The CacheFirst runtime route replaces it.
+    expect(config).toContain("genai-quest-tokenizers-v1");
+    expect(config).toContain("tokenizer\\/.+\\.json");
   });
 
   it("the engine resolves them against the app base path", () => {
@@ -226,5 +234,41 @@ describe("tokenizer precache (T9 follow-up)", () => {
     expect(engine).toContain("import.meta.env.BASE_URL");
     expect(engine).toContain("tokenizer/gpt2-tokenizer.json");
     expect(engine).not.toContain("./assets/");
+  });
+});
+
+describe("fix loop — shell/perf (perf review + panel R3)", () => {
+  it("F6 re-lighting: contour opacity is a themed token, consumed by .contour", () => {
+    const tokens = read("src/styles/tokens.css");
+    expect(tokens).toContain("--contour-opacity: 0.07");
+    expect(tokens).toContain("--contour-opacity: 0.045");
+    expect(tokens).toContain("opacity: var(--contour-opacity)");
+    expect(tokens).not.toContain("opacity: 0.07;");
+  });
+
+  it("the Header comment states the measured Motion cost, not the stale stub figure", () => {
+    const header = read("src/components/Header.tsx");
+    expect(header).not.toContain("4.6 KB gz");
+    expect(header).toContain("~34 KB gz");
+  });
+
+  it("the latin display subset is preloaded under its stable emitted name", () => {
+    const html = read("index.html");
+    expect(html).toContain('rel="preload"');
+    expect(html).toContain('as="font"');
+    expect(html).toContain("/GenAI-quest/assets/space-grotesk-latin.woff2");
+    const config = read("vite.config.ts");
+    expect(config).toContain("space-grotesk-latin.woff2");
+    expect(config).toContain("genai-quest-fonts-v1");
+  });
+
+  it("F4 establishing shot: the current waypoint carries the anchor + scroll-margin class", () => {
+    const map = read("src/routes/MapHome.tsx");
+    expect(map).toContain("current-waypoint");
+    expect(map).toContain("gq-map-anchor");
+    expect(map).toContain("mapAnchorFired");
+    const tokens = read("src/styles/tokens.css");
+    expect(tokens).toContain(".gq-map-anchor");
+    expect(tokens).toContain("scroll-margin-top");
   });
 });

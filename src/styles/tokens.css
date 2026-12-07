@@ -24,6 +24,11 @@
   --success: #1e6b34;
   --danger: #b3261e;
   --border: rgb(25 26 36 / 0.14);
+  /* Contour texture strength (Cinematic F6): the SAME mid-grey stroke
+   * reads fainter on chart paper than on deep chart, so the opacity is
+   * themed — dark gets the quieter value or the texture steps forward
+   * and the chart reads chalkboard (panel R3, finding A1). */
+  --contour-opacity: 0.07;
 
   /* Per-world accent-ink (text weight) — light */
   --accent-w1: #96460a; /* Ember */
@@ -72,6 +77,9 @@
   --success: #6fe08c;
   --danger: #ff9d94;
   --border: rgb(244 242 234 / 0.16);
+  /* F6 re-lighting: contours sit QUIETER in the dark theme (0.045)
+   * than on paper (0.07) — same set, different lighting. */
+  --contour-opacity: 0.045;
   --accent-w1: #ffb35c;
   --accent-w2: #a3b1ff;
   --accent-w3: #4fe0c3;
@@ -116,7 +124,9 @@ body {
 
 /* Contour-line terrain (design-system §1/§6): one reusable inline SVG
  * pattern, CSS-masked at low opacity. Decorative — aria-hidden in markup,
- * never animated (paint cost + paper must stay paper). */
+ * never animated (paint cost + paper must stay paper). The stroke stays
+ * the same mid-grey in both themes; its STRENGTH is the themed
+ * --contour-opacity token above (Cinematic F6 / panel R3 A1). */
 .contour {
   position: relative;
 }
@@ -126,7 +136,17 @@ body {
   inset: 0;
   pointer-events: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23888' stroke-width='1.5'%3E%3Cpath d='M-20 60C40 20 90 100 150 60s90-30 110 10'/%3E%3Cpath d='M-20 90C40 50 90 130 150 90s90-30 110 10'/%3E%3Cpath d='M-20 150c50-50 110 20 170-20s80-20 110 20'/%3E%3Cpath d='M-20 185c50-50 110 20 170-20s80-20 110 20'/%3E%3Cpath d='M60 250c10-60 80-70 90-130'/%3E%3C/g%3E%3C/svg%3E");
-  opacity: 0.07;
+  opacity: var(--contour-opacity);
+}
+
+/* Cinematic F4 (panel R2) / R3 A2 — the establishing shot. The map's
+ * current waypoint carries this class; the scroll-margin is the whole
+ * positioning mechanism: any scroll that lands on the waypoint (the
+ * one-shot session-first anchor in MapHome, a fragment jump) parks it
+ * in the UPPER THIRD of the frame, clear of the sticky header. The
+ * offset lives here, in CSS — no JS measures or eases scroll. */
+.gq-map-anchor {
+  scroll-margin-top: 30vh;
 }
 
 /* ------------------------------------------------------------------ */
