@@ -83,6 +83,8 @@ describe("World-1-complete chart", () => {
     // Total counts every world's declared route (v1.0.1 defect 3d):
     // 6 worlds × (5 spine + 3 fork) = 48 — forthcoming worlds show
     // their real totals even though their level files never load.
+    // (v1.1.0: Worlds 1-3 published and loaded; the route-based total
+    // is unchanged.) Charted stays 8: the fixture save completed W1.
     expect(model.levelsTotal).toBe(48);
     expect(model.worlds[0].passed).toBe(true);
     expect(model.worlds[0].levelsCharted).toBe(8);

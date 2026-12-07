@@ -53,11 +53,23 @@ describe("tier resolution (tiers change the source of numbers, never the pass co
 });
 
 describe("registry", () => {
-  it("registers exactly the M1 labs, keyed by the schema labType strings", () => {
-    expect([...REGISTERED_LAB_TYPES].sort()).toEqual(["sampling-visualizer", "tokenizer"]);
+  it("registers exactly the M1 + M2 labs, keyed by the schema labType strings", () => {
+    expect([...REGISTERED_LAB_TYPES].sort()).toEqual([
+      "chunking-retrieval",
+      "embedding-map",
+      "pipeline-debug",
+      "prompt-builder",
+      "sampling-visualizer",
+      "tokenizer",
+    ]);
     expect(hasLab("tokenizer")).toBe(true);
     expect(hasLab("sampling-visualizer")).toBe(true);
-    expect(hasLab("embedding-map")).toBe(false); // M2 — honest fallback, not a crash
+    // M2 (v1.1.0): the Worlds 2–3 labs are built and registered.
+    expect(hasLab("prompt-builder")).toBe(true);
+    expect(hasLab("embedding-map")).toBe(true);
+    expect(hasLab("chunking-retrieval")).toBe(true);
+    expect(hasLab("pipeline-debug")).toBe(true);
+    expect(hasLab("attention-heatmap")).toBe(false); // later milestone — honest fallback, not a crash
   });
 
   it("every registration lazy-loads a component (dynamic import)", async () => {
