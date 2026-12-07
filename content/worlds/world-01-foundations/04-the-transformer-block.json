@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 3,
+  "contentVersion": 4,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -15,6 +15,7 @@
   "role": "spine",
   "title": "The Transformer Block, Gently",
   "subtitle": "Attention moves information, the feed-forward network processes it, residuals keep it alive",
+  "departureLine": "The block mixes everything on the bench. Next survey: how much bench there is — and what falls off it.",
   "estimatedMinutes": 5,
   "difficulty": "intermediate",
   "xpReward": 75,

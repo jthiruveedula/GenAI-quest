@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 2,
+  "contentVersion": 3,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -15,6 +15,7 @@
   "role": "spine",
   "title": "Context Windows & Memory",
   "subtitle": "A finite workbench measured in tokens — everything on it competes for space",
+  "departureLine": "The bench decides what the machine can see. The dial decides what it says. Next: how the choosing works.",
   "estimatedMinutes": 5,
   "difficulty": "intermediate",
   "xpReward": 70,

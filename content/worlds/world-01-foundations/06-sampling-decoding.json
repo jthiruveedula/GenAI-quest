@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 3,
+  "contentVersion": 4,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -15,6 +15,7 @@
   "role": "spine",
   "title": "Sampling: Temperature, Top-k, Top-p",
   "subtitle": "Three different dials on the same distribution — set them by task, not by habit",
+  "departureLine": "The dial is in your hands now. Next survey: a live machine, mis-set in five places — the Gatekeeper of the Token Coast.",
   "estimatedMinutes": 5,
   "difficulty": "intermediate",
   "xpReward": 75,

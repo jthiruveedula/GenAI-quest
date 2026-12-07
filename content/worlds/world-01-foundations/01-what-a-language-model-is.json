@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 3,
+  "contentVersion": 4,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -15,6 +15,7 @@
   "role": "spine",
   "title": "What a Language Model Actually Is",
   "subtitle": "A next-token probability machine — not a database, not a search engine",
+  "departureLine": "The dial weighs pieces of text. Next survey: what the pieces are.",
   "estimatedMinutes": 5,
   "difficulty": "beginner",
   "xpReward": 70,

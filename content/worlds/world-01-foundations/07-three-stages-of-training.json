@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 3,
+  "contentVersion": 4,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -16,6 +16,7 @@
   "forkGroup": "w1-fork-a",
   "title": "Pretraining, Fine-tuning, RLHF — The Three Stages",
   "subtitle": "Next-token prediction builds the base; demonstrations and feedback teach it to behave",
+  "departureLine": "Side survey complete. The coast road is still there — the chart is wider now.",
   "estimatedMinutes": 5,
   "difficulty": "intermediate",
   "xpReward": 70,

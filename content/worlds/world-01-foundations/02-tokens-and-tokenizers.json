@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 3,
+  "contentVersion": 4,
   "factCheck": {
     "status": "pending",
     "reviewer": null,
@@ -15,6 +15,7 @@
   "role": "spine",
   "title": "Tokens & Tokenizers (BPE)",
   "subtitle": "Subwords and learned merges — why tokens are not words",
+  "departureLine": "Pieces counted, costs exposed. Next survey: the block that reads them all at once.",
   "estimatedMinutes": 5,
   "difficulty": "beginner",
   "xpReward": 75,
