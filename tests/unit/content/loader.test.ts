@@ -62,8 +62,12 @@ describe("real content tree", () => {
     expect(loadPrices().prices).toEqual([]);
   });
 
-  it("loadLevels finds no level files yet (World 1 content is M1-T6)", () => {
-    expect(loadLevels()).toEqual([]);
+  it("loadLevels finds the 9 World 1 files (M1-T6 landed: 8 levels + boss, sorted)", () => {
+    const levels = loadLevels();
+    expect(levels).toHaveLength(9);
+    expect(levels.every((l) => l.worldId === "world-01")).toBe(true);
+    expect(levels[0].id).toBe("w1-l1");
+    expect(levels[levels.length - 1].id).toBe("w1-boss");
   });
 
   it("the real worlds.json + prices.json pass full validation", () => {
