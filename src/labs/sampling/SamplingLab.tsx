@@ -29,6 +29,14 @@
  * A set-match grader can check `keptTokens`-shaped submissions by the
  * player reading state.keptTokens; numeric graders can target
  * state.topProbability / histogram shares via state-predicate paths.
+ *
+ * Two-stations mode (lab config carries `stations`, e.g. World 1 L6):
+ * each station keeps its own dials, set by the learner's slider work
+ * on that station, and the emission ALSO nests every station's state
+ * under its id (and under `stations.<id>`) — the shape that level's
+ * state-predicate challenge checks (`factual.temperature`,
+ * `creative.temperature`, `creative.topP`, …). See stations.ts. The
+ * flat fields keep describing the station currently on the bench.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -48,6 +56,13 @@ import {
   type DrawResult,
   type SamplingParams,
 } from "./samplingMath";
+import {
+  buildSamplingState,
+  initialStationParams,
+  parseStations,
+  stationStateFor,
+  type StationDef,
+} from "./stations";
 
 const WORLD1_ACCENT = "#96460A"; // World 1 — Ember (design-system §4.2)
 
@@ -55,6 +70,7 @@ interface SamplingLabConfig {
   prompt: string;
   candidates: Candidate[];
   seed: string;
+  stations: StationDef[];
 }
 
 function parseConfig(lab: Lab): SamplingLabConfig {
@@ -74,6 +90,7 @@ function parseConfig(lab: Lab): SamplingLabConfig {
     prompt: typeof raw.prompt === "string" ? raw.prompt : DEFAULT_PROMPT,
     candidates: candidates.length >= 2 ? candidates : DEFAULT_CANDIDATES,
     seed: typeof raw.seed === "string" ? raw.seed : "sampling-lab",
+    stations: parseStations(lab),
   };
 }
 
@@ -118,12 +135,34 @@ function RouletteWheelSvg({
 
 export default function SamplingLab({ lab, onStateChange, initialState }: LabProps) {
   const config = useMemo(() => parseConfig(lab), [lab]);
-  const restored = (initialState ?? {}) as Partial<SamplingParams>;
-  const [params, setParams] = useState<SamplingParams>({
+  const restored = (initialState ?? {}) as Partial<SamplingParams> &
+    Record<string, Partial<SamplingParams>>;
+  // Single-bench dials (labs with no configured stations).
+  const [singleParams, setSingleParams] = useState<SamplingParams>({
     temperature: restored.temperature ?? DEFAULT_PARAMS.temperature,
     topK: restored.topK ?? DEFAULT_PARAMS.topK,
     topP: restored.topP ?? DEFAULT_PARAMS.topP,
   });
+  // Two-stations mode: one dial set per station, each set by the
+  // learner's own work on that station; the bench shows one at a time.
+  const [stationParams, setStationParams] = useState<Record<string, SamplingParams>>(() =>
+    initialStationParams(config.stations, restored),
+  );
+  const [activeStationId, setActiveStationId] = useState<string>(config.stations[0]?.id ?? "");
+  const hasStations = config.stations.length > 0;
+  const params: SamplingParams = hasStations
+    ? (stationParams[activeStationId] ?? DEFAULT_PARAMS)
+    : singleParams;
+  const setParams = (updater: (p: SamplingParams) => SamplingParams) => {
+    if (hasStations) {
+      setStationParams((prev) => ({
+        ...prev,
+        [activeStationId]: updater(prev[activeStationId] ?? DEFAULT_PARAMS),
+      }));
+    } else {
+      setSingleParams(updater);
+    }
+  };
   const [draws, setDraws] = useState<DrawResult[]>([]);
   const reducedMotion = usePrefersReducedMotion();
   const markerRef = useRef<HTMLDivElement | null>(null);
@@ -142,18 +181,24 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
   }, [draws]);
 
   useEffect(() => {
-    const kept = distribution.filter((d) => !d.filteredOut);
-    onStateChange?.({
-      temperature: params.temperature,
-      topK: params.topK,
-      topP: params.topP,
-      keptTokens: kept.map((d) => d.token),
-      topToken: kept[0]?.token ?? null,
-      topProbability: kept[0]?.probability ?? 0,
-      draws: draws.map((d) => d.token),
-      histogram,
-    });
-  }, [onStateChange, distribution, params, draws, histogram]);
+    const stationStates: Record<string, ReturnType<typeof stationStateFor>> = {};
+    for (const s of config.stations) {
+      stationStates[s.id] = stationStateFor(
+        config.candidates,
+        stationParams[s.id] ?? DEFAULT_PARAMS,
+      );
+    }
+    onStateChange?.(
+      buildSamplingState({
+        activeParams: params,
+        activeDistribution: distribution,
+        drawTokens: draws.map((d) => d.token),
+        histogram,
+        stations: config.stations,
+        stationStates,
+      }),
+    );
+  }, [onStateChange, distribution, params, draws, histogram, config.stations, config.candidates, stationParams]);
 
   const doDraw = () => {
     const seed = `${config.seed}:${params.temperature}/${params.topK}/${params.topP}:${draws.length}`;
@@ -199,6 +244,38 @@ export default function SamplingLab({ lab, onStateChange, initialState }: LabPro
         litIndex={lastDraw?.index ?? null}
         accent={WORLD1_ACCENT}
       />
+
+      {hasStations && (
+        <fieldset style={{ margin: "12px 0" }}>
+          <legend>Stations — each keeps its own dials; set both for their jobs</legend>
+          {config.stations.map((s) => {
+            const sp = stationParams[s.id] ?? DEFAULT_PARAMS;
+            return (
+              <label key={s.id} style={{ display: "block", marginBottom: 6 }}>
+                <input
+                  type="radio"
+                  name="sampling-station"
+                  value={s.id}
+                  checked={activeStationId === s.id}
+                  onChange={() => setActiveStationId(s.id)}
+                />{" "}
+                {s.label}{" "}
+                <span style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 12 }}>
+                  (temperature {sp.temperature.toFixed(2)} · top-k{" "}
+                  {sp.topK === 0 ? "off" : sp.topK} · top-p {sp.topP.toFixed(2)})
+                </span>
+              </label>
+            );
+          })}
+          <p style={{ margin: "4px 0 0" }}>
+            On the bench now:{" "}
+            <strong>
+              {config.stations.find((s) => s.id === activeStationId)?.label ?? activeStationId}
+            </strong>{" "}
+            — the dials below belong to this station.
+          </p>
+        </fieldset>
+      )}
 
       <div style={{ display: "grid", gap: 10, margin: "12px 0" }}>
         <label>

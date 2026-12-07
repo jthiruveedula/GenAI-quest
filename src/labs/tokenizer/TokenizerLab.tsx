@@ -14,12 +14,24 @@
  * `counts[taskId]` appears only after the learner reveals that task —
  * a state-predicate grader can require e.g. predictions.t1 within
  * tolerance of counts.t1, or an exact counts value via a numeric path.
+ *
+ * Position bench (lab mode "token-to-vector", e.g. World 1 L3): when
+ * the config carries `sentences` + `targetState`, the lab also renders
+ * the positional-information bench (see positionDemo.ts) and merges
+ * the derived facts into the emission — the exact paths that level's
+ * state-predicate challenge checks:
+ *   { positionAdded, sameTokenTwoPositions, orderSwapChangesMeaning }
  */
 
 import { useEffect, useMemo, useState } from "react";
 import type { Lab } from "../../content/types";
 import { LabShell } from "../shared/LabShell";
 import type { LabProps } from "../shared/types";
+import {
+  computePositionDemo,
+  parsePositionDemoConfig,
+  type PositionDemoConfig,
+} from "./positionDemo";
 import {
   displayToken,
   tokenizeText,
@@ -41,6 +53,7 @@ interface PredictTask {
 interface TokenizerLabConfig {
   starterText: string;
   tasks: PredictTask[];
+  positionDemo: PositionDemoConfig | null;
 }
 
 function parseConfig(lab: Lab): TokenizerLabConfig {
@@ -64,6 +77,7 @@ function parseConfig(lab: Lab): TokenizerLabConfig {
   return {
     starterText: typeof raw.starterText === "string" ? raw.starterText : DEFAULT_TEXT,
     tasks,
+    positionDemo: parsePositionDemoConfig(raw),
   };
 }
 
@@ -98,12 +112,25 @@ function SortingMachineSvg({ accent }: { accent: string }) {
 
 export default function TokenizerLab({ lab, onStateChange, initialState }: LabProps) {
   const config = useMemo(() => parseConfig(lab), [lab]);
-  const restored = (initialState ?? {}) as { text?: string; predictions?: Record<string, number> };
+  const restored = (initialState ?? {}) as {
+    text?: string;
+    predictions?: Record<string, number>;
+    positionAdded?: boolean;
+  };
   const [text, setText] = useState(restored.text ?? config.starterText);
   const [kind, setKind] = useState<TokenizerKind>("gpt2");
   const [result, setResult] = useState<TokenizeResult | null>(null);
   const [predictions, setPredictions] = useState<Record<string, number>>(restored.predictions ?? {});
   const [counts, setCounts] = useState<Record<string, number>>({});
+  // The position bench switch — the learner's own hand on the machine.
+  const [positionAdded, setPositionAdded] = useState(restored.positionAdded ?? false);
+  const demo = useMemo(
+    () =>
+      config.positionDemo
+        ? computePositionDemo(config.positionDemo.sentences, positionAdded)
+        : null,
+    [config.positionDemo, positionAdded],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -123,8 +150,18 @@ export default function TokenizerLab({ lab, onStateChange, initialState }: LabPr
       tokens: result?.tokens.map((t) => t.text) ?? [],
       predictions,
       counts,
+      // Position bench facts (L3's challenge paths) — present only in
+      // token-to-vector mode, derived from the learner's switch by the
+      // toy-vector maths in positionDemo.ts, never hard-coded.
+      ...(demo
+        ? {
+            positionAdded: demo.positionAdded,
+            sameTokenTwoPositions: demo.sameTokenTwoPositions,
+            orderSwapChangesMeaning: demo.orderSwapChangesMeaning,
+          }
+        : {}),
     });
-  }, [onStateChange, text, kind, result, predictions, counts]);
+  }, [onStateChange, text, kind, result, predictions, counts, demo]);
 
   const revealTask = (task: PredictTask) => {
     void tokenizeText(task.text, task.tokenizer ?? kind).then((r) => {
@@ -226,6 +263,55 @@ export default function TokenizerLab({ lab, onStateChange, initialState }: LabPr
             </table>
           </details>
         </>
+      )}
+
+      {config.positionDemo && demo && (
+        <section aria-label="Position bench" style={{ marginTop: 16 }}>
+          <h4>From pieces to numbers — the position bench</h4>
+          <p>
+            Toy 2-D teaching vectors — real model embeddings have hundreds to thousands of
+            dimensions. Each word below enters the model as its embedding
+            {positionAdded ? " plus the positional signal for its slot" : " alone"}.
+          </p>
+          <label style={{ display: "block", margin: "8px 0" }}>
+            <input
+              type="checkbox"
+              checked={positionAdded}
+              onChange={(e) => setPositionAdded(e.target.checked)}
+            />{" "}
+            Positional information
+          </label>
+          {demo.sentences.map((sv) => (
+            <div key={sv.sentence} style={{ marginBottom: 10 }}>
+              <p style={{ margin: "4px 0" }}>
+                <code>{sv.sentence}</code>
+              </p>
+              <ol
+                aria-label={`Input vectors for ${sv.sentence}`}
+                style={{ display: "flex", flexWrap: "wrap", gap: 6, listStyle: "none", padding: 0 }}
+              >
+                {sv.tokens.map((t, i) => (
+                  <li
+                    key={i}
+                    style={{
+                      border: "1px solid var(--ink-muted, #4b4f5e)",
+                      borderRadius: 4,
+                      padding: "2px 8px",
+                      fontFamily: "ui-monospace, Menlo, monospace",
+                    }}
+                  >
+                    {t} → [{sv.vectors[i][0].toFixed(2)}, {sv.vectors[i][1].toFixed(2)}]
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+          <p aria-live="polite">
+            {demo.sharedToken
+              ? `The word '${demo.sharedToken.token}' sits at position ${demo.sharedToken.positions[0] + 1} in one sentence and position ${demo.sharedToken.positions[1] + 1} in the other. With positional information ${positionAdded ? "on" : "off"}, its input vectors are ${demo.sameTokenTwoPositions === "different-vectors" ? "different" : "identical"} — and swapping the word order ${demo.orderSwapChangesMeaning ? "changes" : "cannot change"} what a position-blind reader can tell apart.`
+              : "Toggle positional information and watch the input vectors."}
+          </p>
+        </section>
       )}
 
       {config.tasks.length > 0 && (
