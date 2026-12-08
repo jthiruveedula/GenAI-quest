@@ -1,27 +1,27 @@
 /**
- * Game-first level player (PROTOTYPE — design review, L1 only).
+ * Mission player — the game-first level experience (rebuild Wave 1).
  *
  * Same route, same engine, same contracts as LevelPlayerPage — the
- * difference is purely the ORDER OF EXPERIENCE:
+ * difference is the ORDER OF EXPERIENCE, generalized from the v1.2.2
+ * L1 prototype into the config engine (mission-config.ts):
  *
- *   shipped player:  Lesson text → lab buried mid-page → quiz-like
- *                    challenge.
- *   this variant:    Mission brief (≤3 lines + a live mission-goal
- *                    readout) → the machine, on screen immediately →
- *                    three field orders checked off live as the
- *                    learner plays → field notes (ALL of the level's
- *                    teaching text) revealed only once the play has
- *                    earned them → the SAME graded challenge, framed
- *                    as the mission's final test → the SAME Press
- *                    Your Seal finish.
+ *   Mission brief (≤3 lines + stakes + a live mission readout) → the
+ *   machine, on screen immediately → field orders checked off live
+ *   as the learner plays → field notes (the level's teaching text,
+ *   ≤40 words each) revealed only once the play has earned them →
+ *   the SAME graded challenge, framed as the mission's final test →
+ *   the completion ritual: the route inks in, the survey grade and
+ *   the attempt record are read out, then Press Your Seal.
+ *
+ * The whole page renders inside the night-atlas scene (.gq-scene):
+ * the scene scope re-lights the design tokens to the verified dark
+ * pairs, so every token-driven component (plate, challenge, hints,
+ * seal, the lab itself) renders as part of one place.
  *
  * Contracts deliberately untouched: the level JSON and its graders,
  * XP awards, the storage shape, the PredictionGate inside the lab
- * shell (a call is still committed before any reveal), the lab-state
- * seam (stable, equality-guarded handleLabState — the P0 pattern),
- * and every engine call the shipped player makes. L1 carries no
- * retrieval opener and no Surveyor's Shortcut, so those two blocks
- * of the shipped player have no counterpart here.
+ * shell, the lab-state seam (stable, equality-guarded handleLabState
+ * — the P0 pattern), and every engine call the standard player makes.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -61,11 +61,12 @@ import { HintSheet } from "../components/player/HintSheet";
 import { PlateFrame } from "../components/player/PlateFrame";
 import { PressYourSeal } from "../components/player/PressYourSeal";
 import {
-  deriveMicroGoals,
-  factsFromLabState,
-  type LabFacts,
-  type MicroGoalState,
-} from "../components/player/game-first";
+  deriveMissionGoals,
+  missionForLevel,
+  missionFactsFromLabState,
+  type MissionFacts,
+  type MissionGoals,
+} from "../components/player/mission-config";
 import {
   FieldNotes,
   FieldOrders,
@@ -91,7 +92,7 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
   const [loaded, setLoaded] = useState(false);
   const [labState, setLabState] = useState<unknown>(undefined);
   const [sessionPass, setSessionPass] = useState<{ xpAwarded: number } | null>(null);
-  const [factsTrail, setFactsTrail] = useState<LabFacts[]>([]);
+  const [factsTrail, setFactsTrail] = useState<MissionFacts[]>([]);
   const [sessionPrediction, setSessionPrediction] = useState(false);
   const [sessionAttempts, setSessionAttempts] = useState(0);
 
@@ -124,7 +125,7 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
     };
   }, [worldId, attempt]);
 
-  /* The lab-state seam — identical discipline to the shipped player
+  /* The lab-state seam — identical discipline to the standard player
      (stable callback, equality-guarded store, first emission charts
      the lab exactly once per mount). */
   const handleLabState = useCallback(
@@ -156,11 +157,11 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
   );
 
   /* The mission's eyes: every genuinely-new lab emission appends its
-     facts to the trail the micro-goals derive from. labState identity
-     changes only on a real change (the guard above), so this effect
-     fires exactly when the machine's state actually moved. */
+     facts to the trail the field orders derive from. labState
+     identity changes only on a real change (the guard above), so
+     this effect fires exactly when the machine's state actually moved. */
   useEffect(() => {
-    const facts = factsFromLabState(labState);
+    const facts = missionFactsFromLabState(labState);
     if (!facts) return;
     setFactsTrail((prev) => {
       const last = prev[prev.length - 1];
@@ -212,6 +213,21 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
     );
   }
 
+  const config = missionForLevel(level.id);
+  if (!config) {
+    // Dispatch invariant: LevelPlayerPage routes here only for ids in
+    // GAME_FIRST_LEVEL_IDS, which mirrors MISSION_CONFIGS' keys.
+    return (
+      <div className="mx-auto max-w-[720px] px-4 py-6 sm:px-6">
+        <h1 className="font-display text-[1.6rem] font-bold">Mission not yet surveyed</h1>
+        <p className="mt-2 text-inkmuted">
+          This waypoint's mission is still being prepared. Return to the territory and choose
+          another waypoint.
+        </p>
+      </div>
+    );
+  }
+
   const state = getLevelState(progress, level.id);
   const status = deriveLevelStatus(progress, structure, world.id, level.id);
   const worldUnlocked = isWorldUnlocked(progress, structure, world.id);
@@ -222,19 +238,28 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
 
   /* ------------------------- mission state ------------------------- */
 
-  const playedGoals = deriveMicroGoals(
+  const derivedGoals = deriveMissionGoals(
+    config,
     factsTrail,
     sessionPrediction || state.prediction != null,
   );
   // A return visit restores the mission honestly: a charted waypoint
   // was played, called, and proved — its orders read complete and its
-  // notes stay earned, exactly as the shipped player restores the
-  // gate and the challenge instead of resetting them.
-  const goals: MicroGoalState = passed
-    ? { fed: true, broken: true, called: true }
+  // notes stay earned. A lab charted on an earlier expedition restores
+  // the orders the engine's record can actually prove (restore:
+  // "lab"); the rest re-earn in play, exactly as the lab does.
+  const goals: MissionGoals = passed
+    ? Object.fromEntries(config.orders.map((o) => [o.id, true] as const))
     : state.labCompleted
-      ? { fed: true, broken: true, called: playedGoals.called }
-      : playedGoals;
+      ? {
+          ...derivedGoals,
+          ...Object.fromEntries(
+            config.orders
+              .filter((o) => o.restore === "lab")
+              .map((o) => [o.id, true] as const),
+          ),
+        }
+      : derivedGoals;
   const finalTestAttempted = sessionAttempts > 0 || state.attempts > 0;
   const finalTest: FinalTestState = passed
     ? "proved"
@@ -276,7 +301,7 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
 
   if (!worldUnlocked || status === "locked") {
     return (
-      <div data-world={world.id} className="mx-auto max-w-[720px] px-4 py-6 sm:px-6">
+      <div data-world={world.id} className="gq-scene mx-auto my-4 max-w-[820px] px-4 py-6 sm:px-6">
         <p className="font-mono text-[0.75rem] uppercase tracking-[0.04em] text-[var(--accent)]">
           World {world.order} — {world.territoryName ?? world.title}
         </p>
@@ -297,7 +322,7 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
   }
 
   return (
-    <div data-world={world.id} className="mx-auto max-w-[720px] px-4 py-6 sm:px-6">
+    <div data-world={world.id} className="gq-scene mx-auto my-4 max-w-[820px] px-4 py-6 sm:px-6">
       <p className="font-mono text-[0.75rem] uppercase tracking-[0.04em] text-[var(--accent)]">
         World {world.order} — {world.territoryName ?? world.title} · Waypoint {level.order}
       </p>
@@ -314,10 +339,10 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
       )}
 
       {/* Mission brief — the whole framing, before any teaching text */}
-      <MissionBrief goals={goals} finalTest={finalTest} />
+      <MissionBrief config={config} goals={goals} finalTest={finalTest} />
 
       {/* Field orders — the micro-goals, beside the machine they govern */}
-      <FieldOrders goals={goals} />
+      <FieldOrders config={config} goals={goals} />
 
       {/* The machine — first viewport after the brief; no lesson before it */}
       <section aria-labelledby="lab-title" className="mt-6">
@@ -348,7 +373,12 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
       </section>
 
       {/* Field notes — the teaching text, earned by the play above */}
-      <FieldNotes goals={goals} finalTestAttempted={finalTestAttempted} formulaLatex={formulaLatex} />
+      <FieldNotes
+        config={config}
+        goals={goals}
+        finalTestAttempted={finalTestAttempted}
+        formulaLatex={formulaLatex}
+      />
 
       {/* The final test — the same graded challenge, mission-framed */}
       <section aria-labelledby="challenge-title" className="mt-8">
@@ -356,9 +386,7 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
           Challenge
         </h2>
         <p className="mt-1 leading-relaxed">
-          <strong>Final test — prove the machine's behaviour.</strong> You have worked the dial
-          and called its move; now run its own rule on its own numbers. This is the survey the
-          mission is graded on.
+          <strong>Final test — prove the machine's behaviour.</strong> {config.finalTestIntro}
         </p>
         <div className="mt-4">
           <ChallengePanel
@@ -389,15 +417,42 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
         </div>
       </section>
 
-      {/* Pass: seal ceremony (state already saved), departure, forward hook */}
+      {/* The completion ritual: the route inks in on the Atlas, the
+          survey record is read out, and only then the seal is pressed
+          (state was saved before the ceremony, always). */}
       {passed && (
         <section
           aria-labelledby="charted-title"
-          className="mt-10 rounded-[var(--radius-card)] border-2 border-double border-[var(--accent)] bg-[var(--surface)] p-4"
+          className="gq-scene-panel mt-10 p-4"
         >
           <h2 id="charted-title" className="text-center font-display text-[1.3rem] font-bold">
             Waypoint {level.order} charted
           </h2>
+          <svg
+            viewBox="0 0 320 48"
+            className="mx-auto mt-3 w-full max-w-[320px]"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M16 36 C 90 8, 150 44, 216 20 S 290 14, 304 18"
+              fill="none"
+              stroke="var(--border)"
+              strokeWidth="2"
+              strokeDasharray="3 6"
+            />
+            <path
+              d="M16 36 C 90 8, 150 44, 216 20 S 290 14, 304 18"
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth="3"
+              strokeLinecap="round"
+              pathLength={100}
+              className="gq-route-ink"
+            />
+            <circle cx="16" cy="36" r="6" fill="var(--accent)" />
+            <circle cx="304" cy="18" r="6" fill="none" stroke="var(--accent)" strokeWidth="2" />
+          </svg>
           <p className="mt-1 text-center font-mono text-[0.8rem] text-inkmuted">
             {sessionPass !== null
               ? sessionPass.xpAwarded > 0
@@ -405,6 +460,7 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
                 : "Replay pass — XP was already banked; the grade can still rise"
               : "Charted on an earlier expedition"}
             {grade ? ` · Survey grade ${grade}` : ""}
+            {` · ${state.attempts} attempt${state.attempts === 1 ? "" : "s"} on the chart`}
           </p>
           <PressYourSeal
             worldOrder={world.order}

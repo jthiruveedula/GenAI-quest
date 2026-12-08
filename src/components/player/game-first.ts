@@ -20,8 +20,17 @@
  * short enough to read while your hands are still on the machine.
  */
 
-/** Levels rendered by the game-first player variant (prototype: L1 only). */
-export const GAME_FIRST_LEVEL_IDS: ReadonlySet<string> = new Set(["w1-l1"]);
+/**
+ * Levels rendered by the game-first (mission) player. Rebuild Wave 1
+ * generalized the prototype into the config engine in
+ * mission-config.ts — this set and MISSION_CONFIGS' keys are the same
+ * list; a level joins the loop by appearing in both.
+ */
+export const GAME_FIRST_LEVEL_IDS: ReadonlySet<string> = new Set([
+  "w1-l1",
+  "w1-l2",
+  "w1-l3",
+]);
 
 export function isGameFirstLevel(levelId: string | undefined): boolean {
   return levelId !== undefined && GAME_FIRST_LEVEL_IDS.has(levelId);

@@ -1,13 +1,16 @@
 /**
- * Game-first prototype tests (design review build).
+ * Game-first tests — the L1 prototype's pinned contract, kept green
+ * through the rebuild Wave 1 generalization (the prototype's logic
+ * now lives in game-first.ts as the L1 source the mission-config
+ * engine reuses; mission-config.test.ts pins the generalized form).
  *
- * The variant's contract, pinned: the machine's IDLE state earns
- * nothing; each field order completes only from the learner's own
- * play; field notes unlock strictly in teaching order, only after
- * the experience they name, and every note body fits the 40-word
- * budget. Component tests are SSR smoke in the repo convention —
- * interactive behaviour is covered by the Playwright golden path,
- * which plays this same level end to end.
+ * The contract: the machine's IDLE state earns nothing; each field
+ * order completes only from the learner's own play; field notes
+ * unlock strictly in teaching order, only after the experience they
+ * name, and every note body fits the 40-word budget. Component tests
+ * are SSR smoke in the repo convention — interactive behaviour is
+ * covered by the Playwright golden path, which plays this same
+ * level end to end.
  */
 
 import { createElement, type ReactElement } from "react";
@@ -29,6 +32,9 @@ import {
   FieldOrders,
   MissionBrief,
 } from "../../../src/components/player/GameFirstMission";
+import { missionForLevel } from "../../../src/components/player/mission-config";
+
+const L1_CONFIG = missionForLevel("w1-l1")!;
 
 const ssr = (node: ReactElement): string =>
   renderToString(node).replace(/<!-- -->/g, "");
@@ -58,9 +64,11 @@ const typedBreaking: LabFacts = {
 };
 
 describe("feature flag", () => {
-  it("flags only World 1 Level 1", () => {
+  it("flags World 1 Levels 1-3 (rebuild Wave 1's mission scope)", () => {
     expect(isGameFirstLevel("w1-l1")).toBe(true);
-    expect(isGameFirstLevel("w1-l2")).toBe(false);
+    expect(isGameFirstLevel("w1-l2")).toBe(true);
+    expect(isGameFirstLevel("w1-l3")).toBe(true);
+    expect(isGameFirstLevel("w1-l4")).toBe(false);
     expect(isGameFirstLevel("w4-l1")).toBe(false);
     expect(isGameFirstLevel(undefined)).toBe(false);
   });
@@ -166,7 +174,9 @@ describe("mission chrome (SSR smoke)", () => {
   const none = { fed: false, broken: false, called: false };
 
   it("the brief carries the mission goal and a live 0/3 · 0/5 readout", () => {
-    const html = ssr(createElement(MissionBrief, { goals: none, finalTest: "not-taken" }));
+    const html = ssr(
+      createElement(MissionBrief, { config: L1_CONFIG, goals: none, finalTest: "not-taken" }),
+    );
     expect(html).toContain("Mission goal — chart Waypoint 1");
     expect(html).toContain("Field orders 0/3");
     expect(html).toContain("Field notes 0/5");
@@ -176,6 +186,7 @@ describe("mission chrome (SSR smoke)", () => {
   it("the readout moves with the derived state", () => {
     const html = ssr(
       createElement(MissionBrief, {
+        config: L1_CONFIG,
         goals: { fed: true, broken: true, called: true },
         finalTest: "proved",
       }),
@@ -186,7 +197,7 @@ describe("mission chrome (SSR smoke)", () => {
   });
 
   it("field orders list all three missions, unchecked on arrival", () => {
-    const html = ssr(createElement(FieldOrders, { goals: none }));
+    const html = ssr(createElement(FieldOrders, { config: L1_CONFIG, goals: none }));
     expect(html).toContain("Feed the machine");
     expect(html).toContain("Break a word it can");
     expect(html).toContain("Call its next move");
@@ -195,7 +206,7 @@ describe("mission chrome (SSR smoke)", () => {
 
   it("locked notes never leak their text; earned notes render in order", () => {
     const locked = ssr(
-      createElement(FieldNotes, { goals: none, finalTestAttempted: false }),
+      createElement(FieldNotes, { config: L1_CONFIG, goals: none, finalTestAttempted: false }),
     );
     expect(locked).toContain("Field note 1 — not yet earned");
     expect(locked).not.toContain("Those pieces are tokens");
@@ -203,6 +214,7 @@ describe("mission chrome (SSR smoke)", () => {
 
     const earned = ssr(
       createElement(FieldNotes, {
+        config: L1_CONFIG,
         goals: { fed: true, broken: false, called: false },
         finalTestAttempted: false,
       }),

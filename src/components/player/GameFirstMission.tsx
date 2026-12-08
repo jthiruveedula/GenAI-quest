@@ -1,17 +1,26 @@
 /**
- * Game-first mission chrome (PROTOTYPE) — presentational only.
+ * Mission chrome — presentational, config-driven (rebuild Wave 1).
  *
- * MissionBrief: the ≤3-line brief, the mission goal, and the LIVE
- * progress readout (field orders n/3 · field notes n/5 · final test
- * state). FieldOrders: the three micro-goals as a checklist that
- * ticks itself off from the derived goal state. FieldNotes: earned
- * notes as cards in teaching order; un-earned notes appear only as
- * locked rows naming the action that earns them — their text is
- * never rendered early (the note IS the reward for the experience).
+ * MissionBrief: the ≤3-line brief, the mission goal, the honest
+ * stakes, and the LIVE progress readout (field orders n/N · field
+ * notes n/N · final test state). FieldOrders: the mission's
+ * micro-goals as a checklist that ticks itself off from the derived
+ * goal state. FieldNotes: earned notes in teaching order; un-earned
+ * notes appear only as locked rows naming the action that earns
+ * them — their text is never rendered early (the note IS the reward
+ * for the experience).
+ *
+ * The prototype shipped these for L1 with hard-coded content; the
+ * rebuild drives them from mission-config.ts so every level's
+ * mission renders through the same chrome.
  */
 
-import type { FieldNote, MicroGoalState } from "./game-first";
-import { FIELD_NOTES, FIELD_ORDERS, microGoalsDone, noteUnlocked } from "./game-first";
+import type {
+  MissionConfig,
+  MissionGoals,
+  MissionNote,
+} from "./mission-config";
+import { missionGoalsDone, missionNoteUnlocked } from "./mission-config";
 import { LatexMath } from "./Latex";
 
 export type FinalTestState = "not-taken" | "attempted" | "proved";
@@ -23,56 +32,62 @@ const FINAL_TEST_LABEL: Record<FinalTestState, string> = {
 };
 
 export function MissionBrief({
+  config,
   goals,
   finalTest,
 }: {
-  goals: MicroGoalState;
+  config: MissionConfig;
+  goals: MissionGoals;
   finalTest: FinalTestState;
 }) {
-  const orders = microGoalsDone(goals);
-  const notes = FIELD_NOTES.filter((n) => noteUnlocked(n, goals, finalTest !== "not-taken")).length;
+  const orders = missionGoalsDone(config, goals);
+  const notes = config.notes.filter((n) =>
+    missionNoteUnlocked(config, n, goals, finalTest !== "not-taken"),
+  ).length;
   return (
     <section
       aria-labelledby="mission-title"
-      className="mt-4 rounded-[var(--radius-card)] border-2 border-[var(--accent)] bg-[var(--surface)] p-4"
+      className="gq-scene-panel mt-4 rounded-[var(--radius-card)] p-4"
     >
       <h2 id="mission-title" className="font-display text-[1.15rem] font-bold">
-        Mission — nobody has checked how it reads
+        {config.briefTitle}
       </h2>
-      <p className="mt-2 leading-relaxed">
-        The coast's machine talks, but nobody has verified how it reads — its continuations are
-        taken on faith. Your orders: work the machine yourself, call its next move before it
-        makes it, then prove its behaviour in the final test.
-      </p>
-      <p className="mt-2 font-display font-bold">
-        Mission goal — chart Waypoint 1: finish the three field orders, earn the field notes,
-        prove the final test, press your seal.
-      </p>
+      <p className="mt-2 leading-relaxed">{config.brief}</p>
+      <p className="mt-2 font-display font-bold">{config.goalLine}</p>
+      <p className="mt-2 text-sm text-inkmuted">{config.stakesLine}</p>
       <p
         role="status"
         className="mt-3 font-mono text-[0.8rem] uppercase tracking-[0.04em] text-inkmuted"
       >
-        Field orders {orders}/3 · Field notes {notes}/{FIELD_NOTES.length} · Final test:{" "}
-        {FINAL_TEST_LABEL[finalTest]}
+        Field orders {orders}/{config.orders.length} · Field notes {notes}/
+        {config.notes.length} · Final test: {FINAL_TEST_LABEL[finalTest]}
       </p>
     </section>
   );
 }
 
-export function FieldOrders({ goals }: { goals: MicroGoalState }) {
+export function FieldOrders({
+  config,
+  goals,
+}: {
+  config: MissionConfig;
+  goals: MissionGoals;
+}) {
   return (
     <section aria-labelledby="orders-title" className="mt-6">
       <h2 id="orders-title" className="font-display text-[1.15rem] font-bold">
         Field orders
       </h2>
       <ul className="mt-2 space-y-2">
-        {FIELD_ORDERS.map((order, i) => {
-          const done = goals[order.id];
+        {config.orders.map((order, i) => {
+          const done = goals[order.id] === true;
           return (
             <li
               key={order.id}
               className={`rounded-[var(--radius-instrument)] border px-4 py-3 ${
-                done ? "border-[var(--accent)]" : "border-[var(--border)]"
+                done
+                  ? "gq-order-done border-[var(--accent)]"
+                  : "border-[var(--border)]"
               }`}
             >
               <p className="font-display font-bold">
@@ -90,13 +105,15 @@ export function FieldOrders({ goals }: { goals: MicroGoalState }) {
 }
 
 export function FieldNotes({
+  config,
   goals,
   finalTestAttempted,
   formulaLatex,
 }: {
-  goals: MicroGoalState;
+  config: MissionConfig;
+  goals: MissionGoals;
   finalTestAttempted: boolean;
-  /** The level's own chain-rule formula (from its concept blocks), shown with its note. */
+  /** The level's own formula (from its concept blocks), shown with its flagged note. */
   formulaLatex?: string;
 }) {
   return (
@@ -105,8 +122,13 @@ export function FieldNotes({
         Field notes — earned by playing
       </h2>
       <div className="mt-3 space-y-3">
-        {FIELD_NOTES.map((note: FieldNote, i) => {
-          const earned = noteUnlocked(note, goals, finalTestAttempted);
+        {config.notes.map((note: MissionNote, i) => {
+          const earned = missionNoteUnlocked(
+            config,
+            note,
+            goals,
+            finalTestAttempted,
+          );
           if (!earned) {
             return (
               <p
@@ -120,13 +142,13 @@ export function FieldNotes({
           return (
             <article
               key={note.id}
-              className="rounded-[var(--radius-instrument)] border border-[var(--accent)] bg-[var(--surface)] px-4 py-3"
+              className="gq-scene-panel gq-note-in rounded-[var(--radius-instrument)] px-4 py-3"
             >
               <h3 className="font-display font-bold">
                 Field note {i + 1} — {note.title}
               </h3>
               <p className="mt-1 leading-relaxed">{note.body}</p>
-              {note.id === "chain-rule" && formulaLatex && (
+              {note.formula === true && formulaLatex && (
                 <div className="mt-2">
                   <LatexMath latex={formulaLatex} />
                 </div>
