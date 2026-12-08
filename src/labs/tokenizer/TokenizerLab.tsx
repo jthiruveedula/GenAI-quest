@@ -32,6 +32,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Lab } from "../../content/types";
+import { SETTLE, TRACE } from "../motion";
 import {
   LAB_BUTTON_STYLE,
   LAB_INPUT_STYLE,
@@ -41,6 +42,7 @@ import {
 import { LabShell } from "../shared/LabShell";
 import type { LabProps } from "../shared/types";
 import { useLabEmit } from "../shared/useLabEmit";
+import { useMergedReducedMotion } from "../shared/useMergedReducedMotion";
 import {
   computePositionDemo,
   parsePositionDemoConfig,
@@ -49,6 +51,7 @@ import {
 import {
   displayToken,
   effectiveTokenizerKind,
+  fragmentFlags,
   tokenizeText,
   TOKENIZER_LABELS,
   type TokenizeResult,
@@ -89,6 +92,27 @@ function parseConfig(lab: Lab): TokenizerLabConfig {
       }
     }
   }
+  // Authored `examples` (the predict-the-split levels, W1 L1/L2) ARE
+  // predict tasks: the level's title and instructions promise
+  // "predict the count, then reveal", and the bench below is the
+  // machinery for it — the examples simply were never wired in, so
+  // the shipped lab rendered the free machine only and the authored
+  // counts sat unused. Explicit `tasks` (none in shipped content)
+  // take precedence; examples fill the bench otherwise.
+  if (tasks.length === 0 && Array.isArray(raw.examples)) {
+    raw.examples.forEach((ex, i) => {
+      if (ex && typeof ex === "object") {
+        const o = ex as Record<string, unknown>;
+        if (typeof o.text === "string") {
+          tasks.push({
+            id: `ex-${i + 1}`,
+            prompt: "Predict the token count, then reveal.",
+            text: o.text,
+          });
+        }
+      }
+    });
+  }
   return {
     starterText: typeof raw.starterText === "string" ? raw.starterText : DEFAULT_TEXT,
     tasks,
@@ -97,13 +121,28 @@ function parseConfig(lab: Lab): TokenizerLabConfig {
 }
 
 /** The Sorting Machine: chute + sized slots, one lit slot in world accent. */
-function SortingMachineSvg({ accent }: { accent: string }) {
+function SortingMachineSvg({ accent, reduced }: { accent: string; reduced: boolean }) {
   return (
     <svg viewBox="0 0 220 84" width="220" height="84" aria-hidden="true" focusable="false">
       {/* feed chute */}
       <polygon points="20,6 110,6 78,34 52,34" fill="none" stroke="currentColor" strokeWidth="2" />
-      {/* falling piece */}
-      <rect x="58" y="38" width="14" height="10" fill={accent} />
+      {/* falling piece — loops the chute while the machine is awake;
+          still ink under reduced motion (the lab's own hook decides) */}
+      <rect
+        x="58"
+        y="38"
+        width="14"
+        height="10"
+        fill={accent}
+        style={
+          reduced
+            ? undefined
+            : {
+                animation: `gq-piece-fall 1600ms ${TRACE.easing} infinite`,
+                transformBox: "fill-box",
+              }
+        }
+      />
       {/* sized slots */}
       {[0, 1, 2, 3].map((i) => (
         <g key={i}>
@@ -134,6 +173,7 @@ export default function TokenizerLab({
   onPredictionCommit,
 }: LabProps) {
   const config = useMemo(() => parseConfig(lab), [lab]);
+  const reducedMotion = useMergedReducedMotion();
   const restored = (initialState ?? {}) as {
     text?: string;
     predictions?: Record<string, number>;
@@ -237,6 +277,9 @@ export default function TokenizerLab({
   // attempted — before intent, a demo result is the gate working,
   // not a failure (the tier banner must not claim otherwise).
   const loadFailed = intentArmed && result !== null && kind !== "demo" && result.kind === "demo";
+  // Which pieces of the current split are fragments of a cut word —
+  // computed once per result for the chip tray's ember tint.
+  const flags = result ? fragmentFlags(text, result.tokens.map((t) => t.text)) : [];
 
   return (
     <LabShell
@@ -260,7 +303,7 @@ export default function TokenizerLab({
         onPointerDown={armIntent}
         onKeyDown={armIntent}
       >
-      <SortingMachineSvg accent={WORLD1_ACCENT} />
+      <SortingMachineSvg accent={WORLD1_ACCENT} reduced={reducedMotion} />
 
       <div style={{ margin: "12px 0" }}>
         <label htmlFor="tok-text">Text for the Sorting Machine</label>
@@ -299,24 +342,47 @@ export default function TokenizerLab({
       {result && (
         <>
           <ol
+            // A new split re-drops the tray: the key changes with the
+            // result, so each piece lands as the machine produces it
+            // (Settle — transform/opacity, staggered; still ink when
+            // the learner asked for reduced motion).
+            key={`${result.kind}:${result.count}:${text}`}
             aria-label="Tokens"
             style={{ display: "flex", flexWrap: "wrap", gap: 6, listStyle: "none", padding: 0 }}
           >
-            {result.tokens.map((t, i) => (
-              <li
-                key={i}
-                style={{
-                  border: "1px solid var(--ink-muted, #4b4f5e)",
-                  borderRadius: 4,
-                  padding: "2px 8px",
-                  fontFamily: "ui-monospace, Menlo, monospace",
-                  background: i % 2 ? "var(--surface, #fff)" : "var(--bg, #fbfaf6)",
-                }}
-              >
-                {displayToken(t.text)} <small>#{t.id}</small>
-              </li>
-            ))}
+            {result.tokens.map((t, i) => {
+              const fragment = flags[i] ?? false;
+              return (
+                <li
+                  key={i}
+                  style={{
+                    border: "1px solid var(--ink-muted, #4b4f5e)",
+                    borderRadius: 4,
+                    padding: "2px 8px",
+                    fontFamily: "ui-monospace, Menlo, monospace",
+                    background: fragment
+                      ? `color-mix(in srgb, ${WORLD1_ACCENT} 22%, var(--bg, #fbfaf6))`
+                      : i % 2
+                        ? "var(--surface, #fff)"
+                        : "var(--bg, #fbfaf6)",
+                    fontWeight: fragment ? 700 : undefined,
+                    animation: reducedMotion
+                      ? undefined
+                      : `gq-chip-in ${SETTLE.durationMs}ms ${SETTLE.easing} both`,
+                    animationDelay: reducedMotion ? undefined : `${Math.min(i * 35, 630)}ms`,
+                  }}
+                >
+                  {displayToken(t.text)} <small>#{t.id}</small>
+                </li>
+              );
+            })}
           </ol>
+          {flags.some(Boolean) && (
+            <p style={{ margin: "6px 0 0", fontSize: "0.85rem" }}>
+              Ember-tinted pieces are <strong>fragments</strong> — what is left of a word
+              the merge table could not keep whole.
+            </p>
+          )}
 
           <details>
             <summary style={LAB_SUMMARY_STYLE}>Token table (text version of the split)</summary>
@@ -366,6 +432,10 @@ export default function TokenizerLab({
                 <code>{sv.sentence}</code>
               </p>
               <ol
+                // Toggling positional information re-drops the tray:
+                // the vectors the learner just changed land as new
+                // pieces (Settle; still ink under reduced motion).
+                key={`${sv.sentence}:${positionAdded}`}
                 aria-label={`Input vectors for ${sv.sentence}`}
                 style={{ display: "flex", flexWrap: "wrap", gap: 6, listStyle: "none", padding: 0 }}
               >
@@ -377,6 +447,10 @@ export default function TokenizerLab({
                       borderRadius: 4,
                       padding: "2px 8px",
                       fontFamily: "ui-monospace, Menlo, monospace",
+                      animation: reducedMotion
+                        ? undefined
+                        : `gq-chip-in ${SETTLE.durationMs}ms ${SETTLE.easing} both`,
+                      animationDelay: reducedMotion ? undefined : `${Math.min(i * 35, 315)}ms`,
                     }}
                   >
                     {t} → [{sv.vectors[i][0].toFixed(2)}, {sv.vectors[i][1].toFixed(2)}]

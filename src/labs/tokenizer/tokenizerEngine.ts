@@ -160,3 +160,33 @@ export async function tokenizeText(
 export function displayToken(raw: string): string {
   return raw.replaceAll("Ġ", "␣");
 }
+
+const EDGE_NOISE = /^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu;
+
+/** A word or token core with edge punctuation stripped ("down." → "down"). */
+function coreForm(s: string): string {
+  return s.trim().replace(EDGE_NOISE, "");
+}
+
+/**
+ * Fragment detection for the lab's chip tray: a token is a FRAGMENT
+ * when its core is not itself a word of the text but is a proper part
+ * of one ("ization" inside "Tokenization") — the visible scar the
+ * merge table leaves. Detached punctuation is not a fragment. Mirrors
+ * the mission engine's splitBreaksAWord rule, per token.
+ */
+export function fragmentFlags(text: string, tokens: readonly string[]): boolean[] {
+  const words = new Set(
+    text
+      .trim()
+      .split(/\s+/)
+      .map(coreForm)
+      .filter((w) => w !== ""),
+  );
+  return tokens.map((t) => {
+    const core = coreForm(t);
+    if (core === "" || words.has(core)) return false;
+    for (const w of words) if (w.includes(core)) return true;
+    return false;
+  });
+}
