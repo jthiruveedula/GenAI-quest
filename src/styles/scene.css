@@ -1,0 +1,139 @@
+/*
+ * The night atlas — scene scope (rebuild Wave 1).
+ *
+ * The shipped app renders on chart paper; the owner read it as
+ * "plain paper". The rebuild's game surfaces (the living Atlas, the
+ * territory scenes, the mission player) render as ONE place: the
+ * Atlas at night — deep chart ink, glowing routes, ember-lit
+ * machines. A `.gq-scene` subtree re-scopes the design tokens to the
+ * design system's VERIFIED dark pairs (tokens.css [data-theme=dark]
+ * values, §4.3), so every token-driven component inside the scene —
+ * plates, challenges, hints, seals, labs — is re-lit without a
+ * single component edit, and contrast stays AA by construction.
+ *
+ * The scene is always night, in both app themes: it is a place, not
+ * a theme. Surfaces outside the scene keep the paper identity until
+ * later waves carry the night across the shell.
+ *
+ * Motion here is transform/opacity only, and the shell's two
+ * reduced-motion kill switches (tokens.css) flatten every animation
+ * below — the scene adds no JS-driven motion at all.
+ */
+
+.gq-scene {
+  --bg: #0d0e15;
+  --surface: #171924;
+  --ink: #f4f2ea;
+  --ink-muted: #b9bbc9;
+  --brand: #b7a6ff;
+  --on-brand: #191a24;
+  --success: #6fe08c;
+  --danger: #ff9d94;
+  --border: rgb(244 242 234 / 0.16);
+  --shadow-sheet: 0 8px 28px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+  position: relative;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgb(75 47 191 / 0.16), transparent 55%),
+    radial-gradient(90% 70% at 85% 100%, rgb(255 179 92 / 0.07), transparent 60%),
+    var(--bg);
+  color: var(--ink);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+/* Per-world scene accents — the design system's dark accent set. */
+.gq-scene[data-world="world-01"] { --accent: #ffb35c; }
+.gq-scene[data-world="world-02"] { --accent: #a3b1ff; }
+.gq-scene[data-world="world-03"] { --accent: #4fe0c3; }
+.gq-scene[data-world="world-04"] { --accent: #cda6ff; }
+.gq-scene[data-world="world-05"] { --accent: #84ccf5; }
+.gq-scene[data-world="world-06"] { --accent: #ff8fc7; }
+
+/* Contour terrain over the deep chart — the same reusable pattern as
+ * .contour, lit for night (quiet, never animated: paint cost). */
+.gq-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23888' stroke-width='1.5'%3E%3Cpath d='M-20 60C40 20 90 100 150 60s90-30 110 10'/%3E%3Cpath d='M-20 90C40 50 90 130 150 90s90-30 110 10'/%3E%3Cpath d='M-20 150c50-50 110 20 170-20s80-20 110 20'/%3E%3Cpath d='M-20 185c50-50 110 20 170-20s80-20 110 20'/%3E%3Cpath d='M60 250c10-60 80-70 90-130'/%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.05;
+}
+.gq-scene > * {
+  position: relative;
+}
+
+/* A lit instrument panel inside the scene. */
+.gq-scene-panel {
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-card);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.3),
+    0 12px 34px rgb(0 0 0 / 0.38);
+}
+
+/* Native controls inside the scene render as instruments, not as
+ * paper form fields (a UA-white textarea on deep chart is the
+ * "document" tell the rebuild exists to kill). */
+.gq-scene input:not([type="radio"]):not([type="checkbox"]):not([type="range"]),
+.gq-scene textarea,
+.gq-scene select {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-instrument);
+  padding: 0.45rem 0.6rem;
+}
+.gq-scene button {
+  color: inherit;
+}
+
+/* A completed field order: the accent soaks into the row. */
+.gq-order-done {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+
+/* An earned field note rises as it is revealed. */
+.gq-note-in {
+  animation: gq-rise var(--dur-base) var(--ease-ink) both;
+}
+
+/* The completion ritual's route ink: one stroke, Trace easing. */
+.gq-route-ink {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: gq-ink-draw var(--dur-scene) var(--ease-route) both;
+}
+@keyframes gq-ink-draw {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* Fog over uncharted territory: slow drift, transform only. */
+.gq-fog {
+  animation: gq-fog-drift 9s ease-in-out infinite alternate;
+}
+.gq-fog-slow {
+  animation: gq-fog-drift 14s ease-in-out infinite alternate-reverse;
+}
+@keyframes gq-fog-drift {
+  from { transform: translateX(-14px); }
+  to { transform: translateX(14px); }
+}
+
+/* The current waypoint's beacon. */
+.gq-beacon {
+  animation: gq-node-pulse 2.4s ease-in-out infinite;
+}
+
+/* Lit route segments breathe very slightly — the chart is alive,
+ * not blinking: opacity only, long period. */
+.gq-route-live {
+  animation: gq-route-breathe 5.6s ease-in-out infinite alternate;
+}
+@keyframes gq-route-breathe {
+  from { opacity: 0.82; }
+  to { opacity: 1; }
+}

@@ -161,6 +161,21 @@ body {
   from { transform: translateY(8px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
+/* Rebuild Wave 1 — lab choreography. A token chip drops into the tray
+ * (Settle: transform + opacity only, staggered from component code);
+ * the Sorting Machine's falling piece loops through its chute. Labs
+ * start these ONLY when their reduced-motion hook says motion is
+ * welcome; the kill switches below flatten them regardless. */
+@keyframes gq-chip-in {
+  from { transform: translateY(-8px) scale(0.92); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes gq-piece-fall {
+  0% { transform: translateY(0); opacity: 0; }
+  18% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { transform: translateY(13px); opacity: 0; }
+}
 @keyframes gq-node-pulse {
   0%, 100% { opacity: 0.35; }
   50% { opacity: 0.9; }

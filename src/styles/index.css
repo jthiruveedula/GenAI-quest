@@ -3,6 +3,7 @@
 @import "@fontsource-variable/space-grotesk";
 @import "tailwindcss";
 @import "./tokens.css";
+@import "./scene.css";
 
 /* Tailwind v4 theme bridge: utilities resolve to the design tokens, so a
  * theme switch (data-theme on <html>) restyles every utility for free. */
