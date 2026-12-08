@@ -68,5 +68,21 @@
 | fills | --ink (neutral) `#191a24` | --accent-w6 bright fill `#ff8fc7` | 8.24:1 | 4.5:1 | ✅ AA |
 | fills | #FFFFFF (white) `#ffffff` | --accent-w6 ink fill `#9c1568` | 7.72:1 | 4.5:1 | ✅ AA |
 | fills | #FFFFFF (white) `#ffffff` | --brand fill `#4b2fbf` | 8.54:1 | 4.5:1 | ✅ AA |
+| scene | --scene-ink `#ece6d6` | --scene-bg `#0f1220` | 14.95:1 | 4.5:1 | ✅ AA |
+| scene | --scene-muted `#b4ae9f` | --scene-bg `#0f1220` | 8.42:1 | 4.5:1 | ✅ AA |
+| scene | --scene-lamp `#f2b25c` | --scene-bg `#0f1220` | 10.02:1 | 4.5:1 | ✅ AA |
+| scene | --scene-brand `#b7a6ff` | --scene-bg `#0f1220` | 8.79:1 | 4.5:1 | ✅ AA |
+| scene | --scene-success `#6fe08c` | --scene-bg `#0f1220` | 11.28:1 | 4.5:1 | ✅ AA |
+| scene | --scene-danger `#ff9d94` | --scene-bg `#0f1220` | 9.31:1 | 4.5:1 | ✅ AA |
+| scene | --scene-line `#6b7194` | --scene-bg `#0f1220` | 3.91:1 | 3:1 | ✅ AA |
+| scene | --scene-ink `#ece6d6` | --scene-panel `#171b2e` | 13.67:1 | 4.5:1 | ✅ AA |
+| scene | --scene-muted `#b4ae9f` | --scene-panel `#171b2e` | 7.70:1 | 4.5:1 | ✅ AA |
+| scene | --scene-lamp `#f2b25c` | --scene-panel `#171b2e` | 9.17:1 | 4.5:1 | ✅ AA |
+| scene | --scene-brand `#b7a6ff` | --scene-panel `#171b2e` | 8.04:1 | 4.5:1 | ✅ AA |
+| scene | --scene-success `#6fe08c` | --scene-panel `#171b2e` | 10.32:1 | 4.5:1 | ✅ AA |
+| scene | --scene-danger `#ff9d94` | --scene-panel `#171b2e` | 8.52:1 | 4.5:1 | ✅ AA |
+| scene | --scene-line `#6b7194` | --scene-panel `#171b2e` | 3.58:1 | 3:1 | ✅ AA |
+| scene | --on-lamp `#0f1220` | --scene-lamp `#f2b25c` | 10.02:1 | 4.5:1 | ✅ AA |
+| scene | #191A24 (scene --on-brand) `#191a24` | --scene-brand `#b7a6ff` | 8.16:1 | 4.5:1 | ✅ AA |
 
 Notes: world fills are enumerated in their two permitted senses only (bright fill behind neutral ink; accent-ink fill behind white). Machine facing tones are not yet CSS tokens (cast sheet, M1-T9a) — tokenise them as `--facing-*` and add a ≥3:1 large-UI enumeration before they carry state.

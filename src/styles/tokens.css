@@ -64,6 +64,26 @@
   --ease-route: cubic-bezier(0.45, 0, 0.15, 1);
   /* Per-world motion personality multiplier (motion-design §2); W3 = reference. */
   --motion-scale: 1;
+
+  /* Scene palette — the game-first "night chart" (REBUILD Scope 1).
+   * One art direction for the playable waypoints: deep navy chart, warm
+   * lamp light, cream ink. A [data-scene] subtree re-points the neutral
+   * and accent tokens at these values (rule below the world rules), so
+   * every Tailwind utility and inline var() inside it re-lights without
+   * per-component forks. Theme-independent by design: the scene is a lit
+   * set, not a theme. Every text pair is AA-verified by check-contrast
+   * under the "scene" theme; --scene-line is a non-text (3:1) stroke. */
+  --scene-bg: #0f1220;
+  --scene-panel: #171b2e;
+  --scene-ink: #ece6d6;
+  --scene-muted: #b4ae9f;
+  --scene-line: #6b7194;
+  --scene-lamp: #f2b25c;
+  --scene-brand: #b7a6ff;
+  --scene-success: #6fe08c;
+  --scene-danger: #ff9d94;
+  /* Ink ON a lit lamp (lamp chips, the artefact plate). */
+  --on-lamp: #0f1220;
 }
 
 [data-theme="dark"] {
@@ -96,6 +116,36 @@
 [data-world="world-04"] { --accent: var(--accent-w4); --motion-scale: 1; }
 [data-world="world-05"] { --accent: var(--accent-w5); --motion-scale: 0.9; }
 [data-world="world-06"] { --accent: var(--accent-w6); --motion-scale: 0.85; }
+
+/* Scene context (REBUILD Scope 1): a subtree opts into the night chart.
+ * Placed AFTER the world rules — equal specificity, so source order makes
+ * the scene win when one element carries both attributes. The per-world
+ * accent inks are re-pointed at the lamp too, so a nested data-world can
+ * never resolve to a paper-weight ink on navy (custom properties compute
+ * here and inherit as values). --motion-scale is left to the world. */
+[data-scene] {
+  --bg: var(--scene-bg);
+  --surface: var(--scene-panel);
+  --ink: var(--scene-ink);
+  --ink-muted: var(--scene-muted);
+  --border: rgb(236 230 214 / 0.18);
+  --brand: var(--scene-brand);
+  --on-brand: #191a24;
+  --success: var(--scene-success);
+  --danger: var(--scene-danger);
+  --accent: var(--scene-lamp);
+  --accent-w1: var(--scene-lamp);
+  --accent-w2: var(--scene-lamp);
+  --accent-w3: var(--scene-lamp);
+  --accent-w4: var(--scene-lamp);
+  --accent-w5: var(--scene-lamp);
+  --accent-w6: var(--scene-lamp);
+  --contour-opacity: 0.05;
+  --shadow-sheet: 0 8px 28px rgb(0 0 0 / 0.5);
+  background-color: var(--bg);
+  color: var(--ink);
+  color-scheme: dark;
+}
 
 /* ------------------------------------------------------------------ */
 /* Base                                                                */

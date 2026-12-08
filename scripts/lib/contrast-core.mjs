@@ -141,6 +141,20 @@ export function enumeratePairs({ light, dark }) {
   }
   push("fills", "#FFFFFF (white)", "#ffffff", "--brand fill", light.get("--brand"), 4.5, "text");
 
+  /* Scene ("night chart", REBUILD Scope 1): a theme-independent lit set
+   * that [data-scene] re-points the neutral tokens at. Its values live in
+   * :root, so they are read from the light map, once. --scene-line is a
+   * non-text stroke (route lines, dial ticks, plane axes): large-UI 3:1. */
+  for (const bgName of ["--scene-bg", "--scene-panel"]) {
+    const bg = light.get(bgName);
+    for (const fg of ["--scene-ink", "--scene-muted", "--scene-lamp", "--scene-brand", "--scene-success", "--scene-danger"]) {
+      push("scene", fg, light.get(fg), bgName, bg, 4.5, "text");
+    }
+    push("scene", "--scene-line", light.get("--scene-line"), bgName, bg, 3, "large-ui");
+  }
+  push("scene", "--on-lamp", light.get("--on-lamp"), "--scene-lamp", light.get("--scene-lamp"), 4.5, "text");
+  push("scene", "#191A24 (scene --on-brand)", "#191a24", "--scene-brand", light.get("--scene-brand"), 4.5, "text");
+
   return pairs;
 }
 
