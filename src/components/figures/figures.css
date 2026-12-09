@@ -1,25 +1,30 @@
 /*
- * Figure plates (figure registry). Each registered concept figure
- * renders on the night-scene plate (.gq-scene) with the per-world night
- * accent. Motion is Settle (fade, drop, pop on --ease-ink) and Trace
- * (stroke draws on --ease-route) only, staggered and scaled by
- * --motion-scale. No spin, swing or needle: ruling M1-18 forbids a
- * decelerating sweep onto a winning token. Reduced motion (media query
- * or data-motion) shows the final frame, which is also the static style.
- * No margin here: the block list spaces plates with space-y utilities.
+ * Figure plates (figure registry). Every registered concept figure
+ * renders on a night plate: the dark scene ground (.gq-scene) with one
+ * lavender to purple palette on every world (tokens --fig-*). Text uses
+ * --fig-mist, --fig-lavender and --fig-violet; marks use --fig-accent
+ * and --fig-purple; --fig-purple and --fig-deep fills carry --ink text.
+ * Motion is Settle (fade, drop, pop on --ease-ink) and Trace (stroke
+ * draws on --ease-route) only, staggered and scaled by --motion-scale.
+ * No spin, swing or needle: ruling M1-18 forbids a decelerating sweep
+ * onto a winning token. Reduced motion (media query or data-motion)
+ * shows the final frame, which is also the static style. No margin
+ * here: the block list spaces plates with space-y utilities.
  */
 
-/* Default night accent; the lesson page sets data-world on an ancestor. */
+/* One night palette on every world; the plate glow is static. */
 .gq-scene.gq-figure {
-  --accent: #ffb35c;
-  border: 1px solid var(--border);
+  --accent: var(--fig-accent);
+  border: 1px solid rgb(196 181 253 / 0.22);
+  background:
+    radial-gradient(110% 80% at 50% 0%, rgb(109 79 216 / 0.14), transparent 60%),
+    radial-gradient(80% 60% at 100% 100%, rgb(75 47 191 / 0.12), transparent 65%),
+    var(--bg);
 }
-[data-world="world-01"] .gq-scene.gq-figure { --accent: #ffb35c; }
-[data-world="world-02"] .gq-scene.gq-figure { --accent: #a3b1ff; }
-[data-world="world-03"] .gq-scene.gq-figure { --accent: #4fe0c3; }
-[data-world="world-04"] .gq-scene.gq-figure { --accent: #cda6ff; }
-[data-world="world-05"] .gq-scene.gq-figure { --accent: #84ccf5; }
-[data-world="world-06"] .gq-scene.gq-figure { --accent: #ff8fc7; }
+
+.gq-figure-title {
+  color: var(--fig-lavender);
+}
 
 .gq-figure-art {
   display: block;

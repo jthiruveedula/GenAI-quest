@@ -29,7 +29,7 @@ export function FigurePlate({ block }: { block: FigureBlock }) {
   }
   return (
     <figure className="gq-scene gq-figure px-4 py-4 sm:px-5" data-figure={block.figureId}>
-      <p className="font-mono text-[0.7rem] uppercase tracking-[0.06em] text-inkmuted">
+      <p className="gq-figure-title font-mono text-[0.7rem] uppercase tracking-[0.06em]">
         Figure · {entry.title}
       </p>
       <div role="img" aria-label={block.alt} className="mt-2">

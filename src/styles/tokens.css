@@ -50,6 +50,20 @@
   --accent-w6: #9c1568; /* Magenta-plum */
   --accent: var(--accent-w1);
 
+  /* Figure plate inks. The plate is always night ([data-scene]), so these
+   * hold in both themes. Text: --fig-mist, --fig-lavender, --fig-violet.
+   * Marks: --fig-accent, --fig-purple. Fills: --fig-purple and --fig-deep
+   * carry --ink text; mist to accent fills carry --bg text.
+   * --fig-plate-lit is the brightest point of the plate glow (contrast
+   * checks only). */
+  --fig-mist: #ddd6fe;
+  --fig-lavender: #c4b5fd;
+  --fig-violet: #a78bfa;
+  --fig-accent: #8b6cf0;
+  --fig-purple: #6c4fd7;
+  --fig-deep: #4b2fbf;
+  --fig-plate-lit: #1c1838;
+
   /* Typography (design-system §5). Display = serif (Georgia stack, system
    * fonts: zero load, zero CLS) for h1/h2; body/UI = Space Grotesk with a
    * metric-matched fallback (see index.css @font-face) so the swap does

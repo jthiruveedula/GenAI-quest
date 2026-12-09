@@ -29,3 +29,9 @@ This file is the live state: every session updates it before it stops.
 - Branch created Dec 8, 2026 from main @ v1.2.2 (live site stays v1.2.2).
 - Next: Scope 1.
 - Blockers: none.
+
+## Concept figures
+The seven concept figures (w1-l1, l2, l4, l5, l6, w2-l1, l2) are ported from
+PR #24 onto main: `src/components/figures/`, one lavender palette (`--fig-*`)
+on a `[data-scene]` plate, shown on the standard player and the game-first
+level page. Each plate reads its drawn values to screen readers.

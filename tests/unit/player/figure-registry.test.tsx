@@ -5,9 +5,9 @@
  * the block alt text, an aria-hidden drawing and the visible caption. An
  * unregistered figureId keeps the dashed instrument frame with the alt
  * text as the visible reading. The registry lookup ignores inherited
- * object keys, ConceptBlocks routes figure blocks to the plate, and the
- * plate stylesheet keeps Still Ink (reduced motion shows the final frame)
- * and ruling M1-18 (no spin).
+ * object keys, ConceptBlocks and the game-first level page route figure
+ * blocks to the plate, and the plate stylesheet keeps Still Ink (reduced
+ * motion shows the final frame) and ruling M1-18 (no spin).
  */
 
 import { createElement, type ReactElement } from "react";
@@ -90,5 +90,13 @@ describe("figures.css motion contract", () => {
   it("M1-18: no keyframe rotates (no spin, swing or needle)", () => {
     expect(css).toContain("@keyframes");
     expect(css).not.toMatch(/rotate/);
+  });
+});
+
+describe("game-first level page", () => {
+  it("renders a plate for every figure block of the level concept", () => {
+    const src = readFileSync(new URL("../../../src/pages/GameFirstLevelPage.tsx", import.meta.url), "utf8");
+    expect(src).toContain('b.kind === "figure"');
+    expect(src).toMatch(/figureBlocks\.map\(\(block, i\) => \(\s*<FigurePlate [^>]*block=\{block\} \/>/);
   });
 });
