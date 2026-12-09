@@ -165,6 +165,43 @@ describe("L1 config — prototype equivalence", () => {
   }
 });
 
+describe("demo emissions — the machine idling earns nothing", () => {
+  // The real lab trail opens [selected-table emission, demo
+  // re-split of the same text, real split]: the demo step is the
+  // intent gate, not play. (Found by the Wave 1 e2e: the shipped
+  // prototype's L2 orders phantom-completed on load.)
+  const demoIdle = facts({ tokenizer: "demo" });
+
+  it("L1: a gpt2→demo transition completes no order", () => {
+    const config = missionForLevel("w1-l1")!;
+    expect(deriveMissionGoals(config, [idle, demoIdle], false)).toEqual({
+      fed: false,
+      broken: false,
+      called: false,
+    });
+  });
+
+  it("L2: demo is not the second table", () => {
+    const config = missionForLevel("w1-l2")!;
+    expect(deriveMissionGoals(config, [idle, demoIdle], false)["two-tables"]).toBe(false);
+    // …but a REAL second table on the same text is.
+    const real = [idle, demoIdle, facts({ tokenizer: "bert" })];
+    expect(deriveMissionGoals(config, real, false)["two-tables"]).toBe(true);
+  });
+
+  it("the prototype's deriveMicroGoals agrees on the phantom trail", () => {
+    const trail: LabFacts[] = [
+      { text: idle.text, tokenizer: "gpt2", tokenCount: 10, tokens: idle.tokens },
+      { text: idle.text, tokenizer: "demo", tokenCount: 10, tokens: idle.tokens },
+    ];
+    expect(deriveMicroGoals(trail, false)).toEqual({
+      fed: false,
+      broken: false,
+      called: false,
+    });
+  });
+});
+
 describe("L2 orders — predict the split", () => {
   const config = missionForLevel("w1-l2")!;
 

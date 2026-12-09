@@ -98,6 +98,15 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
 
   const progressRef = useRef(progress);
   const labRecordedRef = useRef(false);
+  // Whether the lab was ALREADY charted when this session began —
+  // captured at the session's first emission, BEFORE that emission
+  // charts the lab itself. The mission's return-visit restore reads
+  // this, never the live flag: the live flag flips true on the first
+  // emission of a FIRST visit too, and a restore keyed on it would
+  // mark the machine-worked orders complete before the learner has
+  // touched anything (the prototype's latent flaw, found by the
+  // Wave 1 L3 e2e: "Feed the machine" read complete on load).
+  const entryLabCompletedRef = useRef<boolean | null>(null);
   useEffect(() => {
     progressRef.current = progress;
   }, [progress]);
@@ -136,6 +145,12 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
       if (!levelId) return;
       const lvl = getLevel(levelId);
       if (!lvl) return;
+      if (entryLabCompletedRef.current === null) {
+        entryLabCompletedRef.current = getLevelState(
+          progressRef.current,
+          lvl.id,
+        ).labCompleted;
+      }
       const today = localToday();
       let nextProgress = completeLab(progressRef.current, lvl.id, lvl.contentVersion).progress;
       nextProgress = applyActivityToStreak(nextProgress, today, "lab-attempt");
@@ -245,12 +260,13 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
   );
   // A return visit restores the mission honestly: a charted waypoint
   // was played, called, and proved — its orders read complete and its
-  // notes stay earned. A lab charted on an earlier expedition restores
-  // the orders the engine's record can actually prove (restore:
-  // "lab"); the rest re-earn in play, exactly as the lab does.
+  // notes stay earned. A lab charted on an EARLIER expedition (the
+  // entry snapshot, not the live flag) restores the orders the
+  // engine's record can actually prove (restore: "lab"); the rest
+  // re-earn in play, exactly as the lab does.
   const goals: MissionGoals = passed
     ? Object.fromEntries(config.orders.map((o) => [o.id, true] as const))
-    : state.labCompleted
+    : entryLabCompletedRef.current === true
       ? {
           ...derivedGoals,
           ...Object.fromEntries(

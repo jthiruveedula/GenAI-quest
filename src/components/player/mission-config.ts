@@ -98,20 +98,42 @@ export function playedEmissions(
   return trail.slice(1);
 }
 
+/**
+ * The merge table an emission really used, for mission purposes.
+ * The tokenizer lab emits "demo" while its intent gate is unarmed —
+ * the demo engine re-splits the SAME text under the SAME selected
+ * table, so a gpt2→demo transition in the trail is the machine
+ * idling, not the learner switching tables. Demo emissions carry no
+ * table identity (null); only real tables (gpt2 / bert) count.
+ */
+export function canonTable(f: MissionFacts): string | null {
+  return f.tokenizer === "" || f.tokenizer === "demo" ? null : f.tokenizer;
+}
+
+/** An emission is the learner's play when it changes the text or the real table. */
+function isPlay(baseline: MissionFacts, f: MissionFacts): boolean {
+  if (f.text !== baseline.text) return true;
+  const a = canonTable(baseline);
+  const b = canonTable(f);
+  return a !== null && b !== null && a !== b;
+}
+
 /** The learner changed the text or switched the merge table. */
 export function fedMachine(trail: readonly MissionFacts[]): boolean {
   const baseline = trail[0];
   if (baseline === undefined) return false;
-  return playedEmissions(trail).some(
-    (f) => f.text !== baseline.text || f.tokenizer !== baseline.tokenizer,
-  );
+  return playedEmissions(trail).some((f) => isPlay(baseline, f));
 }
 
 /** A split the learner's own play produced cut a word into pieces. */
 export function brokeAWord(trail: readonly MissionFacts[]): boolean {
+  const baseline = trail[0];
+  if (baseline === undefined) return false;
   return (
     fedMachine(trail) &&
-    playedEmissions(trail).some((f) => splitBreaksAWord(f.text, f.tokens))
+    playedEmissions(trail).some(
+      (f) => isPlay(baseline, f) && splitBreaksAWord(f.text, f.tokens),
+    )
   );
 }
 
@@ -290,19 +312,18 @@ const W1_L2: MissionConfig = {
       instruction:
         "Run one text through both merge tables — GPT-2 (BPE) and BERT (WordPiece) — without changing the text between them.",
       check: (trail) =>
-        // One text, two tables: a PLAYED emission whose text also
-        // appears under a different merge table somewhere in the
-        // trail (the baseline may be the other side of the pair —
-        // switching tables on the starter text is the learner's act).
-        playedEmissions(trail).some((a) =>
-          trail.some(
-            (b) =>
-              b.text === a.text &&
-              b.tokenizer !== a.tokenizer &&
-              a.tokenizer !== "" &&
-              b.tokenizer !== "",
-          ),
-        ),
+        // One text, two REAL tables: a played emission whose text
+        // also appears under a different real merge table somewhere
+        // in the trail (the baseline may be the other side of the
+        // pair — switching tables on the starter text is the
+        // learner's act). Demo emissions carry no table (canonTable).
+        playedEmissions(trail).some((a) => {
+          const ta = canonTable(a);
+          return (
+            ta !== null &&
+            trail.some((b) => b.text === a.text && canonTable(b) !== null && canonTable(b) !== ta)
+          );
+        }),
     },
   ],
   notes: [

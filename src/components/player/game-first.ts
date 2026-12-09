@@ -167,10 +167,24 @@ export function deriveMicroGoals(
 ): MicroGoalState {
   const baseline = facts[0];
   const played = baseline === undefined ? [] : facts.slice(1);
-  const fed =
-    baseline !== undefined &&
-    played.some((f) => f.text !== baseline.text || f.tokenizer !== baseline.tokenizer);
-  const broken = fed && played.some((f) => splitBreaksAWord(f.text, f.tokens));
+  // A "demo" emission is the intent gate idling (the lab re-splits
+  // the same text under the same selected table before the real
+  // engine loads) — it is not a table switch, and its split is not
+  // the learner's play. Play = a text change, or a switch between
+  // two REAL tables. (Rebuild Wave 1 found the phantom: on a real
+  // trail the idle gpt2→demo transition completed `fed` untouched.)
+  const tableOf = (f: LabFacts): string | null =>
+    f.tokenizer === "" || f.tokenizer === "demo" ? null : f.tokenizer;
+  const isPlay = (f: LabFacts): boolean => {
+    if (baseline === undefined) return false;
+    if (f.text !== baseline.text) return true;
+    const a = tableOf(baseline);
+    const b = tableOf(f);
+    return a !== null && b !== null && a !== b;
+  };
+  const fed = baseline !== undefined && played.some(isPlay);
+  const broken =
+    fed && played.some((f) => isPlay(f) && splitBreaksAWord(f.text, f.tokens));
   return { fed, broken, called: predictionCommitted };
 }
 
