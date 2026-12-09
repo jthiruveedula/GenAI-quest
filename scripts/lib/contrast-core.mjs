@@ -141,6 +141,33 @@ export function enumeratePairs({ light, dark }) {
   }
   push("fills", "#FFFFFF (white)", "#ffffff", "--brand fill", light.get("--brand"), 4.5, "text");
 
+  /* Figure plates (figures.css) are always night, so the --fig-* inks sit
+   * on the dark ground in both themes. The --fig-* tokens live in :root
+   * only; the ground is the dark --bg and --surface plus --fig-plate-lit,
+   * the brightest point of the plate glow. Text inks need 4.5:1; marks
+   * (strokes, dots) are large UI and need 3:1. */
+  const plateGrounds = [
+    ["--bg (night)", dark.get("--bg")],
+    ["--surface (night)", dark.get("--surface")],
+    ["--fig-plate-lit", light.get("--fig-plate-lit")],
+  ];
+  for (const [bgName, bgValue] of plateGrounds) {
+    for (const ink of ["--fig-mist", "--fig-lavender", "--fig-violet"]) {
+      push("figure plate", ink, light.get(ink), bgName, bgValue, 4.5, "text");
+    }
+    for (const mark of ["--fig-accent", "--fig-purple"]) {
+      push("figure plate", mark, light.get(mark), bgName, bgValue, 3, "large-ui");
+    }
+  }
+  /* Plate fills in their permitted senses: --fig-purple and --fig-deep
+   * behind night ink; --fig-mist to --fig-accent behind the night ground. */
+  for (const fill of ["--fig-purple", "--fig-deep"]) {
+    push("figure plate", "--ink (night)", dark.get("--ink"), `${fill} fill`, light.get(fill), 4.5, "text");
+  }
+  for (const fill of ["--fig-mist", "--fig-lavender", "--fig-violet", "--fig-accent"]) {
+    push("figure plate", "--bg (night)", dark.get("--bg"), `${fill} fill`, light.get(fill), 4.5, "text");
+  }
+
   return pairs;
 }
 

@@ -117,6 +117,8 @@ this handoff file.
    other concept blocks, never appear in Levels 1–3. On `fig-registry` both
    figures are registered and draw (unit-tested), but this page still does
    not render them; that needs a player change.
+   Fixed on `fig-registry` in a second commit, which the owner approved in
+   chat on Dec 9; see Figure registry below.
 8. **Minor: validator false positive.** `lab-config-unknown-key` fires for
    w1-l1's `starterText`, which `src/labs/tokenizer/TokenizerLab.tsx:117`
    reads; `KNOWN_CONFIG_KEYS` in `scripts/lib/content-core.mjs` lacks it.
@@ -128,6 +130,9 @@ this handoff file.
     (W1 L4 onward, W2 onward) render on the paper or dark app theme
     (`src/pages/LevelPlayerPage.tsx:256,291`, `src/pages/BossPlayerPage.tsx:203,344`).
     Scope 2 already plans to carry the scene there.
+    Figures only: on `fig-registry` every plate is now the same night plate
+    with one lavender-to-purple palette (owner direction, Dec 9: keep the
+    background dark). The page split itself is unchanged.
 11. **Minor: stale comment.** `src/components/player/ConceptBlocks.tsx:9`
     names `figure-registry-unavailable`; the validator rule is
     `figure-registry-unimplemented`. Fixed on branch `fig-registry`: the rule
@@ -165,8 +170,10 @@ this handoff file.
 
 ## Figure registry
 Branch `fig-registry`, cut from `rebuild-creative` @ 95db7db (the QA commit),
-Dec 9, 2026, in `~/genai-quest-rebuild`. Fixes defects 9 and 11. Mission
-configs untouched; one line into the player (see Judgment call).
+Dec 9, 2026, in `~/genai-quest-rebuild`. The first commit fixes defects 9
+and 11; the second fixes defect 7 and moves every plate to one night palette
+(see Second commit). Mission configs untouched; the player changes are
+listed under Judgment call.
 
 ### What was built
 - `src/components/figures/registry.ts`: one `REGISTRY` map from `figureId` to
@@ -177,9 +184,10 @@ configs untouched; one line into the player (see Judgment call).
   with the block's alt text as its accessible name (the SVG itself is
   `aria-hidden`), and the caption below. An unregistered id keeps the old
   dashed alt-text frame, so a figure block never goes blank.
-- `figures.css`: plate border plus one accent per world, keyed on the
-  player's `data-world` (W1 amber, W2 periwinkle, W3 mint, W4 lilac, W5 sky,
-  W6 rose); art max 440 px wide, mono labels.
+- `figures.css`: plate border and accent, art max 440 px wide, mono labels.
+  The first commit keyed one accent per world on the player's `data-world`
+  (W1 amber, W2 periwinkle, W3 mint, W4 lilac, W5 sky, W6 rose); the second
+  replaced them with one lavender-to-purple palette.
 - Seven SVG figures plus `figureKit.ts` (shared geometry helpers):
 
 | figureId | Level | Drawing |
@@ -209,8 +217,12 @@ configs untouched; one line into the player (see Judgment call).
 The assignment says not to touch the player, but figure blocks render only
 through `src/components/player/ConceptBlocks.tsx`, so no figure can appear
 without it. Its `figure` case now returns `<FigurePlate block={block} />`
-(one import, one case, the header comment). No other player, page or mission
-file changed.
+(one import, one case, the header comment). The first commit changed no
+other player, page or mission file.
+
+The second commit adds one more, approved by the owner in chat on Dec 9:
+`src/pages/GameFirstLevelPage.tsx` renders the level's figure blocks
+(defect 7). `GameFirstMission.tsx` and the mission configs are untouched.
 
 ### Validator
 - `parseRegisteredFigures` in `scripts/lib/content-core.mjs` reads the
@@ -223,7 +235,7 @@ file changed.
 - `npm run validate`: warnings 8 to 1; only defect 8's
   `lab-config-unknown-key` remains.
 
-### Tests: 25 new (852 to 877)
+### Tests (first commit): 25 new (852 to 877)
 - `tests/unit/content/validate.test.ts`: registry-unavailable warning,
   registered id passes, `parseRegisteredFigures` (3 tests).
 - `tests/unit/content/figure-registry.test.ts`: parsed keys equal the runtime
@@ -236,7 +248,7 @@ file changed.
   routes figure blocks to the plate; `figures.css` keeps its Still Ink and
   motion-token contract.
 
-### Gates on `fig-registry`: all pass
+### Gates on `fig-registry` (first commit): all pass
 Final run, after the visual-review fixes below; every gate exits 0.
 
 | Gate | Result |
@@ -254,7 +266,7 @@ The first e2e run exited 1: its `vite preview` web server would not start
 while the visual-check preview of the same project was running. With that
 server stopped, e2e passed 26 of 26. Environment, not product.
 
-### Visual check
+### Visual check (first commit)
 Preview build, built-in browser, the five figures that render today (w1-l4,
 w1-l5, w1-l6, w2-l1, w2-l2); w1-l1 and w1-l2 are covered by the unit tests
 only (defect 7).
@@ -289,10 +301,45 @@ only (defect 7).
   precached old build until the update prompt is accepted. By design, not a
   defect.
 
+### Second commit: night palette and the game-first path
+Owner direction in chat, Dec 9: better visuals, keep the background dark, and
+use lavender to a slightly darker purple on top. The owner approved the
+game-first page change in chat the same day.
+- Palette: `--fig-*` tokens in `src/styles/tokens.css` (`:root`): mist
+  #ddd6fe, lavender #c4b5fd, violet #a78bfa, accent #8b6cf0, purple #6d4fd8,
+  deep #4b2fbf, and `--fig-plate-lit` #1c1838 (the brightest point of the
+  plate glow). `figures.css` sets every plate's `--accent` to `--fig-accent`,
+  draws a lavender hairline border and a purple glow over the night ground,
+  and colors the plate title lavender. The per-world accents are gone: every
+  plate looks the same in every world and app theme.
+- Roles, enforced by `check-contrast` (new "figure plate" group in
+  `scripts/lib/contrast-core.mjs`, 21 pairs; 86 in all, all pass):
+  - text inks mist, lavender, violet need 4.5:1 on the night `--bg`,
+    `--surface` and `--fig-plate-lit`; lowest 6.24 (violet on plate-lit);
+  - marks accent and purple need 3:1; lowest 3.04 (purple on plate-lit);
+  - fills: purple and deep take night `--ink` text (4.98, 7.62); mist to
+    accent take night `--bg` text (lowest 5.04 on accent).
+- Defect 7 fixed: `GameFirstLevelPage` renders every figure block of the
+  level concept after the field notes, in a "Concept figures" section,
+  through `FigurePlate`. w1-l1 now shows `next-token-dial` and w1-l2 shows
+  `sorting-machine`.
+- Tests: 1 new (877 to 878), in `tests/unit/player/figure-registry.test.tsx`:
+  the game-first page maps its figure blocks to `FigurePlate`.
+  `tests/unit/content/contrast.test.ts` now expects the "figure plate" group.
+- Check: headless Chromium at 390×844 with reduced motion, progress seeded
+  through w2-l1. All 7 figures render on their level pages with accent
+  #8b6cf0 and title rgb(196, 181, 253); no console errors.
+- Gates: all exit 0. `npm test` 60 files, 878 tests; validate and validate --release 54 levels, 1 warning (defect 8); build entry JS 138.22 KB gz, CSS 7.89 KB gz; size-limit 136.47 of 200 KB gz and 7.79 of 30 KB gz; e2e 26 of 26; lint, typecheck, check-links, check-contrast (86 pairs) and check-motion (76 files) pass; audit 4 moderate (defect 12).
+- Deferred, per the owner ("push for now"): the inside of the seven SVGs
+  keeps its own fills and only picks up the new accent through `--accent`;
+  moving those fills onto the lavender ramp, and raising the label size, is
+  a follow-up.
+
 ### Still open
-- w1-l1 and w1-l2 figures are registered but hidden: `GameFirstLevelPage`
-  does not render them (defect 7). Showing them needs a player change.
 - From W1 L4 on, the dark plate sits on the paper page until Scope 2 carries
-  the scene there (defect 10). In dark theme the plate matches the page and
-  only its border sets it apart.
-- The SVG scales with the column, so labels shrink to 10.1 px at 390 px wide.
+  the scene there (defect 10, page level). In dark theme the plate matches
+  the page and only its lavender border sets it apart.
+- The SVG scales with the column, so labels shrink to 10.1 px at 390 px wide
+  (fontSize 10 in a 320-unit viewBox). Target: 11 minimum, 12 for primary
+  labels.
+- Figure internals are not yet on the lavender ramp (see Second commit).
