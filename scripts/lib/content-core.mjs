@@ -119,19 +119,21 @@ const GENERIC_CONFIG_KEYS = new Set([
 ]);
 
 /**
- * Parse the registered lab types out of `src/labs/registry.ts` source.
- * The registry is TypeScript and this module is plain ESM, so the CLI
- * cannot import REGISTERED_LAB_TYPES directly; instead this reads the
+ * Take the top-level keys of the `const REGISTRY = { ... }` table in a
+ * TypeScript registry module (the lab registry and the figure
+ * registry). The registries are TypeScript and this module is plain
+ * ESM, so the CLI cannot import them directly; instead this reads the
  * REGISTRY object literal — the actual registration table — and takes
- * its top-level keys. (The previous implementation substring-searched
- * the whole file against a second hardcoded list: a commented-out or
- * merely mentioned type passed, and a genuinely registered new type
- * missing from the list false-failed. Code review M-3.) Registry
- * entries are formatted one per line as `  "lab-type": {`; the parse
- * is scoped to the REGISTRY block and accepts only keys at that
- * position. Returns null when no REGISTRY block is found.
+ * its top-level keys. (The previous lab implementation substring-
+ * searched the whole file against a second hardcoded list: a
+ * commented-out or merely mentioned type passed, and a genuinely
+ * registered new type missing from the list false-failed. Code review
+ * M-3.) Registry entries are formatted one per line as `  "key": {`;
+ * the parse is scoped to the REGISTRY block and accepts only keys at
+ * that position. Returns null when the source is not a string or no
+ * REGISTRY block is found.
  */
-export function parseRegisteredLabs(source) {
+function parseRegistryKeys(source) {
   if (typeof source !== "string") return null;
   const start = source.indexOf("const REGISTRY");
   if (start === -1) return null;
@@ -152,6 +154,21 @@ export function parseRegisteredLabs(source) {
   const keys = [];
   for (const m of block.matchAll(/^ {2}"([^"]+)": \{/gm)) keys.push(m[1]);
   return keys;
+}
+
+/** The registered lab types, from `src/labs/registry.ts` source (see parseRegistryKeys). */
+export function parseRegisteredLabs(source) {
+  return parseRegistryKeys(source);
+}
+
+/**
+ * The registered figureIds, from `src/components/figures/registry.ts`
+ * source (see parseRegistryKeys). That registry maps each content
+ * figureId to the component that draws it; validateContentSet checks
+ * every figure block against these keys (rule figure-unknown).
+ */
+export function parseRegisteredFigures(source) {
+  return parseRegistryKeys(source);
 }
 
 const DIFFICULTY_RANK = { beginner: 0, intermediate: 1, advanced: 2, expert: 3 };
@@ -267,10 +284,12 @@ function idWorldNum(id) {
  * @param {Date}    [options.now]      "Today" for the World-5 freshness rule.
  * @param {string[]} [options.registeredLabs]  Lab types with a registered
  *        component. Omit/null = registry not available (rule warns).
- * @param {string[]} [options.knownFigures]    Known figureIds from a real
- *        figure registry. No figure registry exists in the app yet, so
- *        the CLI never supplies this — figure blocks then warn
- *        `figure-registry-unimplemented` (code review M-3).
+ * @param {string[]} [options.knownFigures]    figureIds registered in
+ *        src/components/figures/registry.ts (parseRegisteredFigures);
+ *        a figure block whose figureId is missing is an error
+ *        (figure-unknown). Omit/null = registry not available: figure
+ *        blocks warn `figure-registry-unavailable` and the check is
+ *        skipped (code review M-3).
  * @returns {{errors: object[], warnings: object[]}}
  */
 export function validateContentSet(input, options = {}) {
@@ -631,7 +650,7 @@ export function validateContentSet(input, options = {}) {
             errors.push(err(file, `concept.blocks.${i}.figureId`, "figure-unknown", `figureId ${b.figureId} has no registered figure component`));
           }
         } else {
-          warnings.push(err(file, `concept.blocks.${i}.figureId`, "figure-registry-unimplemented", `figure registry is UNIMPLEMENTED — no figure registry exists in the app (figure blocks render their alt text in a dashed frame), so figureId "${b.figureId}" is verified against nothing. This warning is the honest state of the check (code review M-3): wiring a real registry is what turns this into the figure-unknown error.`));
+          warnings.push(err(file, `concept.blocks.${i}.figureId`, "figure-registry-unavailable", `src/components/figures/registry.ts not present or unparseable — figure registration check skipped for figureId "${b.figureId}"`));
         }
       }
     });

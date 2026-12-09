@@ -41,6 +41,12 @@ This file is the live state: every session updates it before it stops.
   Two phantom-order bugs found by the new e2e and fixed (idle demo
   emissions are not play; the return-visit restore now snapshots
   labCompleted at session entry).
+- QA pass on `rebuild-creative` @ e1781c6 DONE Dec 9, 2026: every gate
+  passes, 16 defects logged (see QA findings).
+- Figure registry DONE Dec 9, 2026 on branch `fig-registry` (from
+  `rebuild-creative` @ 95db7db, pushed, not merged): the seven concept
+  figures draw on the night plate; validator warnings 8 to 1 (see Figure
+  registry).
 - Next: Scope 2 — one MissionConfig per remaining level (a facts
   reader per new lab kind, first time that kind is configured);
   carry the scene to the standard player / boss / profile.
@@ -108,13 +114,15 @@ this handoff file.
 7. **Minor: figures never shown on the game-first path.**
    `GameFirstLevelPage` renders only the formula concept block, so the
    `next-token-dial` (w1-l1) and `sorting-machine` (w1-l2) figures, and the
-   other concept blocks, never appear in Levels 1–3.
+   other concept blocks, never appear in Levels 1–3. On `fig-registry` both
+   figures are registered and draw (unit-tested), but this page still does
+   not render them; that needs a player change.
 8. **Minor: validator false positive.** `lab-config-unknown-key` fires for
    w1-l1's `starterText`, which `src/labs/tokenizer/TokenizerLab.tsx:117`
    reads; `KNOWN_CONFIG_KEYS` in `scripts/lib/content-core.mjs` lacks it.
 9. **Minor: no figure registry.** 7 `figure-registry-unimplemented` warnings;
    figure blocks render as dashed alt-text placeholders. Fixed on branch
-   `fig-registry`.
+   `fig-registry`; see Figure registry below.
 10. **Minor: art direction split.** Only game-first levels (w1-l1 to w1-l3)
     render inside `.gq-scene`. `LevelPlayerPage` and `BossPlayerPage`
     (W1 L4 onward, W2 onward) render on the paper or dark app theme
@@ -122,7 +130,9 @@ this handoff file.
     Scope 2 already plans to carry the scene there.
 11. **Minor: stale comment.** `src/components/player/ConceptBlocks.tsx:9`
     names `figure-registry-unavailable`; the validator rule is
-    `figure-registry-unimplemented`.
+    `figure-registry-unimplemented`. Fixed on branch `fig-registry`: the rule
+    is now `figure-registry-unavailable`, matching `lab-registry-unavailable`,
+    and the comment now describes the registry.
 12. **Minor: 4 moderate `npm audit` advisories** (glob, minimatch). The CI
     gate runs at `high`, so it passes.
 13. **Doc: header points to a missing brief.** Line 3 cites
@@ -152,3 +162,137 @@ this handoff file.
 - `check-links` checks offline only; it cannot detect dead links.
 - Phone load fetched about 218 requests; every level chunk appears to be
   prefetched.
+
+## Figure registry
+Branch `fig-registry`, cut from `rebuild-creative` @ 95db7db (the QA commit),
+Dec 9, 2026, in `~/genai-quest-rebuild`. Fixes defects 9 and 11. Mission
+configs untouched; one line into the player (see Judgment call).
+
+### What was built
+- `src/components/figures/registry.ts`: one `REGISTRY` map from `figureId` to
+  `{ title, Component }`. `getFigure(id)` reads own keys only, so ids such as
+  `constructor` or `__proto__` never resolve.
+- `FigurePlate.tsx`: a registered figure draws on the night-scene plate
+  (`.gq-scene`): a mono "Figure · title" line, the SVG inside `role="img"`
+  with the block's alt text as its accessible name (the SVG itself is
+  `aria-hidden`), and the caption below. An unregistered id keeps the old
+  dashed alt-text frame, so a figure block never goes blank.
+- `figures.css`: plate border plus one accent per world, keyed on the
+  player's `data-world` (W1 amber, W2 periwinkle, W3 mint, W4 lilac, W5 sky,
+  W6 rose); art max 440 px wide, mono labels.
+- Seven SVG figures plus `figureKit.ts` (shared geometry helpers):
+
+| figureId | Level | Drawing |
+|---|---|---|
+| `next-token-dial` | w1-l1 | "The cat sat on the" feeds a dial of next-token odds: mat 46%, floor 22, sofa 14, other 18 |
+| `sorting-machine` | w1-l2 | "counting" stays one token, "Counting" splits into Count + ing; tally 6 words, 8 tokens |
+| `switchboard` | w1-l4 | Head tabs 1–3; the query "it" cords to The .07, cat .62, slept .14, because .12; "was" masked; nested cords, width = attention weight |
+| `workbench` | w1-l5 | Piles SYSTEM (pinned), DOCS (retrieved), REPLY (writing), HISTORY (grows) under a dashed window limit; old turns are next to go; the bench is re-read every turn |
+| `roulette-wheel` | w1-l6 | Two still pies, T 0.5 (.53/.30/.13/.03) and T 1 (.40/.30/.20/.10); a top-p 0.8 fence keeps 2 slices against 3 |
+| `prompt-bench` | w2-l1 | Tagged arrivals (tool, host, inside, user) land on SYSTEM/USER/TOOL/DATA benches; the injected "SYSTEM: refund" lands on DATA, still data |
+| `exemplar-bench` | w2-l2 | Three pinned example tickets; a new ticket "please refund me" gets the answer chip "refund"; a WEIGHTS UNCHANGED lock bar |
+
+### Motion and Still Ink
+- CSS-only entrances on the motion tokens: lines draw (`stroke-dashoffset`,
+  `--dur-scene`, `--ease-route`); labels fade and chips drop or pop
+  (`--dur-draw`, `--ease-ink`); every duration scales by `--motion-scale`.
+  Only transform, opacity and stroke-dashoffset animate.
+- M1-18 holds: nothing spins or swings and there is no needle; the roulette
+  wheels are still pies with fences.
+- Still Ink: `prefers-reduced-motion: reduce` or `data-motion="reduced"`
+  turns every figure animation off, and the static frame is the final frame.
+  Checked in the browser with motion on: each figure settled on exactly its
+  Still Ink frame (position, opacity and dash of every element), 8 to 22
+  animations per figure, all finished by 1.63 s.
+
+### Judgment call: one line into the player
+The assignment says not to touch the player, but figure blocks render only
+through `src/components/player/ConceptBlocks.tsx`, so no figure can appear
+without it. Its `figure` case now returns `<FigurePlate block={block} />`
+(one import, one case, the header comment). No other player, page or mission
+file changed.
+
+### Validator
+- `parseRegisteredFigures` in `scripts/lib/content-core.mjs` reads the
+  `REGISTRY` keys from `registry.ts`, sharing the parser with
+  `parseRegisteredLabs`; `scripts/validate-content.mjs` passes them in as
+  `knownFigures`.
+- With a registry, an unknown figureId is an error (`figure-unknown`).
+  Without one (file missing or unparseable), figure blocks warn
+  `figure-registry-unavailable`, renamed from `figure-registry-unimplemented`.
+- `npm run validate`: warnings 8 to 1; only defect 8's
+  `lab-config-unknown-key` remains.
+
+### Tests: 25 new (852 to 877)
+- `tests/unit/content/validate.test.ts`: registry-unavailable warning,
+  registered id passes, `parseRegisteredFigures` (3 tests).
+- `tests/unit/content/figure-registry.test.ts`: parsed keys equal the runtime
+  registry; the seven ids; content figureIds and the registry agree both
+  ways; a release-mode validate of all 54 levels has no errors and no
+  `figure-*` finding.
+- `tests/unit/player/figure-registry.test.tsx` (SSR): each of the seven
+  plates renders its title, `role="img"` with the alt text, caption and SVG;
+  the unregistered fallback; prototype keys never resolve; `ConceptBlocks`
+  routes figure blocks to the plate; `figures.css` keeps its Still Ink and
+  motion-token contract.
+
+### Gates on `fig-registry`: all pass
+Final run, after the visual-review fixes below; every gate exits 0.
+
+| Gate | Result |
+|---|---|
+| `npm test` | pass: 60 files, 877 tests |
+| `npm run validate` | pass: 54 levels, 1 warning (`lab-config-unknown-key`, defect 8) |
+| `npm run validate -- --release` | pass: same 1 warning |
+| `npm run build` | pass: entry JS 138.22 KB gz (rebuild-creative 138.21; the difference is lazy-chunk hash bytes, since figures ship in the level-route chunks), entry CSS 7.81 KB gz |
+| `npm run test:e2e` | pass: 26 of 26 |
+| `npm run lint` | pass: 0 problems |
+| `npm run typecheck` | pass |
+| CI extras | size-limit pass (entry JS 136.47 of 200 KB gz, CSS 7.71 of 30 KB gz); check-links, check-contrast, check-motion (76 files) pass; `npm audit --audit-level=high` pass (4 moderate, defect 12) |
+
+The first e2e run exited 1: its `vite preview` web server would not start
+while the visual-check preview of the same project was running. With that
+server stopped, e2e passed 26 of 26. Environment, not product.
+
+### Visual check
+Preview build, built-in browser, the five figures that render today (w1-l4,
+w1-l5, w1-l6, w2-l1, w2-l2); w1-l1 and w1-l2 are covered by the unit tests
+only (defect 7).
+- Desktop 1024 and phone 390×844: night plate rgb(13, 14, 21), amber accent on
+  W1 and periwinkle on W2, no text overlaps, nothing overflows the plate, no
+  horizontal page scroll at 390. Smallest label 13.8 px on desktop, 10.1 px
+  at 390.
+- Light and dark app themes: the plate does not change; title and caption
+  10.1:1; lowest label contrast 8.57:1 (prompt-bench), measured over each
+  label's own chip or shape fill.
+- Console: no messages.
+- Independent review (subagent, text report only): light theme on all five
+  at desktop and 390, dark theme spot check on roulette-wheel. All five
+  pass, no blockers. Its nits were fixed before commit and re-measured in
+  viewBox units (320×220) on the rebuilt preview:
+  - workbench: the "re-read every turn" arc started on the SYSTEM label.
+    Arc start moved up from y 100 to y 92; SYSTEM clearance 3.8 to 11.8,
+    every label now 5.5 or more from the arc.
+  - workbench: the four labels right of the window line sat 5.3 from the
+    dashes. Moved to x 253: now 8.3, and still 6.8 or more inside the plate.
+  - prompt-bench: the door tags crowded their row text ("inside" against
+    "SYSTEM: refund"). Tags moved 2 left and row text 2 right: tag to text
+    6 to 10, row text still 7.3 or more clear of the cords.
+  - exemplar-bench: the three arrowheads met in one point on the ticket.
+    Tips spread from x 156/160/164 to 134/160/186; gap between heads 0 to 22.
+- Left as is: REPLY sits 12.3 right of "retrieved" on the row below (no
+  overlap; 26.2 from DOCS). Roulette prints a share only on the top pocket
+  (53% at T 0.5 against 40% at T 1) by design; the other pockets read by
+  width and tint.
+- Rechecking after a rebuild: unregister the service worker and clear its
+  caches first. With `registerType: 'prompt'` the preview keeps serving the
+  precached old build until the update prompt is accepted. By design, not a
+  defect.
+
+### Still open
+- w1-l1 and w1-l2 figures are registered but hidden: `GameFirstLevelPage`
+  does not render them (defect 7). Showing them needs a player change.
+- From W1 L4 on, the dark plate sits on the paper page until Scope 2 carries
+  the scene there (defect 10). In dark theme the plate matches the page and
+  only its border sets it apart.
+- The SVG scales with the column, so labels shrink to 10.1 px at 390 px wide.

@@ -1,0 +1,84 @@
+/*
+ * Figure plates (figure registry). Each registered concept figure
+ * renders on the night-scene plate (.gq-scene) with the per-world night
+ * accent. Motion is Settle (fade, drop, pop on --ease-ink) and Trace
+ * (stroke draws on --ease-route) only, staggered and scaled by
+ * --motion-scale. No spin, swing or needle: ruling M1-18 forbids a
+ * decelerating sweep onto a winning token. Reduced motion (media query
+ * or data-motion) shows the final frame, which is also the static style.
+ * No margin here: the block list spaces plates with space-y utilities.
+ */
+
+/* Default night accent; the lesson page sets data-world on an ancestor. */
+.gq-scene.gq-figure {
+  --accent: #ffb35c;
+  border: 1px solid var(--border);
+}
+[data-world="world-01"] .gq-scene.gq-figure { --accent: #ffb35c; }
+[data-world="world-02"] .gq-scene.gq-figure { --accent: #a3b1ff; }
+[data-world="world-03"] .gq-scene.gq-figure { --accent: #4fe0c3; }
+[data-world="world-04"] .gq-scene.gq-figure { --accent: #cda6ff; }
+[data-world="world-05"] .gq-scene.gq-figure { --accent: #84ccf5; }
+[data-world="world-06"] .gq-scene.gq-figure { --accent: #ff8fc7; }
+
+.gq-figure-art {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  margin-inline: auto;
+  overflow: visible;
+  font-family: var(--font-mono);
+}
+
+/* Trace: a stroke draws along its own length (pathLength 100). */
+.gq-fig-draw {
+  stroke-dasharray: 100;
+  animation: gq-fig-draw calc(var(--dur-scene) * var(--motion-scale, 1)) var(--ease-route) both;
+}
+@keyframes gq-fig-draw {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* Settle: fade in place. */
+.gq-fig-fade {
+  animation: gq-fig-fade calc(var(--dur-draw) * var(--motion-scale, 1)) var(--ease-ink) both;
+}
+@keyframes gq-fig-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Settle: drop a short distance into place. */
+.gq-fig-drop {
+  transform-box: fill-box;
+  animation: gq-fig-drop calc(var(--dur-draw) * var(--motion-scale, 1)) var(--ease-ink) both;
+}
+@keyframes gq-fig-drop {
+  from { opacity: 0; transform: translateY(-14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Settle: pop from a smaller scale about its own centre. */
+.gq-fig-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gq-fig-pop calc(var(--dur-draw) * var(--motion-scale, 1)) var(--ease-ink) both;
+}
+@keyframes gq-fig-pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Still Ink: reduced motion shows the final frame. */
+@media (prefers-reduced-motion: reduce) {
+  .gq-figure,
+  .gq-figure * {
+    animation: none !important;
+  }
+}
+[data-motion="reduced"] .gq-figure,
+[data-motion="reduced"] .gq-figure * {
+  animation: none !important;
+}

@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 // @ts-expect-error — plain-ESM validation core shared with the CLI; no TS types ship with it.
-import { RANK_LADDER, parseRegisteredLabs, validateAll, validateContentSet, validateLevelSchema } from "../../../scripts/lib/content-core.mjs";
+import { RANK_LADDER, parseRegisteredFigures, parseRegisteredLabs, validateAll, validateContentSet, validateLevelSchema } from "../../../scripts/lib/content-core.mjs";
 import type { Level } from "../../../src/content/types";
 import { RANKS } from "../../../src/engine/ranks";
 import { GOOD_OPTIONS, makeForkedSet, makeLevel, makePlacementV2, makeWorlds, validSet } from "./fixtures";
@@ -1132,14 +1132,23 @@ describe("layer 2 — lab.config blocks (code review H-3)", () => {
     expect(errors.map((e) => e.rule)).not.toContain("lab-config-unknown-key");
   });
 
-  /* ---- figure rule honesty (code review M-3) ---- */
+  /* ---- figure registry availability (code review M-3) ---- */
 
-  it("figure-registry-unimplemented: without a registry the warning says the registry does not exist", () => {
+  it("figure-registry-unavailable: without a registry the figure check warns that it was skipped", () => {
     const set = cloneSet();
-    const { warnings } = run(set, { ...GOOD_OPTIONS, knownFigures: undefined } as typeof GOOD_OPTIONS);
-    const fig = warnings.filter((w) => w.rule === "figure-registry-unimplemented");
+    const { errors, warnings } = run(set, { ...GOOD_OPTIONS, knownFigures: undefined } as typeof GOOD_OPTIONS);
+    const fig = warnings.filter((w) => w.rule === "figure-registry-unavailable");
     expect(fig.length).toBeGreaterThan(0);
-    expect(fig[0].message).toContain("UNIMPLEMENTED");
+    expect(fig[0].message).toContain("src/components/figures/registry.ts");
+    expect(fig[0].message).toContain("skipped");
+    expect(errors.map((e) => e.rule)).not.toContain("figure-unknown");
+  });
+
+  it("a figure block whose figureId is registered raises no figure finding", () => {
+    const { errors, warnings } = run(cloneSet());
+    const rules = [...errors, ...warnings].map((f) => f.rule);
+    expect(rules).not.toContain("figure-unknown");
+    expect(rules).not.toContain("figure-registry-unavailable");
   });
 });
 
@@ -1172,5 +1181,34 @@ const REGISTRY = {
   it("returns null when there is no REGISTRY block", () => {
     expect(parseRegisteredLabs("export const x = 1;")).toBeNull();
     expect(parseRegisteredLabs(null)).toBeNull();
+  });
+});
+
+describe("parseRegisteredFigures (figure registry)", () => {
+  it("returns exactly the typed REGISTRY table's keys, one-line entries included", () => {
+    const source = `
+import type { ComponentType } from "react";
+export interface FigureRegistration { title: string; Component: ComponentType }
+const REGISTRY: Record<string, FigureRegistration> = {
+  "next-token-dial": { title: "The Next-Token Dial", Component: NextTokenDial },
+  "sorting-machine": { title: "The Sorting Machine", Component: SortingMachine },
+};
+export const REGISTERED_FIGURE_IDS: readonly string[] = Object.keys(REGISTRY);`;
+    expect(parseRegisteredFigures(source)).toEqual(["next-token-dial", "sorting-machine"]);
+  });
+
+  it("a figureId only mentioned in a comment, even a commented-out entry inside the table, does not pass", () => {
+    const source = `
+// "roulette-wheel" is drawn in a later pass; it is not registered yet.
+const REGISTRY: Record<string, FigureRegistration> = {
+  // "token-river": { title: "The Token River", Component: TokenRiver },
+  "switchboard": { title: "The Switchboard", Component: Switchboard },
+};`;
+    expect(parseRegisteredFigures(source)).toEqual(["switchboard"]);
+  });
+
+  it("returns null when there is no REGISTRY block", () => {
+    expect(parseRegisteredFigures("export const x = 1;")).toBeNull();
+    expect(parseRegisteredFigures(undefined)).toBeNull();
   });
 });
