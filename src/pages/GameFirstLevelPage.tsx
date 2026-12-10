@@ -28,6 +28,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { ContentLoadError } from "../components/ErrorBoundary";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
+import { FigurePlate } from "../components/figures/FigurePlate";
 import { useProgress } from "../components/progress-context";
 import {
   getLevel,
@@ -35,7 +36,7 @@ import {
   levelsForWorld,
   loadWorldLevelsAsync,
 } from "../content/loader";
-import type { Level, WorldInfo } from "../content/types";
+import type { ConceptBlock, Level, WorldInfo } from "../content/types";
 import {
   applyActivityToStreak,
   completeLab,
@@ -287,6 +288,9 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
     formulaBlock && "latex" in formulaBlock && typeof formulaBlock.latex === "string"
       ? formulaBlock.latex
       : undefined;
+  const figureBlocks = level.concept.blocks.filter(
+    (b): b is Extract<ConceptBlock, { kind: "figure" }> => b.kind === "figure",
+  );
 
   /* ---------------------------- handlers ---------------------------- */
 
@@ -395,6 +399,15 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
         finalTestAttempted={finalTestAttempted}
         formulaLatex={formulaLatex}
       />
+
+      {/* Concept figures: shown ungated, each plate carries its own alt text */}
+      {figureBlocks.length > 0 && (
+        <section aria-label="Concept figures" className="mt-8 space-y-4">
+          {figureBlocks.map((block, i) => (
+            <FigurePlate key={`${block.figureId}-${i}`} block={block} />
+          ))}
+        </section>
+      )}
 
       {/* The final test — the same graded challenge, mission-framed */}
       <section aria-labelledby="challenge-title" className="mt-8">

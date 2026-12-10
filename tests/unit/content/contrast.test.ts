@@ -43,9 +43,9 @@ describe("contrastRatio (WCAG 2.1 relative luminance)", () => {
 });
 
 describe("token pair matrix (M1-3)", () => {
-  it("enumerates the full permitted matrix (both themes + world fills)", () => {
+  it("enumerates the full permitted matrix (both themes + world fills + figure plates)", () => {
     expect(pairs.length).toBeGreaterThanOrEqual(60);
-    expect(new Set(pairs.map((p) => p.theme))).toEqual(new Set(["light", "dark", "fills"]));
+    expect(new Set(pairs.map((p) => p.theme))).toEqual(new Set(["light", "dark", "fills", "figure plate"]));
   });
 
   it("every non-exempt pair meets its WCAG minimum", () => {

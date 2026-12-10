@@ -68,5 +68,26 @@
 | fills | --ink (neutral) `#191a24` | --accent-w6 bright fill `#ff8fc7` | 8.24:1 | 4.5:1 | ✅ AA |
 | fills | #FFFFFF (white) `#ffffff` | --accent-w6 ink fill `#9c1568` | 7.72:1 | 4.5:1 | ✅ AA |
 | fills | #FFFFFF (white) `#ffffff` | --brand fill `#4b2fbf` | 8.54:1 | 4.5:1 | ✅ AA |
+| figure plate | --fig-mist `#ddd6fe` | --bg (night) `#0d0e15` | 13.87:1 | 4.5:1 | ✅ AA |
+| figure plate | --fig-lavender `#c4b5fd` | --bg (night) `#0d0e15` | 10.43:1 | 4.5:1 | ✅ AA |
+| figure plate | --fig-violet `#a78bfa` | --bg (night) `#0d0e15` | 7.07:1 | 4.5:1 | ✅ AA |
+| figure plate | --fig-accent `#8b6cf0` | --bg (night) `#0d0e15` | 5.04:1 | 3:1 | ✅ AA |
+| figure plate | --fig-purple `#6d4fd8` | --bg (night) `#0d0e15` | 3.45:1 | 3:1 | ✅ AA |
+| figure plate | --fig-mist `#ddd6fe` | --surface (night) `#171924` | 12.59:1 | 4.5:1 | ✅ AA |
+| figure plate | --fig-lavender `#c4b5fd` | --surface (night) `#171924` | 9.47:1 | 4.5:1 | ✅ AA |
+| figure plate | --fig-violet `#a78bfa` | --surface (night) `#171924` | 6.43:1 | 4.5:1 | ✅ AA |
+| figure plate | --fig-accent `#8b6cf0` | --surface (night) `#171924` | 4.58:1 | 3:1 | ✅ AA |
+| figure plate | --fig-purple `#6d4fd8` | --surface (night) `#171924` | 3.13:1 | 3:1 | ✅ AA |
+| figure plate | --fig-mist `#ddd6fe` | --fig-plate-lit `#1c1838` | 12.23:1 | 4.5:1 | ✅ AA |
+| figure plate | --fig-lavender `#c4b5fd` | --fig-plate-lit `#1c1838` | 9.19:1 | 4.5:1 | ✅ AA |
+| figure plate | --fig-violet `#a78bfa` | --fig-plate-lit `#1c1838` | 6.24:1 | 4.5:1 | ✅ AA |
+| figure plate | --fig-accent `#8b6cf0` | --fig-plate-lit `#1c1838` | 4.45:1 | 3:1 | ✅ AA |
+| figure plate | --fig-purple `#6d4fd8` | --fig-plate-lit `#1c1838` | 3.04:1 | 3:1 | ✅ AA |
+| figure plate | --ink (night) `#f4f2ea` | --fig-purple fill `#6d4fd8` | 4.98:1 | 4.5:1 | ✅ AA |
+| figure plate | --ink (night) `#f4f2ea` | --fig-deep fill `#4b2fbf` | 7.62:1 | 4.5:1 | ✅ AA |
+| figure plate | --bg (night) `#0d0e15` | --fig-mist fill `#ddd6fe` | 13.87:1 | 4.5:1 | ✅ AA |
+| figure plate | --bg (night) `#0d0e15` | --fig-lavender fill `#c4b5fd` | 10.43:1 | 4.5:1 | ✅ AA |
+| figure plate | --bg (night) `#0d0e15` | --fig-violet fill `#a78bfa` | 7.07:1 | 4.5:1 | ✅ AA |
+| figure plate | --bg (night) `#0d0e15` | --fig-accent fill `#8b6cf0` | 5.04:1 | 4.5:1 | ✅ AA |
 
 Notes: world fills are enumerated in their two permitted senses only (bright fill behind neutral ink; accent-ink fill behind white). Machine facing tones are not yet CSS tokens (cast sheet, M1-T9a) — tokenise them as `--facing-*` and add a ≥3:1 large-UI enumeration before they carry state.
