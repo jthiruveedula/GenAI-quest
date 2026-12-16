@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Direction A — Night Chart</title>
+<style>
+:root{--bg:#0f1220;--ink:#efe6d2;--muted:#a9a28f;--brass:#e0a64a;--line:#3a3f5c;--ease:cubic-bezier(.22,1,.36,1);--d:900ms}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(ellipse at 70% 20%,#1c2140 0,var(--bg) 60%);color:var(--ink);font:400 1rem/1.6 "Space Grotesk",system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:2rem;align-items:center;padding:6vh 6vw;min-height:100vh}
+@media(max-width:760px){.hero{grid-template-columns:1fr}}
+.eyebrow{font:600 .75rem/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--brass)}
+h1{font:600 clamp(2.4rem,6vw,4.6rem)/1.02 Georgia,"Iowan Old Style",serif;letter-spacing:-.02em;margin:.8rem 0 1rem}
+h1 em{color:var(--brass);font-style:italic}
+p{color:var(--muted);max-width:38ch}
+.cta{margin-top:2rem;display:inline-flex;gap:.6rem;align-items:center;padding:.9rem 1.4rem;border:1px solid var(--brass);color:var(--ink);background:#e0a64a14;border-radius:4px;font-weight:600;text-decoration:none;transition:transform .2s var(--ease),background .2s}
+.cta:hover{transform:translateY(-2px);background:#e0a64a2a}.cta:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+svg{width:100%;height:auto}
+.contour{fill:none;stroke:var(--line);stroke-width:1}
+.route{fill:none;stroke:var(--brass);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:1200;stroke-dashoffset:1200;animation:draw 2.6s var(--ease) .4s forwards}
+.wp{fill:var(--bg);stroke:var(--ink);stroke-width:1.5;opacity:0;transform-box:fill-box;transform-origin:center;animation:pop .5s var(--ease) forwards}
+.wp.done{fill:var(--brass);stroke:var(--brass)}
+.lbl{font:500 11px ui-monospace,monospace;fill:var(--muted);opacity:0;animation:fade .6s ease forwards}
+.lamp{fill:url(#lamp);mix-blend-mode:screen;animation:sweep 9s ease-in-out infinite alternate}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes pop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+@keyframes fade{to{opacity:1}}@keyframes sweep{to{transform:translate(120px,40px)}}
+.reveal{opacity:0;transform:translateY(14px);animation:up var(--d) var(--ease) forwards}.reveal:nth-child(2){animation-delay:.1s}.reveal:nth-child(3){animation-delay:.2s}.reveal:nth-child(4){animation-delay:.3s}
+@keyframes up{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.route{stroke-dashoffset:0}.wp,.lbl,.reveal{opacity:1;transform:none}}
+.note{position:fixed;bottom:1rem;left:6vw;font:.75rem ui-monospace,monospace;color:var(--muted)}
+</style></head><body>
+<section class="hero">
+  <div>
+    <div class="eyebrow reveal">The Latent Atlas · World 1</div>
+    <h1 class="reveal">Chart the <em>hidden</em> geography of a language model.</h1>
+    <p class="reveal">Every waypoint is a machine you operate. Your route draws itself as you learn.</p>
+    <a class="cta reveal" href="#">Resume at Waypoint 3 →</a>
+  </div>
+  <svg viewBox="0 0 600 460" role="img" aria-label="Route across the Token Coast with 3 of 6 waypoints charted">
+    <defs><radialGradient id="lamp"><stop offset="0" stop-color="#e0a64a" stop-opacity=".22"/><stop offset="1" stop-color="#e0a64a" stop-opacity="0"/></radialGradient></defs>
+    <g class="contour">
+      <path d="M40 380 C140 300 220 360 320 290 S500 200 570 240"/><path d="M60 330 C160 260 240 320 330 250 S480 160 560 190"/>
+      <path d="M80 280 C170 220 250 270 340 210 S470 120 540 140"/><path d="M110 230 C190 180 260 220 350 170 S460 90 520 95"/>
+      <path d="M150 180 C210 145 270 170 360 130 S450 60 500 55"/>
+    </g>
+    <circle class="lamp" cx="200" cy="250" r="160"/>
+    <path class="route" d="M70 400 C130 340 170 360 210 320 S260 250 300 260 S380 230 400 180 S470 120 520 80"/>
+    <g>
+      <circle class="wp done" cx="70" cy="400" r="9" style="animation-delay:.5s"/><circle class="wp done" cx="210" cy="320" r="9" style="animation-delay:1s"/>
+      <circle class="wp done" cx="300" cy="260" r="9" style="animation-delay:1.5s"/><circle class="wp" cx="400" cy="180" r="9" style="animation-delay:2s"/>
+      <circle class="wp" cx="460" cy="125" r="9" style="animation-delay:2.3s"/><circle class="wp" cx="520" cy="80" r="12" style="animation-delay:2.6s"/>
+    </g>
+    <text class="lbl" x="86" y="420" style="animation-delay:.7s">01 What an LLM is</text>
+    <text class="lbl" x="226" y="340" style="animation-delay:1.2s">02 Tokens</text>
+    <text class="lbl" x="316" y="282" style="animation-delay:1.7s">03 Context</text>
+    <text class="lbl" x="420" y="200" style="animation-delay:2.2s">04 Sampling</text>
+    <text class="lbl" x="440" y="60" style="animation-delay:2.8s">Gatekeeper</text>
+  </svg>
+</section>
+<div class="note">Direction A · motion: ink-draw route (GSAP timeline + ScrollTrigger in build), lamp sweep, waypoint seal pops</div>
+</body></html>
