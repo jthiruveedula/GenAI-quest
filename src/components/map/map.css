@@ -1,0 +1,164 @@
+/*
+ * Night-chart map surfaces (art direction A). Everything here sits inside a
+ * [data-scene] subtree, so --bg/--ink/--accent resolve to the night palette
+ * in either theme. Brass = var(--scene-lamp). Motion is done by GSAP on
+ * transform/opacity only; this file carries the static END state.
+ */
+
+.gq-chart {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: clamp(1.25rem, 4vw, 3rem);
+}
+
+/* ---- Hero ---------------------------------------------------------- */
+.gq-hero {
+  display: grid;
+  gap: var(--space-8);
+  align-items: center;
+}
+@media (min-width: 768px) {
+  .gq-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+}
+.gq-hero__title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(2.4rem, 6vw, 4.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  margin: var(--space-3) 0 var(--space-4);
+}
+.gq-hero__lede {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.6vw, 1.75rem);
+  line-height: 1.25;
+  max-width: 24ch;
+}
+.gq-hero__lede em { color: var(--scene-lamp); }
+.gq-hero__status { margin-top: var(--space-4); max-width: 38ch; color: var(--ink-muted); }
+.gq-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  margin-top: var(--space-6);
+  padding: 0.7rem 1.25rem;
+  border: 1px solid var(--scene-lamp);
+  border-radius: var(--radius-instrument);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform var(--dur-base) var(--ease-lamp);
+}
+.gq-cta:hover { transform: translateY(-2px); }
+
+/* Reserved box: the chart never shifts layout when it arrives (CLS). */
+.gq-chart-box { aspect-ratio: 600 / 460; width: 100%; }
+.gq-chart-box svg { display: block; width: 100%; height: auto; }
+.gq-chart-box > p { margin: 0; }
+
+.gq-contour { fill: none; stroke: var(--border-strong); stroke-width: 1; opacity: 0.55; }
+.gq-route-plan { fill: none; stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 2 7; stroke-linecap: round; }
+.gq-route-lit { fill: none; stroke: var(--scene-lamp); stroke-width: 2.4; stroke-linecap: round; }
+.gq-lamp { mix-blend-mode: screen; }
+.gq-wp { transform-box: fill-box; transform-origin: center; }
+.gq-wp__dot { stroke-width: 1.75; }
+.gq-wp__num { font: 600 11px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+.gq-wp__label { font: 500 12px var(--font-mono); fill: var(--ink-muted); }
+.gq-wp[data-state="charted"] .gq-wp__dot { fill: var(--scene-lamp); stroke: var(--scene-lamp); }
+.gq-wp[data-state="charted"] .gq-wp__num { fill: var(--on-lamp); }
+.gq-wp[data-state="current"] .gq-wp__dot { fill: var(--bg); stroke: var(--scene-lamp); stroke-width: 2.5; }
+.gq-wp[data-state="current"] .gq-wp__num { fill: var(--scene-lamp); }
+.gq-wp__label[data-state="current"] { fill: var(--ink); }
+.gq-wp[data-state="open"] .gq-wp__dot { fill: var(--bg); stroke: var(--ink); }
+.gq-wp[data-state="open"] .gq-wp__num { fill: var(--ink); }
+.gq-wp[data-state="locked"] .gq-wp__dot { fill: var(--bg); stroke: var(--border-strong); stroke-dasharray: 3 3; }
+.gq-wp[data-state="locked"] .gq-wp__num { fill: var(--ink-muted); }
+.gq-wp__halo { fill: var(--scene-lamp); opacity: 0.22; }
+.gq-wp__pulse { fill: none; stroke: var(--scene-lamp); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.gq-nib { fill: var(--scene-lamp); }
+@media (max-width: 639.98px) {
+  .gq-wp__label { display: none; }
+  .gq-wp__num { font-size: 13px; }
+}
+
+/* ---- Route (rail) -------------------------------------------------- */
+.gq-route { list-style: none; margin: 0; padding: 0; }
+.gq-stop { position: relative; padding: 0 0 var(--space-10) 3.25rem; }
+.gq-stop:last-child { padding-bottom: 0; }
+.gq-stop__marker {
+  position: absolute;
+  left: 0;
+  top: 0.1rem;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--ink);
+  font: 600 0.8rem var(--font-mono);
+}
+.gq-stop__marker > span[aria-hidden] { position: absolute; inset: -2px; border: 2px solid var(--scene-lamp); border-radius: 50%; opacity: 0; }
+[data-state="charted"] > .gq-stop__marker { background: var(--scene-lamp); border-color: var(--scene-lamp); color: var(--on-lamp); }
+[data-state="current"] > .gq-stop__marker { border-color: var(--scene-lamp); color: var(--scene-lamp); box-shadow: var(--glow-lamp); }
+[data-state="locked"] > .gq-stop__marker { border-style: dashed; border-color: var(--border-strong); color: var(--ink-muted); }
+.gq-stop__seg { position: absolute; left: calc(1.125rem - 1px); top: 2.45rem; bottom: -0.1rem; width: 0; border-left: 2px dashed var(--border-strong); }
+.gq-stop__fill { position: absolute; top: 0; bottom: 0; left: -2px; width: 2px; background: var(--scene-lamp); transform-origin: top; }
+
+.gq-stop__name { font-family: var(--font-display); font-size: clamp(1.35rem, 3vw, 1.75rem); line-height: 1.15; font-weight: 600; margin: 0.15rem 0 0; }
+.gq-stop__name a { color: inherit; text-decoration: none; }
+.gq-stop__name a:hover { text-decoration: underline; text-decoration-color: var(--scene-lamp); text-underline-offset: 0.25em; }
+.gq-stop__q { font-family: var(--font-display); font-size: 1.05rem; line-height: 1.35; margin: var(--space-1) 0 0; max-width: 52ch; }
+.gq-stop__meta { font: 0.75rem/1.5 var(--font-mono); color: var(--ink-muted); margin: var(--space-2) 0 0; }
+.gq-stop__title { margin: 0 0 0.1rem; font-weight: 600; }
+.gq-stop[data-state="locked"] .gq-stop__name,
+.gq-stop[data-state="locked"] .gq-stop__q { color: var(--ink-muted); }
+
+/* Waypoint discs: a world's levels as a strip of stops, not a card each. */
+.gq-discs { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-4) 0 0; padding: 0; }
+.gq-disc {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  color: var(--ink);
+  font: 600 0.8rem var(--font-mono);
+  text-decoration: none;
+}
+.gq-disc[data-state="completed"] { background: var(--scene-lamp); border-color: var(--scene-lamp); color: var(--on-lamp); }
+.gq-disc[data-state="in-progress"], .gq-disc[data-state="available"] { border-color: var(--scene-lamp); color: var(--scene-lamp); }
+.gq-disc[data-state="locked"] { border-style: dashed; border-color: var(--border-strong); color: var(--ink-muted); }
+.gq-disc[data-current="true"] { box-shadow: var(--glow-lamp); }
+.gq-disc:hover { background: var(--surface-muted); }
+.gq-disc[data-state="completed"]:hover { background: var(--scene-lamp); filter: brightness(1.1); }
+.gq-fork-note { font: 0.75rem/1.5 var(--font-mono); color: var(--ink-muted); margin: var(--space-4) 0 0; max-width: 56ch; }
+.gq-fork-note strong { color: var(--ink); text-transform: uppercase; letter-spacing: 0.05em; }
+
+.gq-gate {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  min-height: 2.75rem;
+  margin-top: var(--space-4);
+  padding: var(--space-2) 0;
+  border-top: 1px dashed var(--border-strong);
+  color: var(--ink);
+  text-decoration: none;
+}
+.gq-gate__glyph { color: var(--scene-lamp); }
+.gq-gate__title { font-family: var(--font-display); font-weight: 600; }
+.gq-gate:hover .gq-gate__title { text-decoration: underline; text-underline-offset: 0.25em; }
+.gq-gate__state { margin-left: auto; font: 0.75rem var(--font-mono); text-transform: uppercase; color: var(--ink-muted); }
+
+/* Level rows on the world page (waypoints along the world route). */
+.gq-level__link { display: block; color: inherit; text-decoration: none; min-height: 2.75rem; }
+.gq-level__title { font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; line-height: 1.2; }
+.gq-level__link:hover .gq-level__title { text-decoration: underline; text-decoration-color: var(--scene-lamp); text-underline-offset: 0.25em; }
+.gq-level__sub { display: block; margin-top: 0.15rem; color: var(--ink-muted); }
+
+.gq-link-quiet { color: var(--scene-lamp); text-underline-offset: 0.25em; }

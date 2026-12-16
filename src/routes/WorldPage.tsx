@@ -9,8 +9,13 @@ import type { Level } from "../content/types";
 import { deriveLevelStatus, isWorldUnlocked, worldPartition } from "../engine";
 import { ContentLoadError } from "../components/ErrorBoundary";
 import { useProgress } from "../components/progress-context";
-import { ViewTransitionLink } from "../components/ViewTransitionLink";
 import { bossGateState, buildStructure } from "./structure";
+import { WORLD_CONTOURS, WORLD_H, WORLD_W, worldPts } from "../components/map/chart-model";
+import { RouteChart } from "../components/map/RouteChart";
+import { WorldRoute } from "../components/map/WorldRoute";
+import { STATUS_LABEL, type LevelStopModel } from "../components/map/types";
+import type { StopState } from "../components/map/chart-model";
+import "../components/map/map.css";
 
 /**
  * World intro (route `/world/:worldId`): territory framing, waypoint
@@ -67,7 +72,7 @@ export default function WorldPage() {
     return (
       <p
         role="status"
-        className="mx-auto max-w-[720px] px-4 py-10 font-mono text-sm text-inkmuted"
+        className="mx-auto max-w-[960px] px-4 py-10 font-mono text-sm text-inkmuted"
       >
         Unrolling the chart…
       </p>
@@ -87,116 +92,118 @@ export default function WorldPage() {
   const forkLevels = partition?.forked === true ? inOrder(partition.fork) : [];
   const gate = entry ? bossGateState(progress, structure, world.id) : null;
 
-  const waypointRow = (level: Level, fork: boolean) => {
-    const state = deriveLevelStatus(progress, structure, world.id, level.id);
-    return (
-      <li key={level.id}>
-        <ViewTransitionLink
-          to={`/world/${world.id}/level/${level.id}`}
-          className="block rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3"
-        >
-          <span className="font-display font-bold">
-            Waypoint {level.order} — {level.title}
-            {fork ? " · Side survey" : ""}
-          </span>
-          <span className="mt-1 block text-sm text-inkmuted">
-            {level.subtitle}
-          </span>
-          <span className="mt-1 block font-mono text-[0.75rem] uppercase text-inkmuted">
-            {state} · {level.estimatedMinutes} min · {level.xpReward} XP ·{" "}
-            {level.difficulty}
-          </span>
-        </ViewTransitionLink>
-      </li>
-    );
+  const stateOf = (status: ReturnType<typeof deriveLevelStatus>): StopState =>
+    status === "completed" ? "charted" : status === "locked" ? "locked" : "open";
+  const firstOpenId = [...spineLevels, ...forkLevels].find((l) => {
+    const st = deriveLevelStatus(progress, structure, world.id, l.id);
+    return st === "available" || st === "in-progress";
+  })?.id;
+
+  const toStop = (level: Level, fork: boolean, nextFill: number): LevelStopModel => {
+    const status = deriveLevelStatus(progress, structure, world.id, level.id);
+    const current = level.id === firstOpenId;
+    const meta = `${STATUS_LABEL[status]} · ${level.estimatedMinutes} min · ${level.xpReward} XP · ${level.difficulty}`;
+    return {
+      key: level.id,
+      marker: String(level.order),
+      state: current ? "current" : stateOf(status),
+      href: `/world/${world.id}/level/${level.id}`,
+      title: `Waypoint ${level.order} — ${level.title}${fork ? " · Side survey" : ""}`,
+      subtitle: level.subtitle,
+      meta,
+      ariaLabel: `Waypoint ${level.order}: ${level.title}${fork ? ", side survey" : ""} — ${STATUS_LABEL[status]}`,
+      fill: nextFill,
+      current,
+    };
   };
+  const spineStops = spineLevels.map((l, i) => {
+    const st = deriveLevelStatus(progress, structure, world.id, l.id);
+    return toStop(l, false, st === "completed" && i < spineLevels.length ? 1 : 0);
+  });
+  const forkStops = forkLevels.map((l) => toStop(l, true, 0));
+  const bossStop: LevelStopModel = {
+    key: "boss",
+    marker: "G",
+    state: bossPassed ? "charted" : gate?.attemptable ? "current" : "locked",
+    href: `/world/${world.id}/boss`,
+    title: `Boss — Gatekeeper of ${world.territoryName ?? world.title}: ${world.bossTitle}`,
+    subtitle: null,
+    meta: gate?.passed ? "Passed ✓" : gate?.attemptable ? "Gate open — the survey may be attempted" : "Not yet passed",
+    ariaLabel: `Gatekeeper survey: ${world.bossTitle}`,
+    fill: 0,
+    current: false,
+  };
+  const allSpine: LevelStopModel[] = [...spineStops, bossStop];
+  const arrivedIdx = allSpine.findIndex((s) => s.state !== "charted");
+  const arrived = arrivedIdx >= 0 ? arrivedIdx : allSpine.length - 1;
+  const heroPts = worldPts(allSpine.length);
+  const chartedCount = spineStops.filter((s) => s.state === "charted").length;
 
   return (
-    <div
-      data-world={world.id}
-      className="mx-auto max-w-[720px] px-4 py-6 sm:px-6"
-    >
-      {/* Narrative F2: territory name is the header; the syllabus title
-          is the secondary line. F1: the survey question is the question
-          this whole territory answers. */}
-      <p className="font-mono text-[0.75rem] uppercase tracking-[0.04em] text-[var(--accent)]">
-        World {world.order} · {world.title}
-      </p>
-      <h1 className="mt-1 font-display text-[2rem] font-bold leading-[1.1]">
-        {world.territoryName ?? world.title}
-      </h1>
-      {world.surveyQuestion && (
-        <p className="mt-2 font-display text-[1.15rem] leading-snug">
-          {world.surveyQuestion}
-        </p>
-      )}
-      <p className="mt-2 text-inkmuted">{world.subtitle}</p>
-      <p className="mt-3 font-mono text-[0.75rem] text-inkmuted">
-        {unlocked
-          ? bossPassed
-            ? "Territory charted."
-            : "Territory open."
-          : `Locked — pass World ${world.order - 1} boss to open this territory. XP alone does not open this gate.`}
-      </p>
+    <div data-world={world.id} className="gq-page px-4 py-6 sm:px-6">
+      <section data-scene="" aria-labelledby="world-title" className="gq-chart">
+        <div className="gq-hero">
+          <div>
+            {/* Narrative F2: territory name is the header; the syllabus
+                title is the secondary line. F1: the survey question is
+                the question this whole territory answers. */}
+            <p className="gq-eyebrow">
+              World {world.order} · {world.title}
+            </p>
+            <h1 id="world-title" className="gq-hero__title">
+              {world.territoryName ?? world.title}
+            </h1>
+            {world.surveyQuestion && (
+              <p className="gq-hero__lede">{world.surveyQuestion}</p>
+            )}
+            <p className="gq-hero__status">{world.subtitle}</p>
+            <p className="gq-hero__status">
+              {unlocked
+                ? bossPassed
+                  ? "Territory charted."
+                  : "Territory open."
+                : `Locked — pass World ${world.order - 1} boss to open this territory. XP alone does not open this gate.`}
+            </p>
+          </div>
+          <RouteChart
+            uid="world"
+            w={WORLD_W}
+            h={WORLD_H}
+            pts={heroPts}
+            contours={WORLD_CONTOURS}
+            arrived={arrived}
+            share={0}
+            ariaLabel={`Route through ${spineStops.length} waypoints and the Gatekeeper, ${chartedCount} charted.`}
+            stops={allSpine.map((s) => ({ state: s.state, mark: s.state === "charted" ? "✓" : s.marker }))}
+          />
+        </div>
+      </section>
 
-      {spineLevels.length > 0 || forkLevels.length > 0 ? (
-        <>
-          <ol className="mt-6 space-y-2">
-            {spineLevels.map((level) => waypointRow(level, false))}
-          </ol>
-          {partition?.forked === true && forkLevels.length > 0 && (
-            <div className="mt-6">
-              <h2 className="font-mono text-[0.75rem] font-bold uppercase tracking-[0.05em]">
-                Side surveys — fork branches
-              </h2>
-              <p className="mt-1 text-sm text-inkmuted">
-                Chart any {partition.forkRequired} of {partition.fork.length}{" "}
-                branches for the Gatekeeper; the rest stay open afterwards.
-              </p>
-              <ol className="mt-2 space-y-2">
-                {forkLevels.map((level) => waypointRow(level, true))}
-              </ol>
-            </div>
-          )}
-        </>
-      ) : (
-        <p className="mt-6 text-sm text-inkmuted">
-          Waypoints for this territory are being surveyed.
-        </p>
-      )}
-
-      <section
-        aria-labelledby="boss-card-title"
-        className="mt-8 rounded-[var(--radius-card)] border-2 border-double border-[var(--accent)] bg-[var(--surface)] p-4"
-      >
-        <h2 id="boss-card-title" className="font-display text-xl font-bold">
-          Boss — Gatekeeper of {world.territoryName ?? world.title}:{" "}
-          {world.bossTitle}
-        </h2>
-        <p className="mt-1 text-sm text-inkmuted">
-          The final survey of this territory: one realistic scenario that
-          combines its waypoints. Pass to chart the next territory.
-        </p>
-        <p className="mt-2 font-mono text-[0.75rem] uppercase text-inkmuted">
-          {gate?.passed
-            ? "Passed ✓"
-            : gate?.attemptable
-              ? "Gate open — the survey may be attempted"
-              : "Not yet passed"}
-        </p>
-        {gate?.forked === true && !gate.passed && (
-          <p className="mt-1 font-mono text-[0.75rem] text-inkmuted">
-            Gatekeeper gate: spine labs charted {gate.spineCharted} of{" "}
-            {gate.spineTotal} · side surveys charted {gate.forkCharted} of{" "}
-            {gate.forkTotal} (any {gate.forkRequired} needed)
+      <section data-scene="" aria-label="Waypoints" className="gq-chart mt-6">
+        {spineLevels.length > 0 || forkLevels.length > 0 ? (
+          <>
+            <WorldRoute stops={allSpine} label={`${world.territoryName ?? world.title} route`} />
+            {partition?.forked === true && forkLevels.length > 0 && (
+              <div className="mt-8">
+                <WorldRoute
+                  stops={forkStops}
+                  label="Side surveys"
+                  heading="Side surveys — fork branches"
+                  note={`Chart any ${partition.forkRequired} of ${partition.fork.length} branches for the Gatekeeper; the rest stay open afterwards.`}
+                />
+              </div>
+            )}
+          </>
+        ) : (
+          <p className="text-sm text-inkmuted">
+            Waypoints for this territory are being surveyed.
           </p>
         )}
-        <ViewTransitionLink
-          to={`/world/${world.id}/boss`}
-          className="mt-3 inline-flex min-h-11 items-center rounded-[var(--radius-card)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-brand)]"
-        >
-          Enter the Gatekeeper survey
-        </ViewTransitionLink>
+        {gate?.forked === true && !gate.passed && (
+          <p className="gq-gate__line mt-4">
+            Gatekeeper gate: spine labs charted {gate.spineCharted} of {gate.spineTotal} · side surveys charted {gate.forkCharted} of {gate.forkTotal} (any {gate.forkRequired} needed)
+          </p>
+        )}
       </section>
     </div>
   );
