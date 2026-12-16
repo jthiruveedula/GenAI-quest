@@ -61,7 +61,6 @@ export function Header() {
         <ViewTransitionLink
           to="/"
           className="flex min-h-11 items-center gap-2 rounded-[var(--radius-card)] sm:gap-3"
-          aria-label="GenAI Quest — the Atlas"
         >
           <LazyMotion features={domAnimation} strict>
             <m.span
@@ -74,15 +73,13 @@ export function Header() {
                 damping: PRESS_SPRING.damping,
                 mass: PRESS_SPRING.mass,
               }}
-              className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-double border-[var(--brand)] font-mono text-[0.6rem] font-bold uppercase leading-tight tracking-wide text-[var(--brand)] sm:size-11"
-              role="img"
-              aria-label={`Rank seal: ${rank.name}`}
-            >
-              {rank.name
+              className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-double border-[var(--brand)] font-mono text-[0.6rem] font-bold uppercase leading-tight tracking-wide text-[var(--brand)] before:content-[attr(data-initials)] sm:size-11"
+              aria-hidden="true"
+              data-initials={rank.name
                 .split(" ")
                 .map((w) => w[0])
                 .join("")}
-            </m.span>
+            />
           </LazyMotion>
           <span className="leading-tight">
             <span className="block font-display text-lg font-bold tracking-tight">
@@ -91,6 +88,7 @@ export function Header() {
             <span className="gq-eyebrow block !text-inkmuted !tracking-[0.08em]">
               Rank: {rank.name}
             </span>
+            <span className="sr-only">, back to the Atlas</span>
           </span>
         </ViewTransitionLink>
 

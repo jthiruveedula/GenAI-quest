@@ -16,6 +16,15 @@
       crossorigin
       href="/GenAI-quest/assets/space-grotesk-latin.woff2"
     />
+    <!-- CSP: all scripts are same-origin bundles (the SPA decode below is
+         hashed). Style 'unsafe-inline' is required by the inline first-paint
+         <style> and React/Motion inline style attributes. The tokenizer worker
+         is a same-origin module; blob: covers Vite's worker fallback. No wasm
+         is shipped, so no wasm-unsafe-eval. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-Met0FLFVqROiq/jDyYtlhInoFysISzTul6sZrG/Vad0='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0f1220" />
