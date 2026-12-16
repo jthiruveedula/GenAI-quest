@@ -28,32 +28,50 @@
 | light | --accent-w6 `#9c1568` | --surface `#ffffff` | 7.72:1 | 4.5:1 | ✅ AA |
 | light | --border (composited) `#dfdfe0` | --surface `#ffffff` | 1.33:1 | — | ℹ️ exempt (decorative) |
 | light | --on-brand `#ffffff` | --brand `#4b2fbf` | 8.54:1 | 4.5:1 | ✅ AA |
+| light | --border-strong `#767b8c` | --bg `#fbfaf6` | 4.04:1 | 3:1 | ✅ AA |
+| light | --focus `#4b2fbf` | --bg `#fbfaf6` | 8.18:1 | 3:1 | ✅ AA |
+| light | --border-strong `#767b8c` | --surface `#ffffff` | 4.22:1 | 3:1 | ✅ AA |
+| light | --focus `#4b2fbf` | --surface `#ffffff` | 8.54:1 | 3:1 | ✅ AA |
+| light | --border-strong `#767b8c` | --surface-muted `#f1efe7` | 3.66:1 | 3:1 | ✅ AA |
+| light | --focus `#4b2fbf` | --surface-muted `#f1efe7` | 7.42:1 | 3:1 | ✅ AA |
+| light | --focus-gap (--bg) `#fbfaf6` | --brand fill `#4b2fbf` | 8.18:1 | 3:1 | ✅ AA |
+| light | --ink `#191a24` | --surface-muted `#f1efe7` | 15.02:1 | 4.5:1 | ✅ AA |
+| light | --ink-muted `#4b4f5e` | --surface-muted `#f1efe7` | 7.07:1 | 4.5:1 | ✅ AA |
 | light | --ink (neutral, on XP) `#191a24` | --xp `#ffc94d` | 11.29:1 | 4.5:1 | ✅ AA |
-| dark | --ink `#f4f2ea` | --bg `#0d0e15` | 17.18:1 | 4.5:1 | ✅ AA |
-| dark | --ink-muted `#b9bbc9` | --bg `#0d0e15` | 10.10:1 | 4.5:1 | ✅ AA |
-| dark | --brand `#b7a6ff` | --bg `#0d0e15` | 9.09:1 | 4.5:1 | ✅ AA |
-| dark | --success `#6fe08c` | --bg `#0d0e15` | 11.66:1 | 4.5:1 | ✅ AA |
-| dark | --danger `#ff9d94` | --bg `#0d0e15` | 9.63:1 | 4.5:1 | ✅ AA |
-| dark | --accent-w1 `#ffb35c` | --bg `#0d0e15` | 10.87:1 | 4.5:1 | ✅ AA |
-| dark | --accent-w2 `#a3b1ff` | --bg `#0d0e15` | 9.43:1 | 4.5:1 | ✅ AA |
-| dark | --accent-w3 `#4fe0c3` | --bg `#0d0e15` | 11.72:1 | 4.5:1 | ✅ AA |
-| dark | --accent-w4 `#cda6ff` | --bg `#0d0e15` | 9.62:1 | 4.5:1 | ✅ AA |
-| dark | --accent-w5 `#84ccf5` | --bg `#0d0e15` | 10.94:1 | 4.5:1 | ✅ AA |
-| dark | --accent-w6 `#ff8fc7` | --bg `#0d0e15` | 9.17:1 | 4.5:1 | ✅ AA |
-| dark | --border (composited) `#323237` | --bg `#0d0e15` | 1.51:1 | — | ℹ️ exempt (decorative) |
-| dark | --ink `#f4f2ea` | --surface `#171924` | 15.60:1 | 4.5:1 | ✅ AA |
-| dark | --ink-muted `#b9bbc9` | --surface `#171924` | 9.17:1 | 4.5:1 | ✅ AA |
-| dark | --brand `#b7a6ff` | --surface `#171924` | 8.25:1 | 4.5:1 | ✅ AA |
-| dark | --success `#6fe08c` | --surface `#171924` | 10.59:1 | 4.5:1 | ✅ AA |
-| dark | --danger `#ff9d94` | --surface `#171924` | 8.75:1 | 4.5:1 | ✅ AA |
-| dark | --accent-w1 `#ffb35c` | --surface `#171924` | 9.87:1 | 4.5:1 | ✅ AA |
-| dark | --accent-w2 `#a3b1ff` | --surface `#171924` | 8.57:1 | 4.5:1 | ✅ AA |
-| dark | --accent-w3 `#4fe0c3` | --surface `#171924` | 10.64:1 | 4.5:1 | ✅ AA |
-| dark | --accent-w4 `#cda6ff` | --surface `#171924` | 8.74:1 | 4.5:1 | ✅ AA |
-| dark | --accent-w5 `#84ccf5` | --surface `#171924` | 9.94:1 | 4.5:1 | ✅ AA |
-| dark | --accent-w6 `#ff8fc7` | --surface `#171924` | 8.33:1 | 4.5:1 | ✅ AA |
-| dark | --border (composited) `#3a3c44` | --surface `#171924` | 1.59:1 | — | ℹ️ exempt (decorative) |
+| dark | --ink `#ece6d6` | --bg `#0f1220` | 14.95:1 | 4.5:1 | ✅ AA |
+| dark | --ink-muted `#b4ae9f` | --bg `#0f1220` | 8.42:1 | 4.5:1 | ✅ AA |
+| dark | --brand `#b7a6ff` | --bg `#0f1220` | 8.79:1 | 4.5:1 | ✅ AA |
+| dark | --success `#6fe08c` | --bg `#0f1220` | 11.28:1 | 4.5:1 | ✅ AA |
+| dark | --danger `#ff9d94` | --bg `#0f1220` | 9.31:1 | 4.5:1 | ✅ AA |
+| dark | --accent-w1 `#ffb35c` | --bg `#0f1220` | 10.51:1 | 4.5:1 | ✅ AA |
+| dark | --accent-w2 `#a3b1ff` | --bg `#0f1220` | 9.12:1 | 4.5:1 | ✅ AA |
+| dark | --accent-w3 `#4fe0c3` | --bg `#0f1220` | 11.34:1 | 4.5:1 | ✅ AA |
+| dark | --accent-w4 `#cda6ff` | --bg `#0f1220` | 9.31:1 | 4.5:1 | ✅ AA |
+| dark | --accent-w5 `#84ccf5` | --bg `#0f1220` | 10.59:1 | 4.5:1 | ✅ AA |
+| dark | --accent-w6 `#ff8fc7` | --bg `#0f1220` | 8.87:1 | 4.5:1 | ✅ AA |
+| dark | --border (composited) `#373841` | --bg `#0f1220` | 1.60:1 | — | ℹ️ exempt (decorative) |
+| dark | --ink `#ece6d6` | --surface `#171b2e` | 13.67:1 | 4.5:1 | ✅ AA |
+| dark | --ink-muted `#b4ae9f` | --surface `#171b2e` | 7.70:1 | 4.5:1 | ✅ AA |
+| dark | --brand `#b7a6ff` | --surface `#171b2e` | 8.04:1 | 4.5:1 | ✅ AA |
+| dark | --success `#6fe08c` | --surface `#171b2e` | 10.32:1 | 4.5:1 | ✅ AA |
+| dark | --danger `#ff9d94` | --surface `#171b2e` | 8.52:1 | 4.5:1 | ✅ AA |
+| dark | --accent-w1 `#ffb35c` | --surface `#171b2e` | 9.62:1 | 4.5:1 | ✅ AA |
+| dark | --accent-w2 `#a3b1ff` | --surface `#171b2e` | 8.35:1 | 4.5:1 | ✅ AA |
+| dark | --accent-w3 `#4fe0c3` | --surface `#171b2e` | 10.37:1 | 4.5:1 | ✅ AA |
+| dark | --accent-w4 `#cda6ff` | --surface `#171b2e` | 8.51:1 | 4.5:1 | ✅ AA |
+| dark | --accent-w5 `#84ccf5` | --surface `#171b2e` | 9.68:1 | 4.5:1 | ✅ AA |
+| dark | --accent-w6 `#ff8fc7` | --surface `#171b2e` | 8.12:1 | 4.5:1 | ✅ AA |
+| dark | --border (composited) `#3d404c` | --surface `#171b2e` | 1.65:1 | — | ℹ️ exempt (decorative) |
 | dark | --on-brand `#191a24` | --brand `#b7a6ff` | 8.16:1 | 4.5:1 | ✅ AA |
+| dark | --border-strong `#6b7194` | --bg `#0f1220` | 3.91:1 | 3:1 | ✅ AA |
+| dark | --focus `#b7a6ff` | --bg `#0f1220` | 8.79:1 | 3:1 | ✅ AA |
+| dark | --border-strong `#6b7194` | --surface `#171b2e` | 3.58:1 | 3:1 | ✅ AA |
+| dark | --focus `#b7a6ff` | --surface `#171b2e` | 8.04:1 | 3:1 | ✅ AA |
+| dark | --border-strong `#6b7194` | --surface-muted `#1e2340` | 3.22:1 | 3:1 | ✅ AA |
+| dark | --focus `#b7a6ff` | --surface-muted `#1e2340` | 7.24:1 | 3:1 | ✅ AA |
+| dark | --focus-gap (--bg) `#0f1220` | --brand fill `#b7a6ff` | 8.79:1 | 3:1 | ✅ AA |
+| dark | --ink `#ece6d6` | --surface-muted `#1e2340` | 12.31:1 | 4.5:1 | ✅ AA |
+| dark | --ink-muted `#b4ae9f` | --surface-muted `#1e2340` | 6.93:1 | 4.5:1 | ✅ AA |
 | dark | --ink (neutral, on XP) `#191a24` | --xp `#ffc94d` | 11.29:1 | 4.5:1 | ✅ AA |
 | fills | --ink (neutral) `#191a24` | --accent-w1 bright fill `#ffb35c` | 9.76:1 | 4.5:1 | ✅ AA |
 | fills | #FFFFFF (white) `#ffffff` | --accent-w1 ink fill `#96460a` | 6.61:1 | 4.5:1 | ✅ AA |

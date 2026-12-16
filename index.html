@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/GenAI-quest/icons/icon-192.png" />
@@ -17,6 +17,14 @@
       href="/GenAI-quest/assets/space-grotesk-latin.woff2"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#0f1220" />
+    <!-- First paint is the night chart (default look) before JS resolves
+         the saved theme; no white flash, no layout dependence on it. -->
+    <style>
+      html { background: #0f1220; }
+      html[data-theme="light"] { background: #fbfaf6; }
+    </style>
     <meta
       name="description"
       content="GenAI Quest — a game-based Gen AI learning guide, from absolute beginner to very advanced."

@@ -179,7 +179,7 @@ export default function CardPage() {
           >
             <section
               aria-label="Your chart"
-              className="mt-6 overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] shadow-[0_8px_28px_rgb(0_0_0/0.18)]"
+              className="mt-6 overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] shadow-sheet"
             >
               <ChartSvg model={model} elementId={CHART_SVG_ID} />
             </section>

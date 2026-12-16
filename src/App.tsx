@@ -5,6 +5,8 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { lazyWithRecovery } from "./components/lazy-recovery";
 import { Header } from "./components/Header";
 import { applyNavDirection } from "./components/nav-direction";
+import { RouteAnnouncer } from "./components/RouteAnnouncer";
+import { SaveStatus } from "./components/SaveStatus";
 import { ProgressProvider } from "./components/ProgressContext";
 import { useProgress } from "./components/progress-context";
 import { SwUpdatePrompt } from "./components/SwUpdatePrompt";
@@ -40,7 +42,7 @@ function RouteFocus() {
 }
 
 function Shell() {
-  const { reducedMotion, progress } = useProgress();
+  const { reducedMotion, progress, resolvedTheme } = useProgress();
   const { pathname } = useLocation();
   const mainRef = RouteFocus();
 
@@ -60,6 +62,16 @@ function Shell() {
       reducedMotion={progress.settings.reducedMotion === true ? "always" : "user"}
     >
       <LazyMotion features={domAnimation} strict>
+       {/* Night chart: the scene wraps the whole shell while the dark
+           theme is active (it IS the dark theme — see tokens.css);
+           light theme keeps chart paper. min-h-dvh avoids a short
+           page flashing the wrong backdrop. */}
+       <div
+        data-scene={resolvedTheme === "dark" ? "" : undefined}
+        className="min-h-dvh bg-[var(--bg)] text-[var(--ink)]"
+       >
+        <RouteAnnouncer />
+        <SaveStatus />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-[var(--radius-card)] focus:bg-[var(--brand)] focus:px-4 focus:py-2 focus:text-[var(--on-brand)]"
@@ -81,7 +93,7 @@ function Shell() {
           <ErrorBoundary key={pathname}>
           <Suspense
             fallback={
-              <p className="mx-auto max-w-[720px] px-4 py-10 font-mono text-sm text-inkmuted">
+              <p className="mx-auto min-h-[60vh] max-w-[var(--w-prose)] px-4 py-10 font-mono text-sm text-inkmuted">
                 Charting…
               </p>
             }
@@ -107,11 +119,12 @@ function Shell() {
           </Suspense>
           </ErrorBoundary>
         </main>
-        <footer className="mx-auto max-w-[1120px] px-4 pb-10 pt-4 text-[0.75rem] text-inkmuted sm:px-6">
+        <footer className="mx-auto max-w-[var(--w-page)] px-4 pb-10 pt-4 text-micro text-inkmuted sm:px-6">
           GenAI Quest — The Latent Atlas. Progress lives in this browser;
           export it from Profile to keep it safe.
         </footer>
         <SwUpdatePrompt />
+       </div>
       </LazyMotion>
     </MotionConfig>
   );
