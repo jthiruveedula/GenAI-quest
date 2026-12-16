@@ -29,7 +29,8 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
-export const MOTION_SCAN_DIRS = ["src/labs", "src/components"];
+/* Whole src tree (labs, components/player, pages, features, anything new). */
+export const MOTION_SCAN_DIRS = ["src"];
 export const MOTION_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".css"];
 
 /* Layout properties: animating any of these forces layout per frame. */
@@ -137,6 +138,24 @@ export function scanMotionSource(source, file) {
       findings.push(finding(file, lineOf(src, openIdx + km.index), "motion-layout-keyframes",
         `Motion animate prop targets layout property "${km[1]}" — animate transform/opacity only (R2 Sound & Motion Finding 1)`));
     }
+  }
+
+  /* Rule 4: gsap tweens may animate transform/opacity only. */
+  for (const m of src.matchAll(/\b(?:gsap|tl|timeline|\w*[tT]imeline)\s*\.\s*(?:to|from|fromTo|set)\s*\(/g)) {
+    const openIdx = m.index + m[0].length - 1;
+    const span = src.slice(openIdx, balancedEnd(src, openIdx, "(", ")"));
+    const propRe = new RegExp(String.raw`(?:^|[{,]\s*)["']?(${LAYOUT_PROP})["']?\s*:`, "g");
+    for (const km of span.matchAll(propRe)) {
+      findings.push(finding(file, lineOf(src, openIdx + km.index), "motion-gsap-layout",
+        `gsap tween animates layout property "${km[1]}" — gsap may tween transform/opacity only (x, y, scale, rotate, autoAlpha)`));
+    }
+  }
+
+  /* Rule 5: convention — one engine per file. */
+  if (/\bfrom\s+["']gsap(?:\/[^"']*)?["']|\brequire\(\s*["']gsap/.test(src) &&
+      /\bfrom\s+["']motion\/react["']/.test(src)) {
+    findings.push(finding(file, 1, "motion-dual-engine",
+      "file imports both 'gsap' and 'motion/react' — one animation engine per file so no element is driven by both"));
   }
 
   return findings.sort((a, b) => a.line - b.line);

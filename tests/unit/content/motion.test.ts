@@ -92,3 +92,17 @@ describe("motion gate — real tree", () => {
     expect(findings).toEqual([]);
   });
 });
+
+describe("motion gate — gsap rules", () => {
+  const scan = (s: string) => scanMotionSource(s, "x.tsx") as { rule: string }[];
+  it("allows gsap transform/opacity", () => {
+    expect(scan('gsap.to(el, { x: 10, opacity: 1, duration: 0.2 });')).toEqual([]);
+  });
+  it("flags gsap layout tweens", () => {
+    expect(scan('gsap.to(el, { width: 100 });').map((f) => f.rule)).toEqual(["motion-gsap-layout"]);
+  });
+  it("flags files importing both engines", () => {
+    const src = 'import gsap from "gsap";\nimport { motion } from "motion/react";';
+    expect(scan(src).map((f) => f.rule)).toEqual(["motion-dual-engine"]);
+  });
+});

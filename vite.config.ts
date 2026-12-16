@@ -23,6 +23,15 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
+        // Vendor caching across deploys: stable library chunks.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'vendor-react';
+          if (/node_modules\/(react-router|react-router-dom|@remix-run)\//.test(id)) return 'vendor-router';
+          if (/node_modules\/(motion|framer-motion|motion-dom|motion-utils)\//.test(id)) return 'vendor-motion';
+          if (/node_modules\/gsap\//.test(id)) return 'vendor-gsap';
+          return undefined;
+        },
         // The display font's latin subset gets a STABLE emitted name so
         // index.html can preload it (performance review, Finding 4): the
         // home route's headings are the LCP element and paint in Space
