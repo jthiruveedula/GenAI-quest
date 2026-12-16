@@ -1,0 +1,89 @@
+/*
+ * Shared lab classes — replace repeated inline style objects.
+ * Spacing snaps to the 4 px grid; minimum text size 0.75rem.
+ * Imported by LabShell so every lab chunk carries it.
+ */
+
+.lab-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-instrument);
+  margin: 0 0 12px;
+  padding: 8px 12px;
+}
+
+.lab-card-tight {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-instrument);
+  padding: 8px 12px;
+}
+
+.lab-text {
+  font-size: 0.8125rem;
+}
+
+.lab-text-p {
+  font-size: 0.8125rem;
+  margin: 0 0 12px;
+}
+
+.lab-mono {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.lab-mono-line {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  margin: 4px 0;
+}
+
+.lab-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.lab-bare-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lab-bare-fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lab-note {
+  border-left: 3px solid var(--ink-muted);
+  font-size: 0.8125rem;
+  margin: 0 0 8px;
+  padding: 4px 12px;
+}
+
+.lab-cell {
+  padding: 4px 8px;
+}
+
+.lab-cell-left {
+  padding: 4px 8px;
+  text-align: left;
+}
+
+.lab-cell-chip {
+  padding: 0 4px;
+  font-size: 0.8125rem;
+}
+
+.lab-row-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-instrument);
+  margin-bottom: 8px;
+  padding: 4px 12px;
+}
+
+.lab-field {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-instrument);
+}

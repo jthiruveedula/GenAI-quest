@@ -39,18 +39,18 @@ import {
   traceState,
 } from "./benches";
 
-const WORLD3_ACCENT = "#0A6653"; // World 3 — Teal (design-system §4.2)
-const WORLD5_ACCENT = "#1d5c86"; // World 5 — Steel (design-system §4.2)
-const WORLD6_ACCENT = "#9c1568"; // World 6 — Magenta-plum (design-system §4.2)
-const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
+const WORLD3_ACCENT = "var(--accent-w3)";
+const WORLD5_ACCENT = "var(--accent-w5)";
+const WORLD6_ACCENT = "var(--accent-w6)";
+const MONO = "var(--font-mono)";
 
 function BenchNote({ children }: { children: React.ReactNode }) {
-  return <p style={{ fontSize: 13, margin: "0 0 10px" }}>{children}</p>;
+  return <p className="lab-text-p">{children}</p>;
 }
 
 function Readout({ label, value }: { label: string; value: string | number }) {
   return (
-    <p style={{ fontFamily: MONO, fontSize: 13, margin: "4px 0" }}>
+    <p className="lab-mono-line">
       {label}: <strong>{value}</strong>
     </p>
   );
@@ -69,10 +69,10 @@ function ToggleRow({
     <label
       style={{
         ...LAB_ROW_STYLE,
-        border: "1px solid var(--border, #c9c9d4)",
-        borderRadius: 4,
-        padding: "4px 10px",
-        marginBottom: 6,
+        border: "1px solid var(--border)",
+        borderRadius: "var(--radius-instrument)",
+        padding: "4px 12px",
+        marginBottom: 8,
       }}
     >
       <input type="checkbox" checked={checked} onChange={(ev) => onChange(ev.target.checked)} />
@@ -108,9 +108,9 @@ function InspectionBench({ lab, onStateChange }: LabProps) {
         what is broken.
       </BenchNote>
       {sections.map((section) => (
-        <section key={section.key} style={{ marginBottom: 14 }}>
-          <h4 style={{ margin: "0 0 6px", fontSize: 13 }}>{section.title}</h4>
-          <div style={{ fontFamily: MONO, fontSize: 12.5 }}>
+        <section key={section.key} style={{ marginBottom: 16 }}>
+          <h4 style={{ margin: "0 0 8px", fontSize: "0.8125rem" }}>{section.title}</h4>
+          <div style={{ fontFamily: MONO, fontSize: "0.8125rem" }}>
             {section.rows.map((row) => (
               <p key={row.key} style={{ margin: "2px 0" }}>
                 <strong>{row.key}:</strong> {row.value}
@@ -119,10 +119,10 @@ function InspectionBench({ lab, onStateChange }: LabProps) {
           </div>
         </section>
       ))}
-      <fieldset style={{ border: "none", margin: 0, padding: 0 }}>
-        <legend style={{ fontSize: 13, fontWeight: 600, padding: "0 0 6px" }}>Name the faults</legend>
+      <fieldset className="lab-bare-fieldset">
+        <legend style={{ fontSize: "0.8125rem", fontWeight: 600, padding: "0 0 8px" }}>Name the faults</legend>
         {faults.map((fault) => (
-          <label key={fault.id} style={{ ...LAB_ROW_STYLE, display: "flex", alignItems: "flex-start", padding: "6px 0" }}>
+          <label key={fault.id} style={{ ...LAB_ROW_STYLE, display: "flex", alignItems: "flex-start", padding: "8px 0" }}>
             <input
               type="checkbox"
               checked={selected.includes(fault.id)}
@@ -131,16 +131,16 @@ function InspectionBench({ lab, onStateChange }: LabProps) {
             <span>
               {fault.label}
               {fault.description ? (
-                <span style={{ display: "block", fontSize: 12 }}>{fault.description}</span>
+                <span style={{ display: "block", fontSize: "0.75rem" }}>{fault.description}</span>
               ) : null}
               {fault.kind === "symptom-only" ? (
-                <em style={{ display: "block", fontSize: 12 }}>A symptom, not a cause — the gauge, not the break.</em>
+                <em style={{ display: "block", fontSize: "0.75rem" }}>A symptom, not a cause — the gauge, not the break.</em>
               ) : null}
             </span>
           </label>
         ))}
       </fieldset>
-      <p style={{ fontSize: 13 }} aria-live="polite">
+      <p style={{ fontSize: "0.8125rem" }} aria-live="polite">
         {selected.length} fault{selected.length === 1 ? "" : "s"} named.
       </p>
     </div>
@@ -253,8 +253,8 @@ function TraceScope({ lab, onStateChange }: LabProps) {
       <Readout label="Spans" value={cfg.spans.join(" → ")} />
       <Readout label="Model-call fields logged today" value={cfg.modelCallFields.join(", ")} />
       <Readout label="Missing fields" value={cfg.missingFields.join(", ")} />
-      <p style={{ fontSize: 13, margin: "6px 0 10px" }}>
-        Sample user text on the trace: <span style={{ fontFamily: MONO, fontSize: 12.5 }}>{cfg.sampleUserText}</span>
+      <p style={{ fontSize: "0.8125rem", margin: "8px 0 12px" }}>
+        Sample user text on the trace: <span style={{ fontFamily: MONO, fontSize: "0.8125rem" }}>{cfg.sampleUserText}</span>
       </p>
       <ToggleRow label="Log the exact model version on every model call" checked={modelVersion} onChange={setModelVersion} />
       <ToggleRow label="Put token counts on the span — cost and latency both start there" checked={tokenCounts} onChange={setTokenCounts} />
@@ -292,9 +292,9 @@ function FallbackLadder({ lab, onStateChange }: LabProps) {
       {steps.map((s) => (
         <p
           key={s.n}
-          style={{ fontSize: 13, borderLeft: "3px solid var(--ink-muted, #4b4f5e)", padding: "4px 10px", margin: "0 0 8px" }}
+          className="lab-note"
         >
-          <strong style={{ fontFamily: MONO, fontSize: 12 }}>
+          <strong className="lab-mono">
             {s.n} · {s.phase}
           </strong>
           <br />
@@ -303,10 +303,10 @@ function FallbackLadder({ lab, onStateChange }: LabProps) {
       ))}
       <ToggleRow label="Retry only idempotent operations — a repeated payment is a second charge" checked={retryIdempotent} onChange={setRetryIdempotent} />
       <fieldset
-        style={{ border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, margin: "0 0 10px", padding: "8px 12px" }}
+        className="lab-card"
       >
-        <legend style={{ fontSize: 13, padding: "0 4px" }}>Backoff between retries</legend>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px" }}>
+        <legend className="lab-cell-chip">Backoff between retries</legend>
+        <div className="lab-chip-row">
           {["immediate", "linear", "exponential"].map((b) => (
             <label key={b} style={LAB_ROW_STYLE}>
               <input type="radio" name="ladder-backoff" checked={backoff === b} onChange={() => setBackoff(b)} />

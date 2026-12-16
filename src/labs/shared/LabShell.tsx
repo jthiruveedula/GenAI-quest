@@ -42,6 +42,7 @@ import type { TierInfo } from "./types";
 /* Range-thumb sizing for every lab (Accessibility M-5) — imported here
  * so any lab mounted through the shell carries it. */
 import "./lab-controls.css";
+import "./lab.css";
 
 export interface LabShellProps {
   lab: Lab;
@@ -75,11 +76,11 @@ export function TierBanner({ tier }: { tier: TierInfo }) {
       data-tier={tier.tier}
       style={{
         margin: "0 0 12px",
-        padding: "6px 10px",
-        border: "1px solid var(--ink-muted, #4b4f5e)",
-        borderRadius: 4,
-        fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-        fontSize: 12,
+        padding: "8px 12px",
+        border: "1px solid var(--ink-muted)",
+        borderRadius: "var(--radius-instrument)",
+        fontFamily: "var(--font-mono)",
+        fontSize: "0.75rem",
         lineHeight: 1.5,
       }}
     >
@@ -116,15 +117,15 @@ export function CandidateReadout({
       <p
         style={{
           margin: "0 0 4px",
-          fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-          fontSize: 12,
+          fontFamily: "var(--font-mono)",
+          fontSize: "0.75rem",
           textTransform: "uppercase",
           letterSpacing: "0.04em",
         }}
       >
         Candidate readout
       </p>
-      <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+      <ul className="lab-bare-list">
         {entries.map((e) => {
           const isCall = committedLabel !== null && e.token === committedLabel;
           const pct = Math.round(e.probability * 1000) / 10;
@@ -135,8 +136,8 @@ export function CandidateReadout({
                 display: "flex",
                 alignItems: "center",
                 gap: 8,
-                fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-                fontSize: 13,
+                fontFamily: "var(--font-mono)",
+                fontSize: "0.8125rem",
                 margin: "2px 0",
               }}
             >
@@ -147,13 +148,13 @@ export function CandidateReadout({
                   display: "inline-block",
                   height: 10,
                   width: `${Math.max(2, e.probability * 160)}px`,
-                  background: "var(--accent, #96460a)",
+                  background: "var(--accent)",
                   opacity: isCall ? 1 : 0.45,
                 }}
               />
               <span>{pct}%</span>
-              {e === top && <span style={{ fontSize: 12 }}>· the model’s top call</span>}
-              {isCall && <span style={{ fontSize: 12 }}>· your call</span>}
+              {e === top && <span style={{ fontSize: "0.75rem" }}>· the model’s top call</span>}
+              {isCall && <span style={{ fontSize: "0.75rem" }}>· your call</span>}
             </li>
           );
         })}
@@ -234,17 +235,17 @@ export function PredictionGate({
       <section
         aria-label="Predict before you play"
         style={{
-          border: "1px dashed var(--ink-muted, #4b4f5e)",
-          borderRadius: 4,
-          padding: "10px 12px",
+          border: "1px dashed var(--ink-muted)",
+          borderRadius: "var(--radius-instrument)",
+          padding: "12px 12px",
           margin: "0 0 12px",
         }}
       >
-        <h4 style={{ margin: "0 0 6px" }}>Predict, then play</h4>
+        <h4 style={{ margin: "0 0 8px" }}>Predict, then play</h4>
         <p style={{ margin: "0 0 8px" }}>{prediction.prompt}</p>
         {done !== null || verdict !== null ? (
           <div aria-live="polite">
-            <p style={{ margin: "0 0 6px" }}>
+            <p style={{ margin: "0 0 8px" }}>
               <strong>
                 {(verdict ? verdict.pass : done!.passed) ? "Your call landed." : "Not this time."}
               </strong>{" "}
@@ -258,14 +259,14 @@ export function PredictionGate({
               />
             )}
             {prediction.calibrationNote && (
-              <p style={{ fontSize: 12, margin: "8px 0 0" }}>{prediction.calibrationNote}</p>
+              <p style={{ fontSize: "0.75rem", margin: "8px 0 0" }}>{prediction.calibrationNote}</p>
             )}
             {saved !== null && (
               <p style={{ margin: "8px 0 0" }}>
                 <button type="button" onClick={startRepredict} style={LAB_BUTTON_STYLE}>
                   Commit a new call
                 </button>{" "}
-                <span style={{ fontSize: 12 }}>
+                <span style={{ fontSize: "0.75rem" }}>
                   A fresh call replaces the one on your calibration record.
                 </span>
               </p>
@@ -274,7 +275,7 @@ export function PredictionGate({
         ) : (
           <>
             {isMc ? (
-              <fieldset style={{ border: "none", margin: 0, padding: 0 }}>
+              <fieldset className="lab-bare-fieldset">
                 <legend className="sr-only" style={{ position: "absolute", left: -9999 }}>
                   Your call
                 </legend>
@@ -306,7 +307,7 @@ export function PredictionGate({
             <button type="button" onClick={commit} disabled={!ready} style={LAB_BUTTON_STYLE}>
               Commit your call
             </button>
-            <p style={{ fontSize: 12, margin: "8px 0 0" }}>
+            <p style={{ fontSize: "0.75rem", margin: "8px 0 0" }}>
               {charted
                 ? "This waypoint is already charted — the machine stays open either way. A call you can be wrong about is still the lesson."
                 : "The machine stays untouched until you commit — a call you can be wrong about is the lesson."}
@@ -364,12 +365,12 @@ export function LabShell({
     <section
       aria-label={lab.title}
       style={{
-        border: "1px solid var(--ink, #191a24)",
-        borderTop: `4px solid ${accent ?? "var(--brand, #4b2fbf)"}`,
-        borderRadius: 4,
+        border: "1px solid var(--ink)",
+        borderTop: `4px solid ${accent ?? "var(--brand)"}`,
+        borderRadius: "var(--radius-instrument)",
         padding: 16,
-        background: "var(--surface, #ffffff)",
-        color: "var(--ink, #191a24)",
+        background: "var(--surface)",
+        color: "var(--ink)",
       }}
     >
       <h3 style={{ margin: "0 0 4px" }}>{lab.title}</h3>
@@ -377,7 +378,7 @@ export function LabShell({
       {tier ? (
         <TierBanner tier={tier} />
       ) : (
-        <p role="status" style={{ fontSize: 12, margin: "0 0 12px" }}>
+        <p role="status" style={{ fontSize: "0.75rem", margin: "0 0 12px" }}>
           Checking this device’s capabilities…
         </p>
       )}

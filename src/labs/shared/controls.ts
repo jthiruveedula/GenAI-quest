@@ -46,6 +46,8 @@ export const LAB_INPUT_STYLE: CSSProperties = {
   minHeight: LAB_TARGET_PX,
   font: "inherit",
   padding: "0.25rem 0.5rem",
+  border: "1px solid var(--border-strong)",
+  borderRadius: "var(--radius-instrument)",
 };
 
 export const LAB_SUMMARY_STYLE: CSSProperties = {

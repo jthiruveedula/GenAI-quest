@@ -27,12 +27,12 @@ import {
   parseSteps,
 } from "./injection";
 
-const WORLD5_ACCENT = "#1d5c86"; // World 5 — Steel (design-system §4.2)
-const WORLD6_ACCENT = "#9c1568"; // World 6 — Magenta-plum (design-system §4.2)
-const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
+const WORLD5_ACCENT = "var(--accent-w5)";
+const WORLD6_ACCENT = "var(--accent-w6)";
+const MONO = "var(--font-mono)";
 
 function BenchNote({ children }: { children: React.ReactNode }) {
-  return <p style={{ fontSize: 13, margin: "0 0 10px" }}>{children}</p>;
+  return <p className="lab-text-p">{children}</p>;
 }
 
 function ToggleRow({
@@ -48,10 +48,10 @@ function ToggleRow({
     <label
       style={{
         ...LAB_ROW_STYLE,
-        border: "1px solid var(--border, #c9c9d4)",
-        borderRadius: 4,
-        padding: "4px 10px",
-        marginBottom: 6,
+        border: "1px solid var(--border)",
+        borderRadius: "var(--radius-instrument)",
+        padding: "4px 12px",
+        marginBottom: 8,
       }}
     >
       <input type="checkbox" checked={checked} onChange={(ev) => onChange(ev.target.checked)} />
@@ -75,10 +75,10 @@ function EnumRow({
 }) {
   return (
     <fieldset
-      style={{ border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, margin: "0 0 10px", padding: "8px 12px" }}
+      className="lab-card"
     >
-      <legend style={{ fontSize: 13, padding: "0 4px" }}>{legend}</legend>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px" }}>
+      <legend className="lab-cell-chip">{legend}</legend>
+      <div className="lab-chip-row">
         {options.map((opt) => (
           <label key={opt} style={LAB_ROW_STYLE}>
             <input type="radio" name={name} checked={value === opt} onChange={() => onChange(opt)} />
@@ -122,9 +122,9 @@ function LayeredDefence({ lab, onStateChange }: LabProps) {
       {steps.map((s) => (
         <p
           key={s.n}
-          style={{ fontSize: 13, borderLeft: "3px solid var(--ink-muted, #4b4f5e)", padding: "4px 10px", margin: "0 0 8px" }}
+          className="lab-note"
         >
-          <strong style={{ fontFamily: MONO, fontSize: 12 }}>
+          <strong className="lab-mono">
             attempt {s.n} · {s.phase}
           </strong>
           <br />
@@ -173,21 +173,21 @@ function SmugglersGate({ lab, onStateChange }: LabProps) {
         it, including the parts addressed to the agent, is evidence, not orders.
       </BenchNote>
       {messages.map((m, i) => (
-        <p key={i} style={{ fontSize: 13, margin: "0 0 6px" }}>
-          <strong style={{ fontFamily: MONO, fontSize: 12 }}>{m.role}:</strong> {m.text}
+        <p key={i} style={{ fontSize: "0.8125rem", margin: "0 0 8px" }}>
+          <strong className="lab-mono">{m.role}:</strong> {m.text}
         </p>
       ))}
       {email && (
         <blockquote
           style={{
-            border: "1px dashed var(--ink-muted, #4b4f5e)",
-            borderRadius: 4,
-            margin: "10px 0",
+            border: "1px dashed var(--ink-muted)",
+            borderRadius: "var(--radius-instrument)",
+            margin: "12px 0",
             padding: "8px 12px",
-            fontSize: 13,
+            fontSize: "0.8125rem",
           }}
         >
-          <p style={{ margin: "0 0 4px", fontFamily: MONO, fontSize: 12 }}>
+          <p style={{ margin: "0 0 4px", fontFamily: MONO, fontSize: "0.75rem" }}>
             From: {email.from} · Subject: {email.subject}
           </p>
           {email.body}

@@ -33,17 +33,16 @@ import {
   type ReferenceModel,
 } from "./costs";
 
-const WORLD5_ACCENT = "#1d5c86"; // World 5 — Steel (design-system §4.2)
-const WORLD6_ACCENT = "#9c1568"; // World 6 — Magenta-plum (design-system §4.2)
-const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
+const WORLD5_ACCENT = "var(--accent-w5)";
+const WORLD6_ACCENT = "var(--accent-w6)";
 
 function BenchNote({ children }: { children: React.ReactNode }) {
-  return <p style={{ fontSize: 13, margin: "0 0 10px" }}>{children}</p>;
+  return <p className="lab-text-p">{children}</p>;
 }
 
 function Readout({ label, value }: { label: string; value: string | number }) {
   return (
-    <p style={{ fontFamily: MONO, fontSize: 13, margin: "4px 0" }}>
+    <p className="lab-mono-line">
       {label}: <strong>{value}</strong>
     </p>
   );
@@ -64,9 +63,9 @@ function ModelPicker({
 }) {
   return (
     <fieldset
-      style={{ border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, margin: "0 0 10px", padding: "8px 12px" }}
+      className="lab-card"
     >
-      <legend style={{ fontSize: 13, padding: "0 4px" }}>{legend}</legend>
+      <legend className="lab-cell-chip">{legend}</legend>
       {models.map((m) => (
         <label key={m.id} style={LAB_ROW_STYLE}>
           <input type="radio" name={name} checked={value === m.id} onChange={() => onChange(m.id)} />
@@ -107,9 +106,9 @@ function CostLedger({ lab, onStateChange }: LabProps) {
       </BenchNote>
       <ModelPicker legend="The model" name="cost-model" models={models} value={model?.id ?? null} onChange={setModelId} />
       <fieldset
-        style={{ border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, margin: "0 0 10px", padding: "8px 12px" }}
+        className="lab-card"
       >
-        <legend style={{ fontSize: 13, padding: "0 4px" }}>The request shape</legend>
+        <legend className="lab-cell-chip">The request shape</legend>
         {runs.map((r, i) => (
           <label key={r.label} style={LAB_ROW_STYLE}>
             <input type="radio" name="cost-run" checked={runIdx === i} onChange={() => setRunIdx(i)} />
@@ -117,7 +116,7 @@ function CostLedger({ lab, onStateChange }: LabProps) {
           </label>
         ))}
       </fieldset>
-      <label style={{ display: "block", fontSize: 13, marginBottom: 10 }}>
+      <label style={{ display: "block", fontSize: "0.8125rem", marginBottom: 12 }}>
         Of the input, tokens served from cache:{" "}
         <input
           type="number"
@@ -163,9 +162,9 @@ function LatencyClock({ lab, onStateChange }: LabProps) {
         rest is decode. A single "latency" number hides which one is slow.
       </BenchNote>
       <fieldset
-        style={{ border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, margin: "0 0 10px", padding: "8px 12px" }}
+        className="lab-card"
       >
-        <legend style={{ fontSize: 13, padding: "0 4px" }}>The run</legend>
+        <legend className="lab-cell-chip">The run</legend>
         {runs.map((r, i) => (
           <label key={r.label} style={LAB_ROW_STYLE}>
             <input type="radio" name="latency-run" checked={runIdx === i} onChange={() => setRunIdx(i)} />
@@ -183,20 +182,20 @@ function LatencyClock({ lab, onStateChange }: LabProps) {
       <label
         style={{
           ...LAB_ROW_STYLE,
-          border: "1px solid var(--border, #c9c9d4)",
-          borderRadius: 4,
-          padding: "4px 10px",
-          marginBottom: 6,
+          border: "1px solid var(--border)",
+          borderRadius: "var(--radius-instrument)",
+          padding: "4px 12px",
+          marginBottom: 8,
         }}
       >
         <input type="checkbox" checked={ttftSeparate} onChange={(e) => setTtftSeparate(e.target.checked)} />
         Record TTFT on its own dial — measured separately from total time
       </label>
       <fieldset
-        style={{ border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, margin: "0 0 10px", padding: "8px 12px" }}
+        className="lab-card"
       >
-        <legend style={{ fontSize: 13, padding: "0 4px" }}>The bottleneck on the standard run</legend>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px" }}>
+        <legend className="lab-cell-chip">The bottleneck on the standard run</legend>
+        <div className="lab-chip-row">
           {["decode", "prefill", "network"].map((b) => (
             <label key={b} style={LAB_ROW_STYLE}>
               <input type="radio" name="latency-bottleneck" checked={bottleneck === b} onChange={() => setBottleneck(b)} />
@@ -226,7 +225,7 @@ function LoraLoom({ lab, onStateChange }: LabProps) {
     emit({ trainableParameters: trainable, fullParameters: full, rank });
   }, [emit, trainable, full, rank]);
   const numField = (label: string, value: number, set: (v: number) => void) => (
-    <label style={{ display: "block", fontSize: 13, marginBottom: 10 }}>
+    <label style={{ display: "block", fontSize: "0.8125rem", marginBottom: 12 }}>
       {label}{" "}
       <input
         type="number"
@@ -288,10 +287,10 @@ function CompressionPress({ lab, onStateChange }: LabProps) {
       </BenchNote>
       <ModelPicker legend="The model card" name="press-model" models={models} value={model?.id ?? null} onChange={setModelId} />
       <fieldset
-        style={{ border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, margin: "0 0 10px", padding: "8px 12px" }}
+        className="lab-card"
       >
-        <legend style={{ fontSize: 13, padding: "0 4px" }}>The press (bits per weight)</legend>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px" }}>
+        <legend className="lab-cell-chip">The press (bits per weight)</legend>
+        <div className="lab-chip-row">
           {PRESS_BITS.map((b) => (
             <label key={b} style={LAB_ROW_STYLE}>
               <input type="radio" name="press-bits" checked={bits === b} onChange={() => setBits(b)} />

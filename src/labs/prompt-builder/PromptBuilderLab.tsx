@@ -60,17 +60,17 @@ import {
   type StepVerdict,
 } from "./benches";
 
-const WORLD2_ACCENT = "#35459E"; // World 2 — Indigo ink (design-system §4.2)
+const WORLD2_ACCENT = "var(--accent-w2)";
 
-const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
+const MONO = "var(--font-mono)";
 
 function BenchNote({ children }: { children: React.ReactNode }) {
-  return <p style={{ fontSize: 13, margin: "0 0 10px" }}>{children}</p>;
+  return <p className="lab-text-p">{children}</p>;
 }
 
 function Readout({ label, value }: { label: string; value: string | number }) {
   return (
-    <p style={{ fontFamily: MONO, fontSize: 13, margin: "4px 0" }}>
+    <p className="lab-mono-line">
       {label}: <strong>{value}</strong>
     </p>
   );
@@ -99,10 +99,10 @@ function RoleBench({ lab, onStateChange }: LabProps) {
       {cfg.messages.map((m) => (
         <fieldset
           key={m.id}
-          style={{ border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, margin: "0 0 10px", padding: "8px 12px" }}
+          className="lab-card"
         >
-          <legend style={{ fontSize: 13, padding: "0 4px" }}>{m.text}</legend>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px" }}>
+          <legend className="lab-cell-chip">{m.text}</legend>
+          <div className="lab-chip-row">
             {BENCH_ROLES.map((role) => (
               <label key={role} style={LAB_ROW_STYLE}>
                 <input
@@ -148,7 +148,7 @@ function ExemplarBench({ lab, onStateChange }: LabProps) {
       {cfg.exemplars.map((e) => (
         <label
           key={e.label}
-          style={{ ...LAB_ROW_STYLE, border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, padding: "4px 10px", marginBottom: 6 }}
+          style={{ ...LAB_ROW_STYLE, border: "1px solid var(--border)", borderRadius: "var(--radius-instrument)", padding: "4px 12px", marginBottom: 8 }}
         >
           <input
             type="checkbox"
@@ -160,7 +160,7 @@ function ExemplarBench({ lab, onStateChange }: LabProps) {
           </span>
         </label>
       ))}
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "10px 0" }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
         <button type="button" style={LAB_BUTTON_STYLE} onClick={() => setZeroRun(true)}>
           Run zero-shot (empty rail)
         </button>
@@ -170,25 +170,25 @@ function ExemplarBench({ lab, onStateChange }: LabProps) {
       </div>
       {!allPinned && <BenchNote>The few-shot run unlocks when all three exemplars are pinned.</BenchNote>}
       {(zeroRun || fewRun) && (
-        <table style={{ borderCollapse: "collapse", fontSize: 13, width: "100%" }}>
-          <caption style={{ textAlign: "left", fontFamily: MONO, fontSize: 12, padding: "4px 0" }}>
+        <table style={{ borderCollapse: "collapse", fontSize: "0.8125rem", width: "100%" }}>
+          <caption style={{ textAlign: "left", fontFamily: MONO, fontSize: "0.75rem", padding: "4px 0" }}>
             Held-out tickets — the bench's own output table
           </caption>
           <thead>
             <tr>
               <th style={{ textAlign: "left", padding: "4px 8px 4px 0" }}>Ticket</th>
-              <th style={{ textAlign: "left", padding: "4px 8px" }}>True label</th>
-              {zeroRun && <th style={{ textAlign: "left", padding: "4px 8px" }}>Zero-shot</th>}
+              <th className="lab-cell-left">True label</th>
+              {zeroRun && <th className="lab-cell-left">Zero-shot</th>}
               {fewRun && <th style={{ textAlign: "left", padding: "4px 0 4px 8px" }}>Few-shot</th>}
             </tr>
           </thead>
           <tbody>
             {cfg.heldOut.map((t) => (
-              <tr key={t.id} style={{ borderTop: "1px solid var(--border, #c9c9d4)" }}>
+              <tr key={t.id} style={{ borderTop: "1px solid var(--border)" }}>
                 <td style={{ padding: "4px 8px 4px 0" }}>{t.text}</td>
-                <td style={{ padding: "4px 8px" }}>{t.trueLabel}</td>
+                <td className="lab-cell">{t.trueLabel}</td>
                 {zeroRun && (
-                  <td style={{ padding: "4px 8px" }}>
+                  <td className="lab-cell">
                     {t.zeroShotOutput} {t.zeroShotOutput === t.trueLabel ? "✓" : "✗"}
                   </td>
                 )}
@@ -228,7 +228,7 @@ function SpecBench({ lab, onStateChange }: LabProps) {
         The article is on the bench. The vague prompt is where the bench starts — run it, watch it
         wander, then build the specification element by element.
       </BenchNote>
-      <blockquote style={{ borderLeft: `3px solid ${WORLD2_ACCENT}`, margin: "0 0 10px", padding: "4px 12px", fontSize: 13 }}>
+      <blockquote style={{ borderLeft: `3px solid ${WORLD2_ACCENT}`, margin: "0 0 12px", padding: "4px 12px", fontSize: "0.8125rem" }}>
         {cfg.article}
       </blockquote>
       <Readout label="Vague prompt" value={`“${cfg.vaguePrompt}”`} />
@@ -238,19 +238,19 @@ function SpecBench({ lab, onStateChange }: LabProps) {
       {ranVague && (
         <div aria-live="polite">
           {VAGUE_RUNS.map((run, i) => (
-            <p key={i} style={{ fontSize: 13, border: "1px dashed var(--ink-muted, #4b4f5e)", borderRadius: 4, padding: "6px 10px" }}>
+            <p key={i} style={{ fontSize: "0.8125rem", border: "1px dashed var(--ink-muted)", borderRadius: "var(--radius-instrument)", padding: "8px 12px" }}>
               Run {i + 1}: {run}
             </p>
           ))}
           <BenchNote>Two runs, two shapes — nothing in the prompt can be checked, so nothing can be called wrong.</BenchNote>
         </div>
       )}
-      <fieldset style={{ border: "none", margin: "10px 0 0", padding: 0 }}>
-        <legend style={{ fontSize: 13, fontWeight: 600, padding: "0 0 6px" }}>The specification bench</legend>
+      <fieldset style={{ border: "none", margin: "12px 0 0", padding: 0 }}>
+        <legend style={{ fontSize: "0.8125rem", fontWeight: 600, padding: "0 0 8px" }}>The specification bench</legend>
         {cfg.specElements.map((el) => (
           <label
             key={el.key}
-            style={{ ...LAB_ROW_STYLE, border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, padding: "4px 10px", marginBottom: 6 }}
+            style={{ ...LAB_ROW_STYLE, border: "1px solid var(--border)", borderRadius: "var(--radius-instrument)", padding: "4px 12px", marginBottom: 8 }}
           >
             <input
               type="checkbox"
@@ -264,12 +264,12 @@ function SpecBench({ lab, onStateChange }: LabProps) {
         ))}
       </fieldset>
       {specComplete && (
-        <div aria-live="polite" style={{ marginTop: 10 }}>
+        <div aria-live="polite" style={{ marginTop: 12 }}>
           <BenchNote>
             The spec at work — positive format and length cap set, the bench returns the same shape
             every run ({specSummaryWordCount()} words, inside the 40-word cap):
           </BenchNote>
-          <ul style={{ fontSize: 13, margin: 0, paddingLeft: 20 }}>
+          <ul style={{ fontSize: "0.8125rem", margin: 0, paddingLeft: 20 }}>
             {SPEC_SUMMARY_LINES.map((line) => (
               <li key={line.slice(0, 8)}>{line}</li>
             ))}
@@ -313,12 +313,12 @@ function ReasoningBench({ lab, onStateChange }: LabProps) {
       {cfg.trace.map((t) => (
         <fieldset
           key={t.step}
-          style={{ border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, margin: "0 0 10px", padding: "8px 12px" }}
+          className="lab-card"
         >
-          <legend style={{ fontSize: 13, padding: "0 4px" }}>
+          <legend className="lab-cell-chip">
             Step {t.step}: {t.text}
           </legend>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px" }}>
+          <div className="lab-chip-row">
             {VERDICT_OPTIONS.map((opt) => (
               <label key={opt.id} style={LAB_ROW_STYLE}>
                 <input
@@ -332,7 +332,7 @@ function ReasoningBench({ lab, onStateChange }: LabProps) {
             ))}
           </div>
           {checked && (
-            <p style={{ fontSize: 13, margin: "6px 0 0" }} aria-live="polite">
+            <p style={{ fontSize: "0.8125rem", margin: "8px 0 0" }} aria-live="polite">
               {verdicts[String(t.step)] === t.verdict
                 ? `✓ Your audit agrees with the bench.${t.note ? ` ${t.note}` : ""}`
                 : `✗ The bench marks this step “${t.verdict}”.${t.note ? ` ${t.note}` : ""}`}
@@ -349,7 +349,7 @@ function ReasoningBench({ lab, onStateChange }: LabProps) {
         </button>
       </div>
       {repaired && honest && (
-        <div aria-live="polite" style={{ marginTop: 10, fontSize: 13 }}>
+        <div aria-live="polite" style={{ marginTop: 12, fontSize: "0.8125rem" }}>
           <p style={{ margin: "4px 0" }}>Repaired trace:</p>
           <ol style={{ margin: 0, paddingLeft: 20 }}>
             <li>Start: {honest.start} scrolls.</li>
@@ -393,12 +393,12 @@ function VoteBench({ lab, onStateChange }: LabProps) {
       {sampled && (
         <div aria-live="polite">
           {cfg.paths.map((p) => (
-            <p key={p.id} style={{ fontSize: 13, border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, padding: "6px 10px" }}>
+            <p key={p.id} style={{ fontSize: "0.8125rem", border: "1px solid var(--border)", borderRadius: "var(--radius-instrument)", padding: "8px 12px" }}>
               {p.text} <strong>→ {p.answer} coins</strong>
               {p.verdict ? ` (${p.verdict})` : ""}
             </p>
           ))}
-          <p style={{ fontSize: 13 }}>The vote — reasoning discarded, final answers only:</p>
+          <p style={{ fontSize: "0.8125rem" }}>The vote — reasoning discarded, final answers only:</p>
           {Object.entries(tally.tallies).map(([answer, count]) => (
             <Readout key={answer} label={`${answer} coins`} value={`${count} of ${cfg.paths.length} paths`} />
           ))}
@@ -436,10 +436,10 @@ function SchemaBench({ lab, onStateChange }: LabProps) {
   return (
     <div>
       <BenchNote>The order email, run through plain JSON mode. The output parses — validate it anyway.</BenchNote>
-      <blockquote style={{ borderLeft: `3px solid ${WORLD2_ACCENT}`, margin: "0 0 10px", padding: "4px 12px", fontSize: 13 }}>
+      <blockquote style={{ borderLeft: `3px solid ${WORLD2_ACCENT}`, margin: "0 0 12px", padding: "4px 12px", fontSize: "0.8125rem" }}>
         {cfg.email}
       </blockquote>
-      <pre style={{ fontFamily: MONO, fontSize: 12, overflowX: "auto", border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, padding: 10 }}>
+      <pre style={{ fontFamily: MONO, fontSize: "0.75rem", overflowX: "auto", border: "1px solid var(--border)", borderRadius: "var(--radius-instrument)", padding: 12 }}>
         {JSON.stringify(current, null, 2)}
       </pre>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -458,14 +458,14 @@ function SchemaBench({ lab, onStateChange }: LabProps) {
       {validated && (
         <div aria-live="polite" style={{ marginTop: 8 }}>
           {errors.length === 0 ? (
-            <p style={{ fontSize: 13 }}>
+            <p style={{ fontSize: "0.8125rem" }}>
               ✓ Validation passes — every required field present, every type as schemed.{" "}
               {cfg.validationReport.note && repaired ? "The stringly total is now the number 55." : ""}
             </p>
           ) : (
             <>
-              <p style={{ fontSize: 13 }}>✗ Validation fails — the output parsed, and is still wrong:</p>
-              <ul style={{ fontSize: 13, margin: 0, paddingLeft: 20 }}>
+              <p style={{ fontSize: "0.8125rem" }}>✗ Validation fails — the output parsed, and is still wrong:</p>
+              <ul style={{ fontSize: "0.8125rem", margin: 0, paddingLeft: 20 }}>
                 {errors.map((e) => (
                   <li key={e.path}>
                     {e.path}: {e.message}
@@ -518,7 +518,7 @@ function ChainBench({ lab, onStateChange }: LabProps) {
         failure). Cut it at its joints: lay the four steps in running order — each step may only eat
         what an earlier step cooked.
       </BenchNote>
-      <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
+      <ol className="lab-bare-list">
         {order.map((id, i) => {
           const s = byId.get(id);
           if (!s) return null;
@@ -529,15 +529,15 @@ function ChainBench({ lab, onStateChange }: LabProps) {
                 display: "flex",
                 alignItems: "center",
                 gap: 8,
-                border: "1px solid var(--border, #c9c9d4)",
-                borderRadius: 4,
-                padding: "6px 10px",
-                marginBottom: 6,
+                border: "1px solid var(--border)",
+                borderRadius: "var(--radius-instrument)",
+                padding: "8px 12px",
+                marginBottom: 8,
                 transition: reducedMotion ? undefined : SETTLE.transition,
               }}
             >
-              <span style={{ fontFamily: MONO, fontSize: 12 }}>{i + 1}.</span>
-              <span style={{ flex: 1, fontSize: 13 }}>
+              <span className="lab-mono">{i + 1}.</span>
+              <span style={{ flex: 1, fontSize: "0.8125rem" }}>
                 <strong>{s.label}</strong> — eats {s.consumes}; produces {s.produces} ({s.tokens} tokens)
               </span>
               <button type="button" style={LAB_BUTTON_STYLE} disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${s.label} earlier`}>
@@ -563,7 +563,7 @@ function ChainBench({ lab, onStateChange }: LabProps) {
         <div aria-live="polite" style={{ marginTop: 8 }}>
           {inOrder ? (
             <>
-              <p style={{ fontSize: 13 }}>
+              <p style={{ fontSize: "0.8125rem" }}>
                 ✓ The chain runs: fields → urgency label → reply draft → verdict, each artefact handed
                 to the next step.
               </p>
@@ -571,7 +571,7 @@ function ChainBench({ lab, onStateChange }: LabProps) {
               <Readout label="Mega-prompt" value={`${cfg.megaPromptTokens} tokens in 1 call — cheaper per run, undebuggable per failure`} />
             </>
           ) : (
-            <p style={{ fontSize: 13 }}>
+            <p style={{ fontSize: "0.8125rem" }}>
               ✗ The chain stalls: a step is asked to eat something no earlier step produced. Check each
               card's “eats” against the “produces” above it.
             </p>
@@ -607,19 +607,19 @@ function ExperimentBench({ lab, onStateChange }: LabProps) {
         One frozen set of {cfg.testSetSize} tickets ({cfg.frozen ? "frozen before tuning" : "not frozen"}),
         two prompts. Read the scoreboard — then interrogate it.
       </BenchNote>
-      <table style={{ borderCollapse: "collapse", fontSize: 13, width: "100%" }}>
+      <table style={{ borderCollapse: "collapse", fontSize: "0.8125rem", width: "100%" }}>
         <thead>
           <tr>
             <th style={{ textAlign: "left", padding: "4px 8px 4px 0" }}>Run</th>
-            <th style={{ textAlign: "left", padding: "4px 8px" }}>Passes</th>
+            <th className="lab-cell-left">Passes</th>
             <th style={{ textAlign: "left", padding: "4px 0 4px 8px" }}>Failures</th>
           </tr>
         </thead>
         <tbody>
           {cfg.runs.map((r) => (
-            <tr key={r.id} style={{ borderTop: "1px solid var(--border, #c9c9d4)" }}>
+            <tr key={r.id} style={{ borderTop: "1px solid var(--border)" }}>
               <td style={{ padding: "4px 8px 4px 0" }}>{r.label}</td>
-              <td style={{ padding: "4px 8px" }}>
+              <td className="lab-cell">
                 {r.passes} of {r.totalCases}
               </td>
               <td style={{ padding: "4px 0 4px 8px" }}>{r.failures}</td>
@@ -627,7 +627,7 @@ function ExperimentBench({ lab, onStateChange }: LabProps) {
           ))}
         </tbody>
       </table>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "10px 0" }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
         <button type="button" style={LAB_BUTTON_STYLE} onClick={() => setChangeLogOpen((v) => !v)}>
           {changeLogOpen ? "Close" : "Open"} B's change log
         </button>
@@ -680,19 +680,19 @@ function ExtractorInspection({ lab, onStateChange }: LabProps) {
         fails the report.
       </BenchNote>
       {sections.map((section) => (
-        <div key={section.key} style={{ marginBottom: 10 }}>
-          <h4 style={{ margin: "0 0 4px", fontSize: 13 }}>{section.title}</h4>
+        <div key={section.key} style={{ marginBottom: 12 }}>
+          <h4 style={{ margin: "0 0 4px", fontSize: "0.8125rem" }}>{section.title}</h4>
           {section.rows.map((row) => (
             <Readout key={row.key} label={row.key} value={row.value} />
           ))}
         </div>
       ))}
-      <fieldset style={{ border: "none", margin: 0, padding: 0 }}>
-        <legend style={{ fontSize: 13, fontWeight: 600, padding: "0 0 6px" }}>Fault report</legend>
+      <fieldset className="lab-bare-fieldset">
+        <legend style={{ fontSize: "0.8125rem", fontWeight: 600, padding: "0 0 8px" }}>Fault report</legend>
         {faults.map((f) => (
           <label
             key={f.id}
-            style={{ ...LAB_ROW_STYLE, border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, padding: "4px 10px", marginBottom: 6 }}
+            style={{ ...LAB_ROW_STYLE, border: "1px solid var(--border)", borderRadius: "var(--radius-instrument)", padding: "4px 12px", marginBottom: 8 }}
           >
             <input
               type="checkbox"

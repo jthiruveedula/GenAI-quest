@@ -35,8 +35,8 @@ import {
   type Vec2,
 } from "./embeddingMath";
 
-const WORLD3_ACCENT = "#0A6653"; // World 3 — Teal (design-system §4.2)
-const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
+const WORLD3_ACCENT = "var(--accent-w3)";
+const MONO = "var(--font-mono)";
 
 function fmt(n: number): string {
   return n.toFixed(2);
@@ -110,18 +110,18 @@ function WordPins({ lab, onStateChange }: LabProps) {
 
   return (
     <div>
-      <p style={{ fontSize: 13, margin: "0 0 10px" }}>
+      <p className="lab-text-p">
         Four harbour words are pinned as toy 2-D vectors; {cfg.queryLabel} is the vector [
         {cfg.queryVector[0]}, {cfg.queryVector[1]}]. Select a pin to read its cosine off the bench —
         computed from the vectors, not copied — then stretch it and watch what does not change.
       </p>
       <PinChart query={cfg.queryVector} pins={cfg.pins} selectedLabel={selected} stretchedLabel={stretched} />
-      <div role="table" aria-label="Pin readouts (text version of the chart)" style={{ fontSize: 13 }}>
+      <div role="table" aria-label="Pin readouts (text version of the chart)" style={{ fontSize: "0.8125rem" }}>
         {rows.map((r) => (
           <div
             key={r.label}
             role="row"
-            style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "4px 0", borderTop: "1px solid var(--border, #c9c9d4)" }}
+            style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "4px 0", borderTop: "1px solid var(--border)" }}
           >
             <button
               type="button"
@@ -148,7 +148,7 @@ function WordPins({ lab, onStateChange }: LabProps) {
         Stretch the selected pin to twice its length
       </label>
       {selectedRow && (
-        <p aria-live="polite" style={{ fontSize: 13 }}>
+        <p aria-live="polite" style={{ fontSize: "0.8125rem" }}>
           {selectedRow.label}: cosine to the question is <strong>{fmt(selectedRow.cosine)}</strong>
           {stretched === selectedRow.label
             ? " — the pin moved twice as far from the harbour and the cosine did not move at all. Length is divided out; direction is all the measure reads."
@@ -175,12 +175,12 @@ function SiamesePairs({ lab, onStateChange }: LabProps) {
 
   return (
     <div>
-      <p style={{ fontSize: 13, margin: "0 0 10px" }}>
+      <p className="lab-text-p">
         Two sentences sit on twin benches with the anchor — “{SIAMESE_TEXTS.anchor}” Train the pair:
         the paraphrase (“{SIAMESE_TEXTS.paraphrase}”) is pulled toward the anchor; the unrelated
         sentence (“{SIAMESE_TEXTS.unrelated}”) is pushed away.
       </p>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
         <button type="button" style={LAB_BUTTON_STYLE} disabled={step >= SIAMESE_STEPS} onClick={() => setStep((s) => Math.min(SIAMESE_STEPS, s + 1))}>
           Run a training step ({step} of {SIAMESE_STEPS})
         </button>
@@ -188,20 +188,20 @@ function SiamesePairs({ lab, onStateChange }: LabProps) {
           Reset the twins
         </button>
       </div>
-      <p style={{ fontFamily: MONO, fontSize: 13, margin: "4px 0" }} aria-live="polite">
+      <p className="lab-mono-line" aria-live="polite">
         paraphrase pair cosine: <strong>{fmt(cosines.paraphrase)}</strong> · unrelated pair cosine:{" "}
         <strong>{fmt(cosines.unrelated)}</strong>
       </p>
       {benchmark && (
         <div style={{ marginTop: 12 }}>
-          <h4 style={{ margin: "0 0 6px", fontSize: 13 }}>The ledger — why embed once wins</h4>
-          <p style={{ fontSize: 13, margin: "4px 0" }}>
+          <h4 style={{ margin: "0 0 8px", fontSize: "0.8125rem" }}>The ledger — why embed once wins</h4>
+          <p style={{ fontSize: "0.8125rem", margin: "4px 0" }}>
             Cross-encoder over {benchmark.sentences.toLocaleString()} sentences: every unordered pair
             scored jointly = {benchmark.sentences.toLocaleString()} × {benchmark.sentences - 1 > 0 ? (benchmark.sentences - 1).toLocaleString() : ""} ÷ 2 ={" "}
             <strong>{pairCount(benchmark.sentences).toLocaleString()} pair-scorings</strong>
             {benchmark.crossEncoderHours !== null ? ` — about ${benchmark.crossEncoderHours} hours in the SBERT paper's benchmark.` : "."}
           </p>
-          <p style={{ fontSize: 13, margin: "4px 0" }}>
+          <p style={{ fontSize: "0.8125rem", margin: "4px 0" }}>
             SBERT: {benchmark.sbertEncodings?.toLocaleString()} independent encodings, then cheap cosine
             comparisons{benchmark.sbertSeconds !== null ? ` — about ${benchmark.sbertSeconds} seconds in the same benchmark.` : "."}{" "}
             Pay once per sentence; compare almost free, forever.
@@ -222,7 +222,7 @@ export default function EmbeddingMapLab(props: LabProps) {
       ) : mode === "siamese-pairs" ? (
         <SiamesePairs {...props} />
       ) : (
-        <p style={{ fontSize: 13 }}>
+        <p style={{ fontSize: "0.8125rem" }}>
           This embedding bench (“{mode || "unconfigured"}”) has no instrument built for it yet. The
           lesson above is complete; the bench arrives in a later update.
         </p>
