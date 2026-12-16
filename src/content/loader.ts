@@ -96,7 +96,53 @@ export function parseLevel(raw: unknown, source = "<unknown>"): Level {
   for (const key of REQUIRED_KEYS) {
     if (!(key in obj)) throw new Error(`content: ${source} is missing required field "${key}"`);
   }
+  const bad = (key: string, want: string): never => {
+    throw new Error(`content: ${source} field "${key}" must be ${want}, got ${describe(obj[key])}`);
+  };
+  for (const key of ["id", "worldId", "slug", "title", "subtitle"]) {
+    if (typeof obj[key] !== "string" || obj[key] === "") bad(key, "a non-empty string");
+  }
+  for (const key of ["order", "estimatedMinutes", "xpReward"]) {
+    if (typeof obj[key] !== "number" || !Number.isFinite(obj[key])) bad(key, "a finite number");
+  }
+  for (const key of ["prerequisites", "learningObjectives", "hints", "goDeeper", "concepts"]) {
+    if (!Array.isArray(obj[key])) bad(key, "an array");
+  }
+  for (const key of ["concept", "lab", "challenge"]) {
+    const v = obj[key];
+    if (!v || typeof v !== "object" || Array.isArray(v)) bad(key, "an object");
+  }
+  const blocks = (obj.concept as { blocks?: unknown }).blocks;
+  if (!Array.isArray(blocks)) throw new Error(`content: ${source} field "concept.blocks" must be an array, got ${describe(blocks)}`);
   return obj as unknown as Level;
+}
+
+function describe(v: unknown): string {
+  if (v === null) return "null";
+  if (Array.isArray(v)) return "array";
+  return typeof v;
+}
+
+/** Guard for worlds.json: loud, located failure instead of a TypeError downstream. */
+export function parseWorldsIndex(raw: unknown, source = "worlds.json"): WorldsIndex {
+  const obj = raw as { worlds?: unknown } | null;
+  if (!obj || typeof obj !== "object" || !Array.isArray(obj.worlds)) {
+    throw new Error(`content: ${source} must be an object with a "worlds" array`);
+  }
+  const seen = new Set<string>();
+  obj.worlds.forEach((w: unknown, i: number) => {
+    const world = w as Record<string, unknown> | null;
+    if (!world || typeof world !== "object") throw new Error(`content: ${source} worlds[${i}] is not an object`);
+    for (const key of ["id", "folder", "title"]) {
+      if (typeof world[key] !== "string" || world[key] === "") {
+        throw new Error(`content: ${source} worlds[${i}] is missing string field "${key}"`);
+      }
+    }
+    if (typeof world.order !== "number") throw new Error(`content: ${source} worlds[${i}] ("${String(world.id)}") field "order" must be a number`);
+    if (seen.has(world.id as string)) throw new Error(`content: ${source} has duplicate world id "${String(world.id)}"`);
+    seen.add(world.id as string);
+  });
+  return obj as unknown as WorldsIndex;
 }
 
 /** Pure sort: world order first (world-01 < … < world-06), then in-world order. */
@@ -140,6 +186,14 @@ export function loadWorldLevelsFrom(
     ),
   ).then(
     (levels) => {
+      const ids = new Set<string>();
+      for (const l of levels) {
+        if (ids.has(l.id)) throw new Error(`content: duplicate level id "${l.id}" in ${worldId}`);
+        ids.add(l.id);
+        if (worldId in WORLD_LEVEL_LOADERS && l.worldId !== worldId) {
+          throw new Error(`content: level "${l.id}" declares worldId "${l.worldId}" but was loaded for ${worldId}`);
+        }
+      }
       const sorted = sortLevels(levels);
       worldCache.set(worldId, sorted);
       worldPending.delete(worldId);
@@ -212,7 +266,7 @@ export function loadWorlds(): WorldInfo[] {
   if (cachedWorlds) return cachedWorlds;
   const mod = Object.values(worldIndexModules)[0];
   if (!mod) return [];
-  const index = defaultExport(mod) as WorldsIndex;
+  const index = parseWorldsIndex(defaultExport(mod));
   cachedWorlds = [...index.worlds].sort((a, b) => a.order - b.order);
   return cachedWorlds;
 }
