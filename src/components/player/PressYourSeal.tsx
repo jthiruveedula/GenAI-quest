@@ -32,7 +32,7 @@
  * CSS transition — there is nothing to ease.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { m } from "motion/react";
 import { pressSpringForWorld } from "../../labs/motion";
 import { playSealSet, unlockAudio } from "../../sound/sound";
@@ -64,6 +64,7 @@ export function PressYourSeal({
   reducedMotion,
   onSet,
 }: PressYourSealProps) {
+  const hintId = useId();
   const [progress, setProgress] = useState(0);
   const [isSet, setIsSet] = useState(alreadySet);
   const rafRef = useRef<number | null>(null);
@@ -237,8 +238,8 @@ export function PressYourSeal({
         <button
           type="button"
           data-seal-state="unpressed"
-          aria-pressed={false}
-          aria-label="Press your seal — press and hold to stamp this survey onto your chart (a short tap works too)"
+          aria-label="Press your seal"
+          aria-describedby={hintId}
           onPointerDown={beginHold}
           onPointerUp={finishAsTap}
           onPointerCancel={cancelHold}
@@ -250,18 +251,7 @@ export function PressYourSeal({
             // landing the seal.
             if (!engagedRef.current) finishAsTap();
           }}
-          onKeyDown={(e) => {
-            if ((e.key === "Enter" || e.key === " ") && !e.repeat) {
-              e.preventDefault();
-              beginHold();
-            }
-          }}
-          onKeyUp={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              finishAsTap();
-            }
-          }}
+          // Enter/Space use the native button click (standard activation).
           onBlur={cancelHold}
           className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-4"
           style={{ transform: `translateY(${descentPx}px)`, touchAction: "none" }}
@@ -274,7 +264,7 @@ export function PressYourSeal({
       </p>
       {!isSet && (
         <>
-          <p className="max-w-[420px] text-sm text-inkmuted">
+          <p id={hintId} className="max-w-[420px] text-sm text-inkmuted">
             Press and hold to stamp the survey onto your chart. Your progress is already saved;
             the stamp is yours to make.
           </p>

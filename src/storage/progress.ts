@@ -188,6 +188,43 @@ export type ImportResult =
 
 export type { ActivityKind };
 
+// ---- Save-failure events + cross-tab sync (module-level, UI-agnostic) ----
+
+type SaveFailureListener = (reason: "quota" | "unavailable") => void;
+const saveFailureListeners = new Set<SaveFailureListener>();
+
+/** Subscribe to failed writes (quota / private mode). Returns unsubscribe. */
+export function onSaveFailure(listener: SaveFailureListener): () => void {
+  saveFailureListeners.add(listener);
+  return () => {
+    saveFailureListeners.delete(listener);
+  };
+}
+
+function emitSaveFailure(reason: "quota" | "unavailable"): void {
+  for (const l of [...saveFailureListeners]) l(reason);
+}
+
+interface StorageEventTargetLike {
+  addEventListener(type: "storage", fn: (e: { key: string | null }) => void): void;
+  removeEventListener(type: "storage", fn: (e: { key: string | null }) => void): void;
+}
+
+/**
+ * Cross-tab sync: another tab wrote the main save (or cleared storage,
+ * key === null). `onExternalChange` should reload progress.
+ */
+export function subscribeToExternalChanges(
+  target: StorageEventTargetLike,
+  onExternalChange: () => void,
+): () => void {
+  const handler = (e: { key: string | null }) => {
+    if (e.key === null || e.key === MAIN_KEY) onExternalChange();
+  };
+  target.addEventListener("storage", handler);
+  return () => target.removeEventListener("storage", handler);
+}
+
 /* ------------------------------------------------------------------ */
 /* Keys (§6.1)                                                         */
 /* ------------------------------------------------------------------ */
@@ -999,7 +1036,9 @@ export function createProgressStore(deps: ProgressStoreDeps = {}): ProgressStore
     current = stamped;
     // Keep the backup honest: rotate the previous *good* main save first.
     backupRaw(readRaw(MAIN_KEY));
-    return writeRaw(MAIN_KEY, JSON.stringify(stamped));
+    const result = writeRaw(MAIN_KEY, JSON.stringify(stamped));
+    if (!result.ok) emitSaveFailure(result.reason);
+    return result;
   }
 
   function scheduleSaveProgress(p: ProgressV1): void {
