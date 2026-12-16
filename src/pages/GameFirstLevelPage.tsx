@@ -59,6 +59,7 @@ import type { ProgressV1 } from "../storage/progress";
 import { ChallengePanel } from "../components/player/ChallengePanel";
 import { HintSheet } from "../components/player/HintSheet";
 import { PlateFrame } from "../components/player/PlateFrame";
+import { CompletionRitual } from "../components/player/CompletionRitual";
 import { PressYourSeal } from "../components/player/PressYourSeal";
 import {
   deriveMicroGoals,
@@ -406,6 +407,14 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
               : "Charted on an earlier expedition"}
             {grade ? ` · Survey grade ${grade}` : ""}
           </p>
+          {sessionPass !== null && (
+            <CompletionRitual
+              total={levelsForWorld(world.id).length}
+              current={level.order}
+              xp={sessionPass.xpAwarded}
+              reducedMotion={reducedMotion}
+            />
+          )}
           <PressYourSeal
             worldOrder={world.order}
             face={`W${world.order}·${level.order}`}
