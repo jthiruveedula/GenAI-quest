@@ -343,7 +343,7 @@ export function LabShell({
 
   useEffect(() => {
     let cancelled = false;
-    void probeCapabilities().then((probe) => {
+    void probeCapabilities(realEngaged).then((probe) => {
       if (cancelled) return;
       setTier(
         resolveTier({
