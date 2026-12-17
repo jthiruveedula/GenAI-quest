@@ -71,7 +71,7 @@ import {
   type StationDef,
 } from "./stations";
 
-const WORLD1_ACCENT = "#96460A"; // World 1 — Ember (design-system §4.2)
+const WORLD1_ACCENT = "var(--accent-w1)";
 
 interface SamplingLabConfig {
   prompt: string;
@@ -281,7 +281,7 @@ export default function SamplingLab({
           {config.stations.map((s) => {
             const sp = stationParams[s.id] ?? DEFAULT_PARAMS;
             return (
-              <label key={s.id} style={{ ...LAB_ROW_STYLE, flexWrap: "wrap", marginBottom: 6 }}>
+              <label key={s.id} style={{ ...LAB_ROW_STYLE, flexWrap: "wrap", marginBottom: 8 }}>
                 <input
                   type="radio"
                   name="sampling-station"
@@ -290,7 +290,7 @@ export default function SamplingLab({
                   onChange={() => setActiveStationId(s.id)}
                 />
                 {s.label}{" "}
-                <span style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 12 }}>
+                <span className="lab-mono">
                   (temperature {sp.temperature.toFixed(2)} · top-k{" "}
                   {sp.topK === 0 ? "off" : sp.topK} · top-p {sp.topP.toFixed(2)})
                 </span>
@@ -307,7 +307,7 @@ export default function SamplingLab({
         </fieldset>
       )}
 
-      <div style={{ display: "grid", gap: 10, margin: "12px 0" }}>
+      <div style={{ display: "grid", gap: 12, margin: "12px 0" }}>
         <label>
           Temperature: <strong>{params.temperature.toFixed(2)}</strong> (below 1 sharpens, above 1
           flattens)
@@ -365,7 +365,7 @@ export default function SamplingLab({
       <div aria-hidden="true" style={{ position: "relative", marginTop: 8 }}>
         {distribution.map((d, i) => (
           <div key={d.token} style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 26 }}>
-            <span style={{ width: 76, fontFamily: "ui-monospace, Menlo, monospace", fontSize: 12 }}>
+            <span style={{ width: 76, fontFamily: "var(--font-mono)", fontSize: "0.75rem" }}>
               {d.token}
             </span>
             <div style={{ position: "relative", width: "60%", height: 18 }}>
@@ -391,14 +391,14 @@ export default function SamplingLab({
                     left: 2 + tick.slot * 5,
                     width: 3,
                     height: "100%",
-                    background: "var(--bg, #fbfaf6)",
+                    background: "var(--bg)",
                     opacity: tick.opacity,
                     pointerEvents: "none",
                   }}
                 />
               ))}
             </div>
-            <span style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 12 }}>
+            <span className="lab-mono">
               {d.filteredOut ? "fenced off" : `p=${d.probability.toFixed(3)}`}
             </span>
           </div>
@@ -411,8 +411,8 @@ export default function SamplingLab({
           style={{
             position: "relative",
             height: 10,
-            marginTop: 6,
-            borderTop: "2px solid var(--ink-muted, #4b4f5e)",
+            marginTop: 8,
+            borderTop: "2px solid var(--ink-muted)",
           }}
         >
           <div
@@ -427,10 +427,10 @@ export default function SamplingLab({
               pointerEvents: "none",
             }}
           >
-            <div style={{ width: 2, height: 10, background: "var(--danger, #b3261e)" }} />
+            <div style={{ width: 2, height: 10, background: "var(--danger)" }} />
           </div>
         </div>
-        <p style={{ fontSize: 12, margin: "2px 0 0" }}>
+        <p style={{ fontSize: "0.75rem", margin: "2px 0 0" }}>
           The red marker sits on the cumulative-probability axis — a draw picks a uniform point on
           this axis and lands in whichever token’s band contains it.
         </p>
@@ -451,11 +451,11 @@ export default function SamplingLab({
         {/* The empirical tally, in instrument language (Game Designer R2
             Finding 8): the crowd gathering on the tall bar, as a count. */}
         {draws.length > 0 && modeToken !== null && (
-          <span style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 12 }}>
+          <span className="lab-mono">
             draws: {draws.length} · '{modeToken}' ×{histogram[modeToken]}
           </span>
         )}
-        <p aria-live="polite" style={{ fontFamily: "ui-monospace, Menlo, monospace" }}>
+        <p aria-live="polite" style={{ fontFamily: "var(--font-mono)" }}>
           {lastDraw
             ? `Sampled: '${lastDraw.token}' (p=${lastDraw.probability.toFixed(2)}) · draw ${draws.length}, seeded — same settings + seed always reproduce this sequence`
             : "No draws yet. Sampling is an event: press Draw."}

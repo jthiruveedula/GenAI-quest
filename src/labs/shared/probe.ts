@@ -30,9 +30,23 @@ export interface CapabilityProbe {
 }
 
 let cachedProbe: Promise<CapabilityProbe> | null = null;
+let cachedLite: CapabilityProbe | null = null;
 
-/** Probe the device once (cached). Never throws. */
-export function probeCapabilities(): Promise<CapabilityProbe> {
+/**
+ * Probe the device once (cached). Never throws. `requestAdapter()` is
+ * only called when `needGpu` is true: on machines without a usable GPU
+ * Chromium logs "No available adapters." for every call, and the GPU
+ * answer only matters once a real path is engaged (resolveTier).
+ */
+export function probeCapabilities(needGpu = true): Promise<CapabilityProbe> {
+  if (!needGpu && !cachedProbe) {
+    cachedLite ??= {
+      webgpu: false,
+      wasm: typeof WebAssembly !== "undefined",
+      online: typeof navigator === "undefined" ? true : navigator.onLine !== false,
+    };
+    return Promise.resolve(cachedLite);
+  }
   if (cachedProbe) return cachedProbe;
   cachedProbe = (async (): Promise<CapabilityProbe> => {
     let webgpu = false;
@@ -56,6 +70,7 @@ export function probeCapabilities(): Promise<CapabilityProbe> {
 /** Test seam: forget the cached probe (unit tests only). */
 export function resetCapabilityProbeCache(): void {
   cachedProbe = null;
+  cachedLite = null;
 }
 
 /**

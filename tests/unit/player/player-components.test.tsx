@@ -52,7 +52,7 @@ describe("PressYourSeal (M1-9)", () => {
     );
     expect(html).toContain("Press your seal.");
     expect(html).toContain('data-seal-state="unpressed"');
-    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain('aria-describedby=');
     expect(html).toContain("already saved");
   });
 

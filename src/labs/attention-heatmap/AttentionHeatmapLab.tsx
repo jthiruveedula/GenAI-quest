@@ -32,16 +32,16 @@ import {
   parseSentence,
 } from "./attention";
 
-const WORLD6_ACCENT = "#9c1568"; // World 6 — Magenta-plum (design-system §4.2)
-const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
+const WORLD6_ACCENT = "var(--accent-w6)";
+const MONO = "var(--font-mono)";
 
 function BenchNote({ children }: { children: React.ReactNode }) {
-  return <p style={{ fontSize: 13, margin: "0 0 10px" }}>{children}</p>;
+  return <p className="lab-text-p">{children}</p>;
 }
 
 function Readout({ label, value }: { label: string; value: string | number }) {
   return (
-    <p style={{ fontFamily: MONO, fontSize: 13, margin: "4px 0" }}>
+    <p className="lab-mono-line">
       {label}: <strong>{value}</strong>
     </p>
   );
@@ -57,15 +57,15 @@ function WeightBar({
   reducedMotion: boolean;
 }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "3px 0", fontSize: 13 }}>
-      <span style={{ minWidth: 130, fontFamily: MONO, fontSize: 12.5 }}>{label}</span>
+    <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "4px 0", fontSize: "0.8125rem" }}>
+      <span style={{ minWidth: 130, fontFamily: MONO, fontSize: "0.8125rem" }}>{label}</span>
       <span
         aria-hidden="true"
         style={{
           display: "inline-block",
           height: 12,
           width: 180,
-          background: "var(--surface-muted, #eceaf2)",
+          background: "var(--surface-muted)",
           position: "relative",
         }}
       >
@@ -80,7 +80,7 @@ function WeightBar({
           }}
         />
       </span>
-      <span style={{ fontFamily: MONO, fontSize: 12.5 }}>{weight.toFixed(2)}</span>
+      <span style={{ fontFamily: MONO, fontSize: "0.8125rem" }}>{weight.toFixed(2)}</span>
     </div>
   );
 }
@@ -116,7 +116,7 @@ function KvLedger({ lab, onStateChange }: LabProps) {
         Read the map for the survey sentence, then bill the cache. The cache charges per token:
         keys and values, for every layer, for every KV head the scheme keeps.
       </BenchNote>
-      <div role="group" aria-label="Survey sentence — choose the focus token" style={{ marginBottom: 10 }}>
+      <div role="group" aria-label="Survey sentence — choose the focus token" style={{ marginBottom: 12 }}>
         {tokens.map((tok, i) => (
           <button
             key={`${tok}-${i}`}
@@ -129,16 +129,16 @@ function KvLedger({ lab, onStateChange }: LabProps) {
               margin: "0 4px 4px 0",
               font: "inherit",
               cursor: "pointer",
-              border: i === focusIdx ? `2px solid ${WORLD6_ACCENT}` : "1px solid var(--border, #c9c9d4)",
-              borderRadius: 4,
-              background: "var(--surface, #fff)",
+              border: i === focusIdx ? `2px solid ${WORLD6_ACCENT}` : "1px solid var(--border)",
+              borderRadius: "var(--radius-instrument)",
+              background: "var(--surface)",
             }}
           >
             {tok}
           </button>
         ))}
       </div>
-      <p style={{ fontFamily: MONO, fontSize: 12, margin: "0 0 4px" }}>
+      <p style={{ fontFamily: MONO, fontSize: "0.75rem", margin: "0 0 4px" }}>
         Attention from “{tokens[focusIdx]}” (illustrative map)
       </p>
       {tokens.map((tok, i) => (
@@ -147,9 +147,9 @@ function KvLedger({ lab, onStateChange }: LabProps) {
       {bench && (
         <>
           <fieldset
-            style={{ border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, margin: "10px 0", padding: "8px 12px" }}
+            style={{ border: "1px solid var(--border)", borderRadius: "var(--radius-instrument)", margin: "12px 0", padding: "8px 12px" }}
           >
-            <legend style={{ fontSize: 13, padding: "0 4px" }}>The head-sharing scheme</legend>
+            <legend className="lab-cell-chip">The head-sharing scheme</legend>
             {Object.keys(bench.kvHeadsByMode).map((mode) => (
               <label key={mode} style={LAB_ROW_STYLE}>
                 <input type="radio" name="kv-scheme" checked={scheme === mode} onChange={() => setScheme(mode)} />
@@ -197,10 +197,10 @@ function TwoWindows({ lab, onStateChange }: LabProps) {
     set: (v: string) => void,
   ) => (
     <fieldset
-      style={{ border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, margin: "0 0 10px", padding: "8px 12px" }}
+      className="lab-card"
     >
-      <legend style={{ fontSize: 13, padding: "0 4px" }}>{legend}</legend>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px" }}>
+      <legend className="lab-cell-chip">{legend}</legend>
+      <div className="lab-chip-row">
         {options.map((opt) => (
           <label key={opt} style={LAB_ROW_STYLE}>
             <input type="radio" name={name} checked={value === opt} onChange={() => set(opt)} />
@@ -217,7 +217,7 @@ function TwoWindows({ lab, onStateChange }: LabProps) {
         into patches. The map between them is the alignment: read it for the focus token, then set
         what the survey requires.
       </BenchNote>
-      <p style={{ fontFamily: MONO, fontSize: 12, margin: "0 0 4px" }}>
+      <p style={{ fontFamily: MONO, fontSize: "0.75rem", margin: "0 0 4px" }}>
         Alignment for “{focusToken}” (fixed teaching values)
       </p>
       {candidates.map((c, i) => (

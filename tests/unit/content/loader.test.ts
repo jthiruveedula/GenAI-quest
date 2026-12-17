@@ -182,3 +182,20 @@ describe("real content tree", () => {
     // 5 s test timeout on this machine — the gate itself is unchanged.
   }, 30_000);
 });
+
+describe("loader hardening", () => {
+  it("names the field and source for wrong-typed level fields", () => {
+    expect(() => parseLevel({ ...makeLevel(), order: "1" }, "a.json")).toThrow(/a\.json field "order" must be a finite number, got string/);
+    expect(() => parseLevel({ ...makeLevel(), hints: null }, "a.json")).toThrow(/"hints" must be an array, got null/);
+    expect(() => parseLevel({ ...makeLevel(), worldId: "" }, "a.json")).toThrow(/"worldId" must be a non-empty string/);
+    expect(() => parseLevel({ ...makeLevel(), concept: {} }, "a.json")).toThrow(/concept\.blocks/);
+  });
+
+  it("rejects malformed worlds index", async () => {
+    const { parseWorldsIndex } = await import("../../../src/content/loader");
+    expect(() => parseWorldsIndex({}, "w.json")).toThrow(/"worlds" array/);
+    expect(() => parseWorldsIndex({ worlds: [{ id: "a" }] }, "w.json")).toThrow(/worlds\[0\] is missing string field "folder"/);
+    const w = { id: "a", folder: "f", title: "t", order: 1 };
+    expect(() => parseWorldsIndex({ worlds: [w, w] }, "w.json")).toThrow(/duplicate world id "a"/);
+  });
+});

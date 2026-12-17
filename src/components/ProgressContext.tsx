@@ -3,6 +3,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useSyncExternalStore,
   useState,
   type ReactNode,
 } from "react";
@@ -10,27 +11,45 @@ import { setSoundEnabled } from "../sound/sound";
 import {
   loadProgress,
   saveProgress,
+  subscribeToExternalChanges,
   type ProgressV1,
 } from "../storage/progress";
 import { useOsDarkScheme, useOsReducedMotion } from "./hooks";
 import {
   ProgressContext,
-  type ProgressContextValue,
+  createProgressSliceStore,
+  type ProgressSliceContextValue,
 } from "./progress-context";
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
-  const [progress, setProgress] = useState<ProgressV1>(() => loadProgress());
+  const [store] = useState(() => createProgressSliceStore(loadProgress()));
+  const progress = useSyncExternalStore(
+    store.subscribe,
+    store.get,
+    store.get,
+  );
   const osDark = useOsDarkScheme();
   const osReduced = useOsReducedMotion();
   const firstSave = useRef(true);
 
-  const update = useCallback((fn: (p: ProgressV1) => ProgressV1) => {
-    setProgress((prev) => {
+  const update = useCallback(
+    (fn: (p: ProgressV1) => ProgressV1) => {
+      const prev = store.get();
       const next = fn(prev);
-      if (next !== prev) saveProgress(next);
-      return next;
-    });
-  }, []);
+      if (next !== prev) {
+        saveProgress(next);
+        store.set(next);
+      }
+    },
+    [store],
+  );
+
+  // Cross-tab: another tab wrote the save -> adopt it (no write-back).
+  useEffect(
+    () =>
+      subscribeToExternalChanges(window, () => store.set(loadProgress())),
+    [store],
+  );
 
   const resolvedTheme: "light" | "dark" =
     progress.settings.theme === "system"
@@ -94,9 +113,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     setSoundEnabled(progress.settings.sound === "on");
   }, [progress.settings.sound]);
 
-  const value = useMemo<ProgressContextValue>(
+  const value = useMemo<ProgressSliceContextValue>(
     () => ({
-      progress,
+      store,
       update,
       resolvedTheme,
       reducedMotion,
@@ -104,7 +123,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       setReducedMotion,
       setSound,
     }),
-    [progress, update, resolvedTheme, reducedMotion, setTheme, setReducedMotion, setSound],
+    [store, update, resolvedTheme, reducedMotion, setTheme, setReducedMotion, setSound],
   );
 
   return (

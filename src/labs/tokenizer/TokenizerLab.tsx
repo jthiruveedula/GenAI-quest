@@ -49,13 +49,14 @@ import {
 import {
   displayToken,
   effectiveTokenizerKind,
+  isTokenizerReady,
   tokenizeText,
   TOKENIZER_LABELS,
   type TokenizeResult,
   type TokenizerKind,
 } from "./tokenizerEngine";
 
-const WORLD1_ACCENT = "#96460A"; // design-system §4.2, World 1 — Ember (light ink)
+const WORLD1_ACCENT = "var(--accent-w1)";
 const DEFAULT_TEXT = "Tokenization is not the same as splitting words!";
 
 interface PredictTask {
@@ -142,6 +143,7 @@ export default function TokenizerLab({
   const [text, setText] = useState(restored.text ?? config.starterText);
   const [kind, setKind] = useState<TokenizerKind>("gpt2");
   const [result, setResult] = useState<TokenizeResult | null>(null);
+  const [loadingReal, setLoadingReal] = useState(false);
   // Intent gate (Performance Finding 2): the real tokenizer files are
   // fetched + parsed ONLY once the learner shows intent — a focus,
   // keystroke or pointer press inside the lab, or the lab scrolling
@@ -188,8 +190,19 @@ export default function TokenizerLab({
     // Unarmed → "demo" (no fetch, no parse); armed → the selected real
     // kind. The result's own label says which produced the split, so
     // the demo phase can never masquerade as a real BPE/WordPiece cut.
-    void tokenizeText(text, effectiveTokenizerKind(kind, intentArmed)).then((r) => {
-      if (!cancelled) setResult(r);
+    const effective = effectiveTokenizerKind(kind, intentArmed);
+    if (!isTokenizerReady(effective)) {
+      // Worker is still fetching/parsing: show the labelled demo split
+      // immediately, swap to the real one when it lands.
+      setLoadingReal(true);
+      void tokenizeText(text, "demo").then((r) => {
+        if (!cancelled) setResult(r);
+      });
+    }
+    void tokenizeText(text, effective).then((r) => {
+      if (cancelled) return;
+      setResult(r);
+      setLoadingReal(false);
     });
     return () => {
       cancelled = true;
@@ -236,7 +249,7 @@ export default function TokenizerLab({
   // "Load failed" is honest only once a real load was actually
   // attempted — before intent, a demo result is the gate working,
   // not a failure (the tier banner must not claim otherwise).
-  const loadFailed = intentArmed && result !== null && kind !== "demo" && result.kind === "demo";
+  const loadFailed = intentArmed && !loadingReal && result !== null && kind !== "demo" && result.kind === "demo";
 
   return (
     <LabShell
@@ -269,7 +282,7 @@ export default function TokenizerLab({
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={3}
-          style={{ display: "block", width: "100%", marginTop: 4 }}
+          style={{ ...LAB_INPUT_STYLE, display: "block", width: "100%", marginTop: 4 }}
         />
       </div>
 
@@ -289,7 +302,7 @@ export default function TokenizerLab({
         ))}
       </fieldset>
 
-      <p aria-live="polite" style={{ fontFamily: "ui-monospace, Menlo, monospace" }}>
+      <p aria-live="polite" style={{ fontFamily: "var(--font-mono)" }}>
         {result
           ? `${result.count} token${result.count === 1 ? "" : "s"} · produced by: ${result.label}` +
             (result.kind === "bert" ? " · special tokens [CLS]/[SEP] are off in this lab" : "")
@@ -300,17 +313,17 @@ export default function TokenizerLab({
         <>
           <ol
             aria-label="Tokens"
-            style={{ display: "flex", flexWrap: "wrap", gap: 6, listStyle: "none", padding: 0 }}
+            style={{ display: "flex", flexWrap: "wrap", gap: 8, listStyle: "none", padding: 0 }}
           >
             {result.tokens.map((t, i) => (
               <li
                 key={i}
                 style={{
-                  border: "1px solid var(--ink-muted, #4b4f5e)",
-                  borderRadius: 4,
+                  border: "1px solid var(--ink-muted)",
+                  borderRadius: "var(--radius-instrument)",
                   padding: "2px 8px",
-                  fontFamily: "ui-monospace, Menlo, monospace",
-                  background: i % 2 ? "var(--surface, #fff)" : "var(--bg, #fbfaf6)",
+                  fontFamily: "var(--font-mono)",
+                  background: i % 2 ? "var(--surface)" : "var(--bg)",
                 }}
               >
                 {displayToken(t.text)} <small>#{t.id}</small>
@@ -361,22 +374,22 @@ export default function TokenizerLab({
             Positional information
           </label>
           {demo.sentences.map((sv) => (
-            <div key={sv.sentence} style={{ marginBottom: 10 }}>
+            <div key={sv.sentence} style={{ marginBottom: 12 }}>
               <p style={{ margin: "4px 0" }}>
                 <code>{sv.sentence}</code>
               </p>
               <ol
                 aria-label={`Input vectors for ${sv.sentence}`}
-                style={{ display: "flex", flexWrap: "wrap", gap: 6, listStyle: "none", padding: 0 }}
+                style={{ display: "flex", flexWrap: "wrap", gap: 8, listStyle: "none", padding: 0 }}
               >
                 {sv.tokens.map((t, i) => (
                   <li
                     key={i}
                     style={{
-                      border: "1px solid var(--ink-muted, #4b4f5e)",
-                      borderRadius: 4,
+                      border: "1px solid var(--ink-muted)",
+                      borderRadius: "var(--radius-instrument)",
                       padding: "2px 8px",
-                      fontFamily: "ui-monospace, Menlo, monospace",
+                      fontFamily: "var(--font-mono)",
                     }}
                   >
                     {t} → [{sv.vectors[i][0].toFixed(2)}, {sv.vectors[i][1].toFixed(2)}]

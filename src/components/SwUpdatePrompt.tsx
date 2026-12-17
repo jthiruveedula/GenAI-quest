@@ -35,7 +35,7 @@ export function SwUpdatePrompt() {
     return (
       <div
         role="status"
-        className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sheet)] animate-rise"
+        className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sheet animate-rise"
       >
         <p className="text-sm">{OFFLINE_NOTICE}</p>
         <button
@@ -53,7 +53,7 @@ export function SwUpdatePrompt() {
     return (
       <div
         role="status"
-        className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sheet)] animate-rise"
+        className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sheet animate-rise"
       >
         <p className="text-sm">
           A new version of the Atlas is ready. Restart when you finish this
@@ -83,7 +83,7 @@ export function SwUpdatePrompt() {
     return (
       <div
         role="status"
-        className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sheet)] animate-rise"
+        className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sheet animate-rise"
       >
         <p className="text-sm">
           The Atlas is downloaded — visited territory now works offline.

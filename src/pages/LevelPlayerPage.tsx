@@ -56,6 +56,7 @@ import { ConceptBlocks } from "../components/player/ConceptBlocks";
 import { HintSheet } from "../components/player/HintSheet";
 import { OpenerSlot } from "../components/player/OpenerSlot";
 import { PlateFrame } from "../components/player/PlateFrame";
+import { CompletionRitual } from "../components/player/CompletionRitual";
 import { PressYourSeal } from "../components/player/PressYourSeal";
 import {
   localToday,
@@ -460,6 +461,14 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
               : "Charted on an earlier expedition"}
             {grade ? ` · Survey grade ${grade}` : ""}
           </p>
+          {sessionPass !== null && (
+            <CompletionRitual
+              total={levelsForWorld(world.id).length}
+              current={level.order}
+              xp={sessionPass.xpAwarded}
+              reducedMotion={reducedMotion}
+            />
+          )}
           <PressYourSeal
             worldOrder={world.order}
             face={`W${world.order}·${level.order}`}

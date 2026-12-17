@@ -23,6 +23,17 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
+        // Vendor caching across deploys: stable library chunks.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'vendor-react';
+          if (/node_modules\/(react-router|react-router-dom|@remix-run)\//.test(id)) return 'vendor-router';
+          if (/node_modules\/(motion|framer-motion|motion-dom|motion-utils)\//.test(id)) return 'vendor-motion';
+          // Named lazy-* (not vendor-*): size-limit counts vendor-* in the
+          // 200 KB entry budget; gsap must only ever load via dynamic import.
+          if (/node_modules\/gsap\//.test(id)) return 'lazy-gsap';
+          return undefined;
+        },
         // The display font's latin subset gets a STABLE emitted name so
         // index.html can preload it (performance review, Finding 4): the
         // home route's headings are the LCP element and paint in Space

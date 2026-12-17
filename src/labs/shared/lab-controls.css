@@ -25,7 +25,7 @@
 .gq-lab-range::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
-  background: var(--ink-muted, #4b4f5e);
+  background: var(--ink-muted);
 }
 
 .gq-lab-range::-webkit-slider-thumb {
@@ -35,20 +35,20 @@
   height: 28px;
   margin-top: -12px;
   border-radius: 50%;
-  background: var(--surface, #ffffff);
-  border: 2px solid var(--ink, #191a24);
+  background: var(--surface);
+  border: 2px solid var(--ink);
 }
 
 .gq-lab-range::-moz-range-track {
   height: 4px;
   border-radius: 2px;
-  background: var(--ink-muted, #4b4f5e);
+  background: var(--ink-muted);
 }
 
 .gq-lab-range::-moz-range-thumb {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--surface, #ffffff);
-  border: 2px solid var(--ink, #191a24);
+  background: var(--surface);
+  border: 2px solid var(--ink);
 }

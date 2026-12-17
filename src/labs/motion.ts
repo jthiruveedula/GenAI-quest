@@ -109,3 +109,29 @@ export const HAND = {
   easing: "none — 1:1 pointer tracking",
   durationMs: 0,
 } as const;
+
+/**
+ * Reduced-motion — the SINGLE source of the OS-level signal for labs.
+ * Everything (usePrefersReducedMotion, and through it
+ * useMergedReducedMotion) reads `matchMedia` through these three
+ * helpers, so the query string and SSR/test fallbacks live in one place.
+ */
+export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function reducedMotionList(): MediaQueryList | null {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return null;
+  return window.matchMedia(REDUCED_MOTION_QUERY);
+}
+
+/** Current OS-level reduced-motion preference (false when matchMedia is unavailable). */
+export function getOsReducedMotion(): boolean {
+  return reducedMotionList()?.matches ?? false;
+}
+
+/** Subscribe to OS-level changes; returns the unsubscribe function. */
+export function subscribeOsReducedMotion(onChange: () => void): () => void {
+  const mq = reducedMotionList();
+  if (!mq) return () => undefined;
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}

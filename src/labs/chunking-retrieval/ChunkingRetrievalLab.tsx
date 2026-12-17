@@ -47,17 +47,17 @@ import {
   type AnnEffort,
 } from "./retrieval";
 
-const WORLD3_ACCENT = "#0A6653"; // World 3 — Teal (design-system §4.2)
-const WORLD5_ACCENT = "#1d5c86"; // World 5 — Steel (design-system §4.2)
-const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
+const WORLD3_ACCENT = "var(--accent-w3)";
+const WORLD5_ACCENT = "var(--accent-w5)";
+const MONO = "var(--font-mono)";
 
 function Note({ children }: { children: React.ReactNode }) {
-  return <p style={{ fontSize: 13, margin: "0 0 10px" }}>{children}</p>;
+  return <p className="lab-text-p">{children}</p>;
 }
 
 function Readout({ label, value }: { label: string; value: string | number }) {
   return (
-    <p style={{ fontFamily: MONO, fontSize: 13, margin: "4px 0" }}>
+    <p className="lab-mono-line">
       {label}: <strong>{value}</strong>
     </p>
   );
@@ -68,12 +68,12 @@ function ScrollChip({ id, dim }: { id: string; dim?: boolean }) {
     <span
       style={{
         display: "inline-block",
-        border: "1px solid var(--border, #c9c9d4)",
-        borderRadius: 4,
+        border: "1px solid var(--border)",
+        borderRadius: "var(--radius-instrument)",
         padding: "4px 8px",
-        margin: "0 6px 6px 0",
+        margin: "0 8px 8px 0",
         fontFamily: MONO,
-        fontSize: 12,
+        fontSize: "0.75rem",
         opacity: dim ? 0.55 : 1,
       }}
     >
@@ -125,7 +125,7 @@ function FinderComparison({ lab, onStateChange }: LabProps) {
             value={`${shared.join(", ") || "none"} — ${shared.length} of them`}
           />
           {cfg.paraphrasePair.missedSynonyms.length > 0 && (
-            <p style={{ fontSize: 13 }}>
+            <p style={{ fontSize: "0.8125rem" }}>
               The word-matcher also misses the synonyms:{" "}
               {cfg.paraphrasePair.missedSynonyms.map((s) => `${s.queryWord} ↔ ${s.documentWord}`).join("; ")}
               . The dense finder's pins were trained to land those near each other — paraphrase is its
@@ -135,18 +135,18 @@ function FinderComparison({ lab, onStateChange }: LabProps) {
         </>
       )}
       {cfg.exactTermPair && (
-        <p style={{ fontSize: 13 }}>
+        <p style={{ fontSize: "0.8125rem" }}>
           Second bench — “{cfg.exactTermPair.query}”: the <strong>word-matcher leads</strong>.{" "}
           {cfg.exactTermPair.reason}
         </p>
       )}
-      <fieldset style={{ border: "none", margin: "10px 0 0", padding: 0 }}>
-        <legend style={{ fontSize: 13, fontWeight: 600, padding: "0 0 6px" }}>
+      <fieldset style={{ border: "none", margin: "12px 0 0", padding: 0 }}>
+        <legend style={{ fontSize: "0.8125rem", fontWeight: 600, padding: "0 0 8px" }}>
           Four questions arrive at the desk — which finder should lead on each?
         </legend>
         {cfg.challengeQueries.map((q) => (
-          <div key={q.id} style={{ border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, padding: "6px 10px", marginBottom: 6 }}>
-            <p style={{ fontSize: 13, margin: "0 0 4px" }}>“{q.text}”</p>
+          <div key={q.id} style={{ border: "1px solid var(--border)", borderRadius: "var(--radius-instrument)", padding: "8px 12px", marginBottom: 8 }}>
+            <p style={{ fontSize: "0.8125rem", margin: "0 0 4px" }}>“{q.text}”</p>
             <div style={{ display: "flex", gap: 16 }}>
               {(["keyword", "dense"] as const).map((finder) => (
                 <label key={finder} style={LAB_ROW_STYLE}>
@@ -161,7 +161,7 @@ function FinderComparison({ lab, onStateChange }: LabProps) {
               ))}
             </div>
             {revealed && (
-              <p style={{ fontSize: 13, margin: "4px 0 0" }} aria-live="polite">
+              <p style={{ fontSize: "0.8125rem", margin: "4px 0 0" }} aria-live="polite">
                 {guesses[q.id] === q.winningFinder
                   ? `✓ The ${q.winningFinder === "keyword" ? "word-matcher" : "dense finder"} leads.`
                   : `✗ The ${q.winningFinder === "keyword" ? "word-matcher" : "dense finder"} leads on this one — judge by the sharpest term.`}
@@ -220,7 +220,7 @@ function ChunkingStrategies({ lab, onStateChange }: LabProps) {
       {strategy && (
         <div aria-live="polite">
           {strategy.chunks.map((chunk, i) => (
-            <p key={i} style={{ fontSize: 13, margin: "6px 0" }}>
+            <p key={i} style={{ fontSize: "0.8125rem", margin: "8px 0" }}>
               Chunk {i + 1}: {chunk.map((s) => <ScrollChip key={s} id={`§${s}`} />)}
             </p>
           ))}
@@ -230,12 +230,12 @@ function ChunkingStrategies({ lab, onStateChange }: LabProps) {
           />
         </div>
       )}
-      <h4 style={{ margin: "14px 0 6px", fontSize: 13 }}>Price the overlap patch</h4>
+      <h4 style={{ margin: "16px 0 8px", fontSize: "0.8125rem" }}>Price the overlap patch</h4>
       <Note>
         The charter is {cfg.documentTokens} tokens. Set the blade and the shared border, and read
         what the index ends up holding.
       </Note>
-      <label style={{ display: "block", fontSize: 13, marginBottom: 6 }}>
+      <label style={{ display: "block", fontSize: "0.8125rem", marginBottom: 8 }}>
         Chunk size (tokens){" "}
         <input
           type="number"
@@ -249,7 +249,7 @@ function ChunkingStrategies({ lab, onStateChange }: LabProps) {
           aria-label="Chunk size in tokens"
         />
       </label>
-      <label style={{ display: "block", fontSize: 13, marginBottom: 6 }}>
+      <label style={{ display: "block", fontSize: "0.8125rem", marginBottom: 8 }}>
         Overlap (tokens){" "}
         <input
           type="number"
@@ -290,7 +290,7 @@ function AnnRecall({ lab, onStateChange }: LabProps) {
         approximate lift hops the graph and comes back quickly — with scrolls missing. Turn the
         effort dial and watch recall and latency trade places.
       </Note>
-      <p style={{ fontSize: 13 }}>
+      <p style={{ fontSize: "0.8125rem" }}>
         Exact top 5: {cfg.exactTop5.map((id) => <ScrollChip key={id} id={id} />)}
       </p>
       <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }} role="radiogroup" aria-label="Crane effort">
@@ -301,13 +301,13 @@ function AnnRecall({ lab, onStateChange }: LabProps) {
           </label>
         ))}
       </div>
-      <p style={{ fontSize: 13 }} aria-live="polite">
+      <p style={{ fontSize: "0.8125rem" }} aria-live="polite">
         The Crane returns:{" "}
         {returned.map((id) => (
           <ScrollChip key={id} id={id} dim={!cfg.exactTop5.includes(id)} />
         ))}
       </p>
-      <p style={{ fontSize: 13 }}>{ANN_EFFORT_NOTES[effort]}</p>
+      <p style={{ fontSize: "0.8125rem" }}>{ANN_EFFORT_NOTES[effort]}</p>
       <Readout label="recall@5" value={recall.toFixed(2)} />
     </div>
   );
@@ -342,17 +342,17 @@ function RagPipeline({ lab, onStateChange }: LabProps) {
         Run one question — “When does the last ferry leave?” — through the whole pipeline, stopping
         at every station. Then run it with one station removed and read what the answer loses.
       </Note>
-      <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
+      <ol className="lab-bare-list">
         {stages.map((stage, i) => (
           <li
             key={stage}
             style={{
-              border: "1px solid var(--border, #c9c9d4)",
-              borderRadius: 4,
-              padding: "6px 10px",
-              marginBottom: 6,
+              border: "1px solid var(--border)",
+              borderRadius: "var(--radius-instrument)",
+              padding: "8px 12px",
+              marginBottom: 8,
               opacity: cursor >= i ? 1 : 0.55,
-              fontSize: 13,
+              fontSize: "0.8125rem",
             }}
           >
             <strong>
@@ -385,7 +385,7 @@ function RagPipeline({ lab, onStateChange }: LabProps) {
         <select
           value={removed ?? ""}
           onChange={(e) => setRemoved(e.target.value === "" ? null : e.target.value)}
-          style={{ minHeight: 44, font: "inherit" }}
+          style={{ minHeight: 44, font: "inherit", border: "1px solid var(--border-strong)", borderRadius: "var(--radius-instrument)" }}
           aria-label="Station to remove"
         >
           <option value="">None — the full run</option>
@@ -408,17 +408,17 @@ function RankedList({ title, top, showRelevance }: { title: string; top: { id: s
   const reducedMotion = useMergedReducedMotion();
   return (
     <div style={{ flex: "1 1 220px" }}>
-      <h4 style={{ margin: "0 0 6px", fontSize: 13 }}>{title}</h4>
-      <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
+      <h4 style={{ margin: "0 0 8px", fontSize: "0.8125rem" }}>{title}</h4>
+      <ol className="lab-bare-list">
         {top.map((s, i) => (
           <li
             key={s.id}
             style={{
-              border: "1px solid var(--border, #c9c9d4)",
-              borderRadius: 4,
-              padding: "6px 10px",
-              marginBottom: 6,
-              fontSize: 13,
+              border: "1px solid var(--border)",
+              borderRadius: "var(--radius-instrument)",
+              padding: "8px 12px",
+              marginBottom: 8,
+              fontSize: "0.8125rem",
               transition: reducedMotion ? undefined : SETTLE.transition,
             }}
           >
@@ -459,7 +459,7 @@ function RerankBench({ lab, onStateChange }: LabProps) {
       {reranked && (
         <div aria-live="polite">
           <Readout label="precision@5 after" value={precisionAfter.toFixed(2)} />
-          <p style={{ fontSize: 13 }}>
+          <p style={{ fontSize: "0.8125rem" }}>
             The Lens re-read the Crane's wider catch jointly with the question: two relevant scrolls
             the rough ranking had buried are promoted into the top five, and the noise is pushed out.
             The bi-encoder bought reach; the cross-encoder bought judgement.
@@ -467,11 +467,11 @@ function RerankBench({ lab, onStateChange }: LabProps) {
         </div>
       )}
       {cfg.hyde && (
-        <details style={{ marginTop: 10 }}>
-          <summary style={{ minHeight: 44, display: "flex", alignItems: "center", cursor: "pointer", fontSize: 13 }}>
+        <details style={{ marginTop: 12 }}>
+          <summary style={{ minHeight: 44, display: "flex", alignItems: "center", cursor: "pointer", fontSize: "0.8125rem" }}>
             HyDE — let the Lens draft a hypothetical answer
           </summary>
-          <p style={{ fontSize: 13 }}>
+          <p style={{ fontSize: "0.8125rem" }}>
             Question: “{cfg.hyde.question}” The Lens drafts: “{cfg.hyde.hypotheticalAnswer}”{" "}
             {cfg.hyde.note} Search by the draft's pin instead of the question's — the scrolls actually
             retrieved are real.
@@ -512,19 +512,19 @@ function EntailmentCheck({ lab, onStateChange }: LabProps) {
         they are not there.
       </Note>
       {cfg.spans.map((s) => (
-        <p key={s.id} style={{ fontSize: 13, borderLeft: `3px solid ${WORLD3_ACCENT}`, padding: "4px 10px", margin: "0 0 8px" }}>
+        <p key={s.id} style={{ fontSize: "0.8125rem", borderLeft: `3px solid ${WORLD3_ACCENT}`, padding: "4px 12px", margin: "0 0 8px" }}>
           <strong>[{s.id}]</strong> {s.text}
         </p>
       ))}
       {cfg.claims.map((c) => (
         <fieldset
           key={c.id}
-          style={{ border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, margin: "0 0 10px", padding: "8px 12px" }}
+          className="lab-card"
         >
-          <legend style={{ fontSize: 13, padding: "0 4px" }}>
+          <legend className="lab-cell-chip">
             “{c.text}” <span style={{ fontFamily: MONO }}>[{c.citedSpan}]</span>
           </legend>
-          <p style={{ fontSize: 12, margin: "0 0 4px" }}>Cited span [{c.citedSpan}]: “{spanText(c.citedSpan)}”</p>
+          <p style={{ fontSize: "0.75rem", margin: "0 0 4px" }}>Cited span [{c.citedSpan}]: “{spanText(c.citedSpan)}”</p>
           <div style={{ display: "flex", gap: 16 }}>
             {([true, false] as const).map((v) => (
               <label key={String(v)} style={LAB_ROW_STYLE}>
@@ -539,7 +539,7 @@ function EntailmentCheck({ lab, onStateChange }: LabProps) {
             ))}
           </div>
           {checked && (
-            <p style={{ fontSize: 13, margin: "6px 0 0" }} aria-live="polite">
+            <p style={{ fontSize: "0.8125rem", margin: "8px 0 0" }} aria-live="polite">
               {verdicts[c.id] === c.entailed
                 ? c.entailed
                   ? "✓ Entailed — the span says it, in so many words."
@@ -558,7 +558,7 @@ function EntailmentCheck({ lab, onStateChange }: LabProps) {
         Check the audit
       </button>
       {checked && <Readout label="Audit score" value={`${correctCount} of ${cfg.claims.length} claims judged right`} />}
-      <p style={{ fontSize: 13, marginTop: 10 }}>
+      <p style={{ fontSize: "0.8125rem", marginTop: 12 }}>
         And when the bench holds no span that supports an answer, the oath's second clause applies:
         “not in the documents” is an allowed answer — the pipeline reporting its own chart honestly.
       </p>
@@ -607,10 +607,10 @@ function EvalSplit({ lab, onStateChange }: LabProps) {
       <label
         style={{
           ...LAB_ROW_STYLE,
-          border: "1px solid var(--border, #c9c9d4)",
-          borderRadius: 4,
-          padding: "4px 10px",
-          marginBottom: 6,
+          border: "1px solid var(--border)",
+          borderRadius: "var(--radius-instrument)",
+          padding: "4px 12px",
+          marginBottom: 8,
         }}
       >
         <input type="checkbox" checked={retrievalSeparate} onChange={(e) => setRetrievalSeparate(e.target.checked)} />
@@ -619,10 +619,10 @@ function EvalSplit({ lab, onStateChange }: LabProps) {
       <label
         style={{
           ...LAB_ROW_STYLE,
-          border: "1px solid var(--border, #c9c9d4)",
-          borderRadius: 4,
-          padding: "4px 10px",
-          marginBottom: 6,
+          border: "1px solid var(--border)",
+          borderRadius: "var(--radius-instrument)",
+          padding: "4px 12px",
+          marginBottom: 8,
         }}
       >
         <input type="checkbox" checked={generationSeparate} onChange={(e) => setGenerationSeparate(e.target.checked)} />

@@ -23,7 +23,7 @@ export function XpBar() {
     : `${progress.lifetimeXp} XP — top rank`;
 
   return (
-    <div className="min-w-36 flex-1 sm:max-w-64">
+    <div className="min-w-36 flex-1 sm:max-w-64" style={{ minHeight: "1.75rem" }}>
       <div
         role="progressbar"
         aria-label="Experience progress"
@@ -38,7 +38,7 @@ export function XpBar() {
           style={{ transform: `scaleX(${frac})` }}
         />
       </div>
-      <p className="mt-1 font-mono text-[0.75rem] leading-none text-inkmuted">
+      <p className="mt-1 font-mono text-micro h-4 leading-4 text-inkmuted">
         {next
           ? `${progress.lifetimeXp} / ${next.minLifetimeXp} XP · ${xpToNextRank(progress.lifetimeXp)} to ${next.name}`
           : `${progress.lifetimeXp} XP · top rank`}

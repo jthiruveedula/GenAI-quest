@@ -17,6 +17,7 @@
 
 import type { Tokenizer } from "@huggingface/tokenizers";
 import { demoTokenize, DEMO_TOKENIZER_LABEL } from "./demoTokenizer";
+import { encodeInWorker, isWorkerTokenizerReady, loadInWorker } from "./workerClient";
 
 /* import.meta.env is provided by Vite (and Vitest). The repo does not
  * carry vite/client types in src (see src/content/loader.ts for the
@@ -139,9 +140,19 @@ export function effectiveTokenizerKind(
 export async function tokenizeText(
   text: string,
   kind: TokenizerKind,
-  deps: TokenizerDeps = defaultDeps,
+  deps?: TokenizerDeps,
 ): Promise<TokenizeResult> {
-  if (kind !== "demo") {
+  if (kind !== "demo" && !deps) {
+    // Default path: fetch + JSON parse + Tokenizer construction + encode
+    // all run in a Web Worker. Any failure falls through to the demo.
+    try {
+      const { tokens: raw, ids } = await encodeInWorker(TOKENIZER_FILES[kind], text);
+      const tokens = raw.map((t, i) => ({ text: t, id: ids[i] ?? i }));
+      return { kind, label: TOKENIZER_LABELS[kind], tokens, count: tokens.length };
+    } catch {
+      /* worker unavailable or tokenizer failed → demo below */
+    }
+  } else if (kind !== "demo") {
     const tokenizer = await loadRealTokenizer(kind, deps);
     if (tokenizer) {
       const enc = tokenizer.encode(text, { add_special_tokens: false });
@@ -159,4 +170,14 @@ export async function tokenizeText(
  */
 export function displayToken(raw: string): string {
   return raw.replaceAll("Ġ", "␣");
+}
+
+/** Start loading a real tokenizer in the worker (no-op if already loaded). */
+export function preloadTokenizer(kind: Exclude<TokenizerKind, "demo">): Promise<void> {
+  return loadInWorker(TOKENIZER_FILES[kind]).catch(() => undefined);
+}
+
+/** True when the worker already holds the parsed tokenizer for `kind`. */
+export function isTokenizerReady(kind: TokenizerKind): boolean {
+  return kind === "demo" || isWorkerTokenizerReady(TOKENIZER_FILES[kind]);
 }

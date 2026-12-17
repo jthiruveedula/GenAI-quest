@@ -52,8 +52,23 @@ function blockBody(css, selectorRe) {
  */
 export function parseTokens(css) {
   const light = declarations(blockBody(css, /(^|\n)\s*:root\s*\{/));
-  const darkOwn = declarations(blockBody(css, /\[data-theme="dark"\]\s*\{/));
+  /* The dark theme and [data-scene] share one rule (selector list), so
+   * the dark block is located by its leading selector. */
+  const darkOwn = declarations(blockBody(css, /\[data-theme="dark"\]\s*,\s*\[data-scene\]\s*\{/));
   const dark = new Map([...light, ...darkOwn]);
+  /* Resolve var(--x) references against the same map (one level deep
+   * chains are enough; loop for safety) so aliases like
+   * --bg: var(--scene-bg) become real hex values. */
+  const resolve = (map) => {
+    for (let pass = 0; pass < 4; pass++) {
+      for (const [k, v] of map) {
+        const r = v.replace(/var\(\s*(--[a-z0-9-]+)\s*\)/gi, (m, n) => map.get(n) ?? m);
+        if (r !== v) map.set(k, r);
+      }
+    }
+  };
+  resolve(light);
+  resolve(dark);
   return { light, dark };
 }
 
@@ -129,6 +144,18 @@ export function enumeratePairs({ light, dark }) {
       }
     }
     push(theme, "--on-brand", get("--on-brand"), "--brand", get("--brand"), 4.5, "text");
+    /* New shell tokens: --border-strong is a control edge (1.4.11, 3:1)
+     * on every surface; --focus must be 3:1 on the page and surfaces, and
+     * the focus ring's inner gap (--focus-gap = --bg) must be 3:1 against
+     * a brand fill so the double ring reads on filled controls. */
+    for (const bgName of ["--bg", "--surface", "--surface-muted"]) {
+      push(theme, "--border-strong", get("--border-strong"), bgName, get(bgName), 3, "large-ui");
+      push(theme, "--focus", get("--focus"), bgName, get(bgName), 3, "large-ui");
+    }
+    push(theme, "--focus-gap (--bg)", get("--bg"), "--brand fill", get("--brand"), 3, "large-ui");
+    for (const fg of ["--ink", "--ink-muted"]) {
+      push(theme, fg, get(fg), "--surface-muted", get("--surface-muted"), 4.5, "text");
+    }
     /* XP gold is a material colour, identical in both themes, always with
      * the neutral ink (#191A24) as its text — never the theme's paper ink. */
     push(theme, "--ink (neutral, on XP)", light.get("--ink"), "--xp", get("--xp"), 4.5, "text");
@@ -140,6 +167,20 @@ export function enumeratePairs({ light, dark }) {
     push("fills", "#FFFFFF (white)", "#ffffff", `${accent} ink fill`, light.get(accent), 4.5, "text");
   }
   push("fills", "#FFFFFF (white)", "#ffffff", "--brand fill", light.get("--brand"), 4.5, "text");
+
+  /* Scene ("night chart", REBUILD Scope 1): a theme-independent lit set
+   * that [data-scene] re-points the neutral tokens at. Its values live in
+   * :root, so they are read from the light map, once. --scene-line is a
+   * non-text stroke (route lines, dial ticks, plane axes): large-UI 3:1. */
+  for (const bgName of ["--scene-bg", "--scene-panel"]) {
+    const bg = light.get(bgName);
+    for (const fg of ["--scene-ink", "--scene-muted", "--scene-lamp", "--scene-brand", "--scene-success", "--scene-danger"]) {
+      push("scene", fg, light.get(fg), bgName, bg, 4.5, "text");
+    }
+    push("scene", "--scene-line", light.get("--scene-line"), bgName, bg, 3, "large-ui");
+  }
+  push("scene", "--on-lamp", light.get("--on-lamp"), "--scene-lamp", light.get("--scene-lamp"), 4.5, "text");
+  push("scene", "#191A24 (scene --on-brand)", "#191a24", "--scene-brand", light.get("--scene-brand"), 4.5, "text");
 
   return pairs;
 }

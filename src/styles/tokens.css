@@ -1,33 +1,44 @@
 /*
  * The Latent Atlas — design tokens (design-system.md §4–§6, motion-design.md §2).
- * Every colour below is copied verbatim from design-system §4.1/§4.2; all
- * text pairs were arithmetically verified WCAG 2.1 AA there (§4.3).
- * Theme resolution: the shell sets data-theme="light"|"dark" on <html>
- * (setting "system" is resolved against prefers-color-scheme by the
- * ProgressProvider before it reaches CSS, §4.4).
+ * Art direction A "Night Chart" (docs/art-direction/A-night-chart.html).
+ *
+ * SCENE vs THEME (decision): the night chart IS the dark theme. There is one
+ * dark palette, defined once from the --scene-* source values below;
+ * `[data-theme="dark"]` and `[data-scene]` share a single rule, so they can
+ * never drift. Light theme stays "chart paper" for users who pick it.
+ * The shell sets data-theme on <html> (index.html ships "dark" so first
+ * paint is the night chart; ProgressProvider then resolves the setting) and
+ * puts data-scene on the shell root while the resolved theme is dark.
+ * A nested [data-scene] subtree re-lights itself even under the light
+ * theme (lit set) and additionally pins world accents to the lamp.
  */
 
 :root {
   /* Neutrals & brand — light (chart paper) */
   --bg: #fbfaf6;
   --surface: #ffffff;
+  /* Quiet inset panel (wells, code, table stripes). */
+  --surface-muted: #f1efe7;
   --ink: #191a24;
   --ink-muted: #4b4f5e;
   --brand: #4b2fbf;
   --on-brand: #ffffff;
   --xp: #ffc94d;
-  /* Text on XP gold: the neutral ink in BOTH themes (panel M1-3 — gold is
-   * a material colour; dark-theme paper ink on it would be ~1.4:1). The
-   * contrast gate enumerated this pair from a hard-coded value; this token
-   * makes it real so components cannot pick the wrong ink. */
+  /* Text on XP gold: the neutral ink in BOTH themes (panel M1-3). */
   --on-xp: #191a24;
   --success: #1e6b34;
   --danger: #b3261e;
   --border: rgb(25 26 36 / 0.14);
-  /* Contour texture strength (Cinematic F6): the SAME mid-grey stroke
-   * reads fainter on chart paper than on deep chart, so the opacity is
-   * themed — dark gets the quieter value or the texture steps forward
-   * and the chart reads chalkboard (panel R3, finding A1). */
+  /* Control edge (inputs, buttons, toggles): >=3:1 on bg and surface
+   * (WCAG 1.4.11). --border stays the quiet decorative hairline. */
+  --border-strong: #767b8c;
+  /* Focus: double ring = inner --bg gap + outer --brand ring. Brand is
+   * >=3:1 on bg, and the bg-coloured inner ring is >=3:1 against a brand
+   * fill, so the ring reads on the page AND on brand-filled controls. */
+  --focus: var(--brand);
+  --focus-gap: var(--bg);
+  --focus-ring: 0 0 0 2px var(--focus-gap), 0 0 0 4px var(--focus);
+  /* Contour texture strength (Cinematic F6), themed. */
   --contour-opacity: 0.07;
 
   /* Per-world accent-ink (text weight) — light */
@@ -39,46 +50,85 @@
   --accent-w6: #9c1568; /* Magenta-plum */
   --accent: var(--accent-w1);
 
-  /* Typography (design-system §5) */
-  --font-display: "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif;
-  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Typography (design-system §5). Display = serif (Georgia stack, system
+   * fonts: zero load, zero CLS) for h1/h2; body/UI = Space Grotesk with a
+   * metric-matched fallback (see index.css @font-face) so the swap does
+   * not shift layout; mono for eyebrows and readouts. */
+  --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+  --font-body: "Space Grotesk Variable", "Space Grotesk", "Space Grotesk Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 
-  /* Spacing / radius / elevation (§6) */
+  /* Space scale, 4px base. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Measure: readable prose column and page frame. */
+  --w-prose: 40rem;
+  --w-page: 70rem;
+
+  /* Radius / elevation (§6) */
   --radius-instrument: 4px;
   --radius-card: 10px;
   --shadow-sheet: 0 8px 28px rgb(0 0 0 / 0.18);
+  --shadow-card: 0 1px 2px rgb(25 26 36 / 0.08), 0 4px 14px rgb(25 26 36 / 0.08);
+  /* Lamp glow: warm halo for the lit/current thing (transform/opacity
+   * animate it via a pseudo-element, never the shadow itself). */
+  --glow-lamp: 0 0 24px rgb(242 178 92 / 0.28);
 
-  /* Motion tokens (motion-design §2) */
+  /* MOTION — the single source of truth (motion-design §2). Components
+   * and index.css utilities read these; no ad-hoc durations/easings. */
   --dur-instant: 0ms;
   --dur-fast: 120ms;
   --dur-base: 200ms;
   --dur-draw: 320ms;
   --dur-scene: 560ms;
+  /* Ink-draw / lamp-up (art direction A): slow, cinematic, one-shot. */
+  --dur-lamp: 900ms;
   --ease-ink: cubic-bezier(0.22, 0.8, 0.24, 1);
-  /* --ease-stamp retired as a live token (panel R2, Sound & Motion
-   * Finding 2): the seal's motion is the one true Motion spring —
-   * PRESS_SPRING in src/labs/motion.ts (380/26/0.9, per-world damping
-   * ladder). The old cubic-bezier(0.2, 1.4, 0.3, 1) survives here in
-   * prose only, as the historical no-JS fallback record. */
+  --ease-lamp: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-route: cubic-bezier(0.45, 0, 0.15, 1);
-  /* Per-world motion personality multiplier (motion-design §2); W3 = reference. */
+  /* (--ease-stamp retired: the seal is the Motion spring, PRESS_SPRING in
+   * src/labs/motion.ts.) Per-world personality multiplier; W3 = reference. */
   --motion-scale: 1;
+
+  /* Night-chart source values (scene/dark palette — defined ONCE here). */
+  --scene-bg: #0f1220;
+  --scene-panel: #171b2e;
+  --scene-panel-muted: #1e2340;
+  --scene-ink: #ece6d6;
+  --scene-muted: #b4ae9f;
+  --scene-line: #6b7194;
+  --scene-lamp: #f2b25c;
+  --scene-brand: #b7a6ff;
+  --scene-success: #6fe08c;
+  --scene-danger: #ff9d94;
+  /* Ink ON a lit lamp (lamp chips, the artefact plate). */
+  --on-lamp: #0f1220;
 }
 
-[data-theme="dark"] {
-  --bg: #0d0e15;
-  --surface: #171924;
-  --ink: #f4f2ea;
-  --ink-muted: #b9bbc9;
-  --brand: #b7a6ff;
+/* Night chart: dark theme and data-scene subtree are ONE palette. */
+[data-theme="dark"],
+[data-scene] {
+  --bg: var(--scene-bg);
+  --surface: var(--scene-panel);
+  --surface-muted: var(--scene-panel-muted);
+  --ink: var(--scene-ink);
+  --ink-muted: var(--scene-muted);
+  --brand: var(--scene-brand);
   --on-brand: #191a24;
   --on-xp: #191a24;
-  --success: #6fe08c;
-  --danger: #ff9d94;
-  --border: rgb(244 242 234 / 0.16);
-  /* F6 re-lighting: contours sit QUIETER in the dark theme (0.045)
-   * than on paper (0.07) — same set, different lighting. */
+  --success: var(--scene-success);
+  --danger: var(--scene-danger);
+  --border: rgb(236 230 214 / 0.18);
+  --border-strong: var(--scene-line);
   --contour-opacity: 0.045;
   --accent-w1: #ffb35c;
   --accent-w2: #a3b1ff;
@@ -87,6 +137,8 @@
   --accent-w5: #84ccf5;
   --accent-w6: #ff8fc7;
   --shadow-sheet: 0 8px 28px rgb(0 0 0 / 0.5);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 18px rgb(0 0 0 / 0.35);
+  --glow-lamp: 0 0 28px rgb(242 178 92 / 0.22);
 }
 
 /* World context: a subtree opts into a world's accent + motion personality. */
@@ -96,6 +148,24 @@
 [data-world="world-04"] { --accent: var(--accent-w4); --motion-scale: 1; }
 [data-world="world-05"] { --accent: var(--accent-w5); --motion-scale: 0.9; }
 [data-world="world-06"] { --accent: var(--accent-w6); --motion-scale: 0.85; }
+
+/* Scene context (REBUILD Scope 1): beyond the shared night palette above,
+ * a scene pins every accent to the lamp, so a nested data-world can never
+ * resolve to a per-world ink. AFTER the world rules: equal specificity,
+ * source order makes the scene win. --motion-scale is left to the world. */
+[data-scene] {
+  --accent: var(--scene-lamp);
+  --accent-w1: var(--scene-lamp);
+  --accent-w2: var(--scene-lamp);
+  --accent-w3: var(--scene-lamp);
+  --accent-w4: var(--scene-lamp);
+  --accent-w5: var(--scene-lamp);
+  --accent-w6: var(--scene-lamp);
+  background-color: var(--bg);
+  color: var(--ink);
+  color-scheme: dark;
+}
+[data-theme="dark"] { color-scheme: dark; }
 
 /* ------------------------------------------------------------------ */
 /* Base                                                                */
@@ -109,17 +179,12 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 1rem;
+  font-size: var(--text-body, 1rem);
   line-height: 1.55;
   /* Theme switch: 120 ms surface ease only (design-system §4.4). */
   transition:
     background-color var(--dur-fast) ease,
     color var(--dur-fast) ease;
-}
-
-:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
 }
 
 /* Contour-line terrain (design-system §1/§6): one reusable inline SVG

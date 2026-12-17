@@ -46,7 +46,18 @@ export function ViewTransitionLink({
       to={to}
       onClick={(e) => {
         onClick?.(e);
-        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey) {
+        // Never hijack what the browser must own: modified clicks (new
+        // tab/window/download), non-primary buttons, external targets.
+        if (
+          e.defaultPrevented ||
+          e.button !== 0 ||
+          e.metaKey ||
+          e.ctrlKey ||
+          e.shiftKey ||
+          e.altKey ||
+          (rest.target && rest.target !== "_self") ||
+          rest.download !== undefined
+        ) {
           return;
         }
         const doc = document as ViewTransitionDocument;

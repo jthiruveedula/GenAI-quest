@@ -1,14 +1,23 @@
 [
   {
-    "name": "Entry JS (gz) — architecture §9.3",
-    "path": "dist/assets/index-*.js",
+    "name": "Entry JS + vendor chunks (gz, total)",
+    "path": [
+      "dist/assets/index-*.js",
+      "dist/assets/vendor-*.js"
+    ],
     "limit": "200 KB",
     "gzip": true
   },
   {
-    "name": "Entry CSS (gz) — architecture §9.3",
+    "name": "Entry CSS (gz) \u2014 architecture \u00a79.3",
     "path": "dist/assets/index-*.css",
     "limit": "30 KB",
+    "gzip": true
+  },
+  {
+    "name": "Lazy chunks JS (gz, aggregate)",
+    "path": "dist/assets/!(index|vendor-)*.js",
+    "limit": "400 KB",
     "gzip": true
   }
 ]

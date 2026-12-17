@@ -43,17 +43,17 @@ import {
   type Station,
 } from "./stepper";
 
-const WORLD4_ACCENT = "#6a2fbf"; // World 4 — Violet (design-system §4.2)
-const WORLD6_ACCENT = "#9c1568"; // World 6 — Magenta-plum (design-system §4.2)
-const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
+const WORLD4_ACCENT = "var(--accent-w4)";
+const WORLD6_ACCENT = "var(--accent-w6)";
+const MONO = "var(--font-mono)";
 
 function BenchNote({ children }: { children: React.ReactNode }) {
-  return <p style={{ fontSize: 13, margin: "0 0 10px" }}>{children}</p>;
+  return <p className="lab-text-p">{children}</p>;
 }
 
 function Readout({ label, value }: { label: string; value: string | number }) {
   return (
-    <p style={{ fontFamily: MONO, fontSize: 13, margin: "4px 0" }}>
+    <p className="lab-mono-line">
       {label}: <strong>{value}</strong>
     </p>
   );
@@ -72,10 +72,10 @@ function ToggleRow({
     <label
       style={{
         ...LAB_ROW_STYLE,
-        border: "1px solid var(--border, #c9c9d4)",
-        borderRadius: 4,
-        padding: "4px 10px",
-        marginBottom: 6,
+        border: "1px solid var(--border)",
+        borderRadius: "var(--radius-instrument)",
+        padding: "4px 12px",
+        marginBottom: 8,
       }}
     >
       <input type="checkbox" checked={checked} onChange={(ev) => onChange(ev.target.checked)} />
@@ -99,10 +99,10 @@ function EnumRow({
 }) {
   return (
     <fieldset
-      style={{ border: "1px solid var(--border, #c9c9d4)", borderRadius: 4, margin: "0 0 10px", padding: "8px 12px" }}
+      className="lab-card"
     >
-      <legend style={{ fontSize: 13, padding: "0 4px" }}>{legend}</legend>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px" }}>
+      <legend className="lab-cell-chip">{legend}</legend>
+      <div className="lab-chip-row">
         {options.map((opt) => (
           <label key={opt} style={LAB_ROW_STYLE}>
             <input
@@ -125,9 +125,9 @@ function StepCards({ steps }: { steps: { n: number; phase: string; text: string 
       {steps.map((s) => (
         <p
           key={s.n}
-          style={{ fontSize: 13, borderLeft: "3px solid var(--ink-muted, #4b4f5e)", padding: "4px 10px", margin: "0 0 8px" }}
+          className="lab-note"
         >
-          <strong style={{ fontFamily: MONO, fontSize: 12 }}>
+          <strong className="lab-mono">
             {s.n} · {s.phase}
           </strong>
           <br />
@@ -216,10 +216,10 @@ function ToolBench({ lab, onStateChange }: LabProps) {
         Repair it against the schema: the required units argument is missing, and an invented
         argument rides along.
       </BenchNote>
-      <pre style={{ fontFamily: MONO, fontSize: 12.5, overflowX: "auto", margin: "0 0 10px" }}>
+      <pre style={{ fontFamily: MONO, fontSize: "0.8125rem", overflowX: "auto", margin: "0 0 12px" }}>
         {JSON.stringify(cfg.rawOutput, null, 2)}
       </pre>
-      <label style={{ display: "block", fontSize: 13, marginBottom: 10 }}>
+      <label style={{ display: "block", fontSize: "0.8125rem", marginBottom: 12 }}>
         Location{" "}
         <input
           type="text"
@@ -241,7 +241,7 @@ function ToolBench({ lab, onStateChange }: LabProps) {
         onChange={setDropForbidden}
       />
       <Readout label="Repaired call" value={JSON.stringify(repaired)} />
-      <p style={{ fontSize: 13 }} aria-live="polite">
+      <p style={{ fontSize: "0.8125rem" }} aria-live="polite">
         {errors.length === 0
           ? "✓ The repaired call validates against the schema."
           : `✗ Not yet valid: ${errors.map((e) => e.message).join("; ")}`}
@@ -273,9 +273,9 @@ function ReactTrace({ lab, onStateChange }: LabProps) {
       {trace.map((t) => (
         <p
           key={t.id}
-          style={{ fontSize: 13, borderLeft: "3px solid var(--ink-muted, #4b4f5e)", padding: "4px 10px", margin: "0 0 8px" }}
+          className="lab-note"
         >
-          <strong style={{ fontFamily: MONO, fontSize: 12 }}>
+          <strong className="lab-mono">
             {t.id} · {t.kind}
           </strong>
           <br />
@@ -429,7 +429,7 @@ function CrewTable({ lab, onStateChange }: LabProps) {
         value={String(fidelity)}
         onChange={(v) => setFidelity(Number(v))}
       />
-      <label style={{ display: "block", fontSize: 13, marginBottom: 10 }}>
+      <label style={{ display: "block", fontSize: "0.8125rem", marginBottom: 12 }}>
         Handovers in the chain: <strong>{handovers}</strong>{" "}
         <input
           type="range"
@@ -622,8 +622,8 @@ function StationBench({ lab, onStateChange, mode }: LabProps & { mode: string })
   return (
     <div>
       {stations.map((st) => (
-        <section key={st.id} style={{ marginBottom: 14 }}>
-          <h4 style={{ margin: "0 0 6px", fontSize: 13 }}>{st.label}</h4>
+        <section key={st.id} style={{ marginBottom: 16 }}>
+          <h4 style={{ margin: "0 0 8px", fontSize: "0.8125rem" }}>{st.label}</h4>
           {(specs[st.id] ?? []).map((spec) =>
             spec.kind === "boolean" ? (
               <ToggleRow
@@ -644,7 +644,7 @@ function StationBench({ lab, onStateChange, mode }: LabProps & { mode: string })
             ),
           )}
           {Object.entries(st.stateShape).map(([field, desc]) => (
-            <p key={field} style={{ fontFamily: MONO, fontSize: 12, margin: "2px 0" }}>
+            <p key={field} style={{ fontFamily: MONO, fontSize: "0.75rem", margin: "2px 0" }}>
               {st.id}.{field} — {desc}
             </p>
           ))}
@@ -677,12 +677,12 @@ function RunawayInspection({ lab, onStateChange }: LabProps) {
         evidence.
       </BenchNote>
       <StepCards steps={steps} />
-      <fieldset style={{ border: "none", margin: 0, padding: 0 }}>
-        <legend style={{ fontSize: 13, fontWeight: 600, padding: "0 0 6px" }}>Name the faults</legend>
+      <fieldset className="lab-bare-fieldset">
+        <legend style={{ fontSize: "0.8125rem", fontWeight: 600, padding: "0 0 8px" }}>Name the faults</legend>
         {faults.map((fault) => (
           <label
             key={fault.id}
-            style={{ ...LAB_ROW_STYLE, display: "flex", alignItems: "flex-start", padding: "6px 0" }}
+            style={{ ...LAB_ROW_STYLE, display: "flex", alignItems: "flex-start", padding: "8px 0" }}
           >
             <input
               type="checkbox"
@@ -692,7 +692,7 @@ function RunawayInspection({ lab, onStateChange }: LabProps) {
             <span>
               {fault.label}
               {fault.kind === "symptom-only" ? (
-                <em style={{ display: "block", fontSize: 12 }}>
+                <em style={{ display: "block", fontSize: "0.75rem" }}>
                   A symptom, not a cause — the gauge, not the break.
                 </em>
               ) : null}
@@ -700,7 +700,7 @@ function RunawayInspection({ lab, onStateChange }: LabProps) {
           </label>
         ))}
       </fieldset>
-      <p style={{ fontSize: 13 }} aria-live="polite">
+      <p style={{ fontSize: "0.8125rem" }} aria-live="polite">
         {selected.length} fault{selected.length === 1 ? "" : "s"} named.
       </p>
     </div>

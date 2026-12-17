@@ -162,8 +162,8 @@ describe("map + world page migration (source pins)", () => {
 
   it("MapHome awaits the async loader before reading the cache", () => {
     expect(map).toContain("loadLevelsAsync()");
-    expect(map).toContain('role="status"');
-    expect(map).toContain("Unrolling the chart…");
+    // Static chart first frame renders while loading (no text swap, no CLS).
+    expect(map).toContain('aria-busy="true"');
   });
 
   it("WorldPage awaits its world's chunk before reading the cache", () => {
