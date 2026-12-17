@@ -190,7 +190,7 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
 
   if (!loaded) {
     return (
-      <p role="status" className="mx-auto max-w-[720px] px-4 py-10 font-mono text-sm text-inkmuted">
+      <p role="status" className="mx-auto min-h-[100dvh] max-w-[720px] px-4 py-10 font-mono text-sm text-inkmuted">
         Unrolling the chart…
       </p>
     );
@@ -333,13 +333,17 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
             return prediction ? `Your call first — ${prediction.prompt}` : undefined;
           })()}
         >
-          <LazyLab
-            lab={level.lab}
-            onStateChange={handleLabState}
-            savedPrediction={state.prediction ?? null}
-            charted={passed}
-            onPredictionCommit={handlePredictionCommit}
-          />
+          {/* Reserve the machine's footprint so the lazy lab chunk
+              landing never shoves the panels and footer below it. */}
+          <div className="min-h-[34rem]">
+            <LazyLab
+              lab={level.lab}
+              onStateChange={handleLabState}
+              savedPrediction={state.prediction ?? null}
+              charted={passed}
+              onPredictionCommit={handlePredictionCommit}
+            />
+          </div>
         </PlateFrame>
         {state.labCompleted && (
           <p className="mt-2 font-mono text-[0.75rem] uppercase text-inkmuted">

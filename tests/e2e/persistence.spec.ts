@@ -17,9 +17,12 @@ test("progress survives reload; Level 2 unlocks on the spine", async ({
   await completeLevelOne(page);
   const xpBefore = await lifetimeXp(page);
   expect(xpBefore).toBeGreaterThan(0);
-  const rankBefore = await page
-    .getByRole("img", { name: /Rank seal:/ })
-    .getAttribute("aria-label");
+  // The rank readout lives on the chart (/card): "Your Chart of Latent
+  // Space — rank …, N lifetime XP, …".
+  const chart = () => page.getByRole("img", { name: /Your Chart of Latent Space/ });
+  await page.goto("card");
+  const rankBefore = await chart().getAttribute("aria-label");
+  await page.goto(LEVEL_ONE_URL);
 
   await page.reload();
 
@@ -28,9 +31,8 @@ test("progress survives reload; Level 2 unlocks on the spine", async ({
   await expect(page.getByText("Waypoint 1 charted")).toBeVisible();
   await expect(page.locator('[data-seal-state="set-static"]')).toBeVisible();
   expect(await lifetimeXp(page)).toBe(xpBefore);
-  await expect(
-    page.getByRole("img", { name: /Rank seal:/ }),
-  ).toHaveAttribute("aria-label", rankBefore as string);
+  await page.goto("card");
+  await expect(chart()).toHaveAttribute("aria-label", rankBefore as string);
 
   // Level 2 is spine #2: unlocked now that Level 1 is charted — the
   // level renders its survey, not the fog.
