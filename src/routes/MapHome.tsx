@@ -115,7 +115,7 @@ export default function MapHome() {
             The Latent Atlas
           </h1>
           <p className="gq-hero__lede">
-            Chart the <em>hidden</em> geography of a language model.
+            Chart the <span className="gq-hero__accent">hidden</span> geography of a language model.
           </p>
           {status}
           {children}
@@ -137,21 +137,68 @@ export default function MapHome() {
     );
   }
 
+  // Fresh-chart test needs only progress, so it is known on the first
+  // frame. Everything the hero shows before content loads is final for
+  // a first-time visitor; a returning visitor's status + CTA get a
+  // reserved block (.gq-hero__reserve) so their arrival shifts nothing.
+  const fresh =
+    progress.lifetimeXp === 0 &&
+    progress.bossesPassed.length === 0 &&
+    !Object.values(progress.levels).some((l) => l.status !== "locked");
+
   if (!loaded) {
+    const early = loadWorlds();
+    const brief0 = early.find((w) => w.expeditionBrief)?.expeditionBrief;
     return (
       <div className="gq-page px-4 py-6 sm:px-6">
         {hero(
-          null,
-          null,
-          <div
-            className="gq-chart-box"
-            style={{ aspectRatio: `${CHART_W} / ${CHART_H}` }}
-          >
-            <p role="status" className="font-mono text-sm text-inkmuted">
-              Unrolling the chart…
+          fresh ? (
+            <ViewTransitionLink to="/world/world-01" className="gq-cta">
+              Enter {early[0]?.territoryName ?? early[0]?.title ?? "the first territory"}{" "}
+              <span aria-hidden="true">→</span>
+            </ViewTransitionLink>
+          ) : null,
+          fresh ? (
+            <p className="gq-hero__status">
+              Six territories, one route. It lights as you chart each machine.
             </p>
-          </div>,
+          ) : (
+            <div className="gq-hero__reserve" aria-hidden="true" />
+          ),
+          // Static first frame: the finished SVG, drawn synchronously
+          // from worlds.json alone, with no motion armed. The live chart
+          // replaces it in the same reserved box once levels load.
+          <RouteChart
+            key="static"
+            animate={false}
+            uid="home"
+            w={CHART_W}
+            h={CHART_H}
+            pts={CHART_PTS.slice(0, early.length)}
+            labels={CHART_LABELS}
+            contours={CONTOUR_PATHS}
+            lamp={{ cx: 200, cy: 250, r: 160, dx: 120, dy: 40 }}
+            arrived={0}
+            share={0}
+            ariaLabel={`Route across ${early.length} territories.`}
+            stops={early.map((w, i) => ({
+              state: i === 0 ? "current" : "locked",
+              mark: String(w.order),
+              label: w.territoryName ?? w.title,
+            }))}
+          />,
         )}
+        <section data-scene="" aria-label="The route" aria-busy="true" className="gq-chart gq-route-section mt-6">
+          {brief0 && (
+            <div className="mb-8 max-w-[65ch] text-inkmuted">
+              {brief0.split("\n").map((line) => (
+                <p key={line} className="mt-1 first:mt-0">
+                  {line}
+                </p>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     );
   }
@@ -180,10 +227,6 @@ export default function MapHome() {
   // Level 0 (M1-5) is for first-time visitors only: a fresh chart —
   // no XP, nothing charted, no boss faced. Once the expedition has
   // begun, the map is the landing.
-  const fresh =
-    progress.lifetimeXp === 0 &&
-    progress.bossesPassed.length === 0 &&
-    !Object.values(progress.levels).some((l) => l.status !== "locked");
   const firstLevelId = structure[0]?.levelIds[0];
   const firstLevelPath = firstLevelId
     ? `/world/${structure[0].worldId}/level/${firstLevelId}`
@@ -320,6 +363,7 @@ export default function MapHome() {
         cta,
         status,
         <RouteChart
+          key="live"
           uid="home"
           w={CHART_W}
           h={CHART_H}
@@ -338,19 +382,7 @@ export default function MapHome() {
         />,
       )}
 
-      {fresh && (
-        <Suspense
-          fallback={
-            <p role="status" className="mt-6 font-mono text-sm text-inkmuted">
-              Winding up the Sorting Machine…
-            </p>
-          }
-        >
-          <LevelZero firstLevelPath={firstLevelPath} />
-        </Suspense>
-      )}
-
-      <section data-scene="" aria-label="The route" className="gq-chart mt-6">
+      <section data-scene="" aria-label="The route" className="gq-chart gq-route-section mt-6">
         {brief ? (
           <div className="mb-8 max-w-[65ch] text-inkmuted">
             {brief.split("\n").map((line) => (
@@ -384,6 +416,21 @@ export default function MapHome() {
           ))}
         <RouteStops stops={models} forkHeading="Side surveys — fork branches" />
       </section>
+
+      {/* Field station: the Level 0 playground sits at the foot of the
+          chart, off the first screen, so the hero text stays the LCP and
+          its lazy chunk never shifts what the visitor is reading. */}
+      {fresh && (
+        <Suspense
+          fallback={
+            <p role="status" className="mt-6 font-mono text-sm text-inkmuted">
+              Winding up the Sorting Machine…
+            </p>
+          }
+        >
+          <LevelZero firstLevelPath={firstLevelPath} />
+        </Suspense>
+      )}
     </div>
   );
 }

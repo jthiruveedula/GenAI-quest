@@ -16,9 +16,9 @@ const NAV = [
 
 const THEME_CYCLE = ["system", "light", "dark"] as const;
 const THEME_LABEL: Record<string, string> = {
-  system: "Theme: follow device",
-  light: "Theme: light chart",
-  dark: "Theme: dark chart",
+  system: "Theme: auto",
+  light: "Theme: light",
+  dark: "Theme: dark",
 };
 
 /**
@@ -61,6 +61,7 @@ export function Header() {
         <ViewTransitionLink
           to="/"
           className="flex min-h-11 items-center gap-2 rounded-[var(--radius-card)] sm:gap-3"
+          aria-label={`GenAI Quest home, rank ${rank.name}`}
         >
           <LazyMotion features={domAnimation} strict>
             <m.span
@@ -88,7 +89,6 @@ export function Header() {
             <span className="gq-eyebrow block !text-inkmuted !tracking-[0.08em]">
               Rank: {rank.name}
             </span>
-            <span className="sr-only">, back to the Atlas</span>
           </span>
         </ViewTransitionLink>
 
@@ -99,18 +99,18 @@ export function Header() {
             setTheme(THEME_CYCLE[(cur + 1) % THEME_CYCLE.length]);
           }}
           className="order-2 ml-auto grid size-11 shrink-0 place-items-center rounded-full border border-[var(--border-strong)] text-ink sm:order-last sm:ml-0"
-          aria-label={`${THEME_LABEL[progress.settings.theme]}. Currently ${resolvedTheme === "dark" ? "dark chart" : "light chart"}${progress.settings.theme === "system" ? " (auto)" : ""}. Activate to change theme.`}
+          aria-label={`${THEME_LABEL[progress.settings.theme]}${progress.settings.theme === "system" ? `, now ${resolvedTheme}` : ""}`}
           title={THEME_LABEL[progress.settings.theme]}
         >
           <ThemeIcon theme={progress.settings.theme} resolved={resolvedTheme} />
         </button>
 
-        <div className="order-3 flex min-h-7 w-full min-w-0 flex-1 items-center gap-3 sm:ml-auto sm:w-auto sm:flex-none sm:justify-end">
+        <div className="order-3 flex min-h-7 min-w-0 basis-full items-center gap-3 sm:ml-auto sm:basis-auto sm:flex-none sm:justify-end">
           <XpBar />
           <div
             className="flex shrink-0 items-center gap-2 whitespace-nowrap font-mono text-micro text-inkmuted"
             role="img"
-            aria-label={`Expedition log: ${streak.current} day streak, longest ${streak.longest}, ${streak.freezesBanked} weather days banked`}
+            aria-label={`Streak: ${streak.current} ${streak.current === 1 ? "day" : "days"}, longest ${streak.longest}, ${streak.freezesBanked} freezes banked`}
           >
             <span aria-hidden="true" className="gq-eyebrow !text-inkmuted">
               Log

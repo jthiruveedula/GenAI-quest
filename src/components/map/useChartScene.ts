@@ -48,8 +48,9 @@ function bezierArgs(css: string): string {
 export function useChartScene(
   scope: RefObject<HTMLElement | null>,
   setup: (api: SceneApi, root: HTMLElement) => void,
+  enabled = true,
 ): boolean {
-  const [armed, setArmed] = useState(sceneMotionAllowed);
+  const [armed, setArmed] = useState(() => enabled && sceneMotionAllowed());
   const setupRef = useRef(setup);
   setupRef.current = setup;
 

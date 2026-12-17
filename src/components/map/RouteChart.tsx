@@ -29,6 +29,8 @@ interface Props {
   readonly share: number;
   readonly ariaLabel: string;
   readonly uid: string;
+  /** false = static first frame: no GSAP, no draw-in (default true). */
+  readonly animate?: boolean;
 }
 
 /**
@@ -53,6 +55,7 @@ export function RouteChart({
   share,
   ariaLabel,
   uid,
+  animate = true,
 }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const route = buildRoute(pts, arrived, share);
@@ -105,7 +108,7 @@ export function RouteChart({
       ease: "none",
       scrollTrigger: { trigger: root, start: "top top", end: "bottom top", scrub: true },
     });
-  });
+  }, animate);
 
   const gradId = `lamp-${uid}`;
   return (

@@ -34,7 +34,13 @@
   line-height: 1.25;
   max-width: 24ch;
 }
-.gq-hero__lede em { color: var(--scene-lamp); }
+/* Emphasis by weight + lamp colour, never italic. */
+.gq-hero__accent { color: var(--scene-lamp); font-weight: 600; }
+/* Holds the space a returning visitor's status + CTA will occupy. */
+.gq-hero__reserve { min-height: 9.5rem; }
+.gq-route-section { min-height: 60svh; }
+/* Level 0 field station: night-chart panel, same border as the chart. */
+.gq-station { padding: clamp(1rem, 4vw, 2rem); }
 .gq-hero__status { margin-top: var(--space-4); max-width: 38ch; color: var(--ink-muted); }
 .gq-cta {
   display: inline-flex;
@@ -162,3 +168,19 @@
 .gq-level__sub { display: block; margin-top: 0.15rem; color: var(--ink-muted); }
 
 .gq-link-quiet { color: var(--scene-lamp); text-underline-offset: 0.25em; }
+
+/* Narrow screens: territories the learner is not working in collapse to
+ * a compact row (number, name, state) so the route is not one long flat
+ * list. Charted keeps its waypoint strip; locked keeps only the name. */
+@media (max-width: 639.98px) {
+  .gq-stop[data-state="locked"],
+  .gq-stop[data-state="charted"] { padding-bottom: var(--space-5); }
+  .gq-stop[data-state="locked"] .gq-stop__q,
+  .gq-stop[data-state="locked"] .gq-discs,
+  .gq-stop[data-state="locked"] .gq-fork-note,
+  .gq-stop[data-state="locked"] .gq-gate,
+  .gq-stop[data-state="charted"] .gq-stop__q,
+  .gq-stop[data-state="charted"] .gq-fork-note { display: none; }
+  .gq-stop[data-state="locked"] .gq-stop__name,
+  .gq-stop[data-state="charted"] .gq-stop__name { font-size: 1.2rem; }
+}

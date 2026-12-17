@@ -74,12 +74,13 @@ export function LevelZero({ firstLevelPath }: { firstLevelPath: string }) {
 
   return (
     <section
+      data-scene=""
       aria-labelledby="level-zero-title"
-      className="contour mt-6 overflow-hidden rounded-[var(--radius-card)] border-2 border-[var(--accent)] bg-[var(--surface)] p-4 sm:p-6"
+      className="contour gq-chart gq-station mt-6 overflow-hidden bg-[var(--bg)] text-[var(--ink)]"
     >
       <div className="relative">
-        <p className="font-mono text-[0.75rem] uppercase tracking-[0.04em] text-[var(--accent)]">
-          Level 0 — before the first waypoint
+        <p className="gq-eyebrow">
+          Field station · Level 0 — before the first waypoint
         </p>
         <h2 id="level-zero-title" className="mt-1 font-display text-[1.6rem] font-bold leading-[1.15]">
           Break the tokenizer
@@ -110,7 +111,7 @@ export function LevelZero({ firstLevelPath }: { firstLevelPath: string }) {
               <li
                 key={id}
                 className={`rounded-[var(--radius-instrument)] border px-3 py-2 ${
-                  made ? "border-[var(--accent)]" : "border-dashed border-[var(--border)]"
+                  made ? "border-[var(--scene-lamp)]" : "border-dashed border-[var(--border)]"
                 }`}
               >
                 <span className="font-mono text-[0.75rem] font-bold uppercase tracking-[0.05em]">
@@ -128,7 +129,7 @@ export function LevelZero({ firstLevelPath }: { firstLevelPath: string }) {
         </p>
 
         {unlocked ? (
-          <div className="mt-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg)] p-4">
+          <div className="mt-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4">
             <p className="font-display text-lg font-bold">
               The machine is already less mysterious than it was a minute ago.
             </p>
@@ -138,7 +139,7 @@ export function LevelZero({ firstLevelPath }: { firstLevelPath: string }) {
             </p>
             <ViewTransitionLink
               to={firstLevelPath}
-              className="mt-3 inline-flex min-h-11 items-center rounded-[var(--radius-card)] bg-[var(--brand)] px-5 text-sm font-semibold text-[var(--on-brand)]"
+              className="gq-cta !mt-3"
             >
               Begin Waypoint 1 →
             </ViewTransitionLink>
