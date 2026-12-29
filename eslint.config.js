@@ -10,7 +10,7 @@ import tseslint from 'typescript-eslint';
 export default tseslint.config(
   // 'video' is the Remotion project (its own toolchain + dependency
   // tree); the app lint gate does not reach into it.
-  { ignores: ['dist', 'node_modules', 'public', 'dev-dist', 'video'] },
+  { ignores: ['dist', 'node_modules', 'public', 'dev-dist', 'video', '.claude'] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['**/*.{ts,tsx}'],

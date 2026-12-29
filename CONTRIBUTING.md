@@ -31,7 +31,7 @@ Every PR must pass the full gate set. Run them locally before pushing:
 | `npm run size` | Bundle budget: entry JS ≤ 200 KB gz, entry CSS ≤ 30 KB gz |
 | `npm run check:all` | lint + typecheck + validate + test + build + size in one go |
 
-CI (`.github/workflows/ci.yml`) runs all of the above plus a Playwright smoke suite. Note the deploy rule: **pushing to `main` never deploys.** Deployment happens only when a GitHub release with a `v*` tag is published.
+CI (`.github/workflows/ci.yml`) runs all of the above plus a Playwright smoke suite. Note the deploy rule: **a push to `main` deploys when the `package.json` version matches the latest published release** (tag `v<version>`, prereleases excluded). Bump the version in the first commit after a release so in-development pushes do not ship. See the header and `release-gate` job in the workflow.
 
 ## Content rules CI enforces
 
