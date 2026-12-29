@@ -7,8 +7,9 @@ type FigureBlock = Extract<ConceptBlock, { kind: "figure" }>;
 
 /**
  * One concept figure block. A registered figureId renders on the night
- * scene plate: the visible title, the drawing (exposed to assistive tech
- * as one image named by the block alt text) and the visible caption. An
+ * scene plate ([data-scene], tokens.css): the visible title, the drawing
+ * (exposed to assistive tech as one image named by the block alt text), a
+ * screen-reader reading of the values it draws and the visible caption. An
  * unregistered figureId keeps the dashed instrument frame with the alt
  * text as the visible reading, so the information is never held hostage
  * by a missing drawing; the content validator reports such ids as
@@ -28,13 +29,14 @@ export function FigurePlate({ block }: { block: FigureBlock }) {
     );
   }
   return (
-    <figure className="gq-scene gq-figure px-4 py-4 sm:px-5" data-figure={block.figureId}>
+    <figure data-scene className="gq-figure px-4 py-4 sm:px-5" data-figure={block.figureId}>
       <p className="gq-figure-title font-mono text-[0.7rem] uppercase tracking-[0.06em]">
         Figure · {entry.title}
       </p>
       <div role="img" aria-label={block.alt} className="mt-2">
         {createElement(entry.Component)}
       </div>
+      <p className="sr-only">{entry.Component.reading}</p>
       <figcaption className="mt-2 text-sm leading-relaxed text-inkmuted">{block.caption}</figcaption>
     </figure>
   );

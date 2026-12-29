@@ -125,3 +125,5 @@ export function SortingMachine() {
     </svg>
   );
 }
+
+SortingMachine.reading = `The common form counting is 1 token. The rarer form Counting is 2 tokens: Count and ing. "${SENTENCE}" is 6 words and ${TOKENS.length} tokens: ${TOKENS.map((t) => t.trim()).join(" | ")}`;

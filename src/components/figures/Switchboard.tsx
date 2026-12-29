@@ -144,3 +144,7 @@ export function Switchboard() {
     </svg>
   );
 }
+
+Switchboard.reading = `Head 1 of 3. Attention weights from the query token it: ${JACKS.filter((j) => j.role === "key" || j.role === "strong")
+  .map((j) => `${j.word} ${j.sub}`)
+  .join(", ")}. The later token was is masked.`;

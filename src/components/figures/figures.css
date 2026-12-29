@@ -1,9 +1,10 @@
 /*
  * Figure plates (figure registry). Every registered concept figure
- * renders on a night plate: the dark scene ground (.gq-scene) with one
+ * renders on a night plate: the dark scene ground ([data-scene]) with one
  * lavender to purple palette on every world (tokens --fig-*). Text uses
  * --fig-mist, --fig-lavender and --fig-violet; marks use --fig-accent
  * and --fig-purple; --fig-purple and --fig-deep fills carry --ink text.
+ * Accent is a mark colour: accent-filled text is lifted to --fig-violet.
  * Motion is Settle (fade, drop, pop on --ease-ink) and Trace (stroke
  * draws on --ease-route) only, staggered and scaled by --motion-scale.
  * No spin, swing or needle: ruling M1-18 forbids a decelerating sweep
@@ -13,9 +14,11 @@
  */
 
 /* One night palette on every world; the plate glow is static. */
-.gq-scene.gq-figure {
+/* Two-part selector: beats the [data-scene] rule that pins --accent. */
+.gq-figure[data-scene] {
   --accent: var(--fig-accent);
   border: 1px solid rgb(196 181 253 / 0.22);
+  border-radius: var(--radius-instrument);
   background:
     radial-gradient(110% 80% at 50% 0%, rgb(109 79 216 / 0.14), transparent 60%),
     radial-gradient(80% 60% at 100% 100%, rgb(75 47 191 / 0.12), transparent 65%),
@@ -34,6 +37,11 @@
   margin-inline: auto;
   overflow: visible;
   font-family: var(--font-mono);
+}
+
+/* --fig-accent is 4.46:1 on the scene panel, short of the 4.5:1 text bar. */
+.gq-figure-art :is(text, tspan)[fill="var(--accent)"] {
+  fill: var(--fig-violet);
 }
 
 /* Trace: a stroke draws along its own length (pathLength 100). */

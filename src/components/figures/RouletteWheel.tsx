@@ -171,3 +171,8 @@ export function RouletteWheel() {
     </svg>
   );
 }
+
+RouletteWheel.reading = WHEELS.map(
+  (w) =>
+    `At ${w.name} the pockets are ${w.probs.map((p) => `${Math.round(p * 100)}%`).join(", ")}, and top-p ${TOP_P} keeps ${w.keptCount}.`,
+).join(" ");

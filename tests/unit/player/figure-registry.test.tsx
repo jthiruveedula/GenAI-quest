@@ -32,7 +32,9 @@ const figureBlock = (figureId: string) => ({
 describe("FigurePlate: registered figures", () => {
   it.each([...REGISTERED_FIGURE_IDS])("%s renders on the night plate as one accessible image", (id) => {
     const html = ssr(createElement(FigurePlate, { block: figureBlock(id) }));
-    expect(html).toContain("gq-scene gq-figure");
+    /* The night-plate hook: [data-scene] is what tokens.css re-lights. */
+    expect(html).toMatch(/<figure data-scene="true" class="gq-figure /);
+    expect(html).toContain(`<p class="sr-only">`);
     expect(html).toContain(`data-figure="${id}"`);
     expect(html).toContain(`Figure · ${getFigure(id)?.title}`);
     expect(html.match(/role="img"/g)).toHaveLength(1);
@@ -51,8 +53,18 @@ describe("FigurePlate: unregistered figureId", () => {
     expect(html).toContain("Figure · unregistered-figure");
     expect(html).toContain(">alt text for unregistered-figure</p>");
     expect(html).toContain("caption for unregistered-figure</figcaption>");
-    expect(html).not.toContain("gq-scene");
+    expect(html).not.toContain("data-scene");
     expect(html).not.toContain('role="img"');
+  });
+});
+
+describe("FigurePlate: screen-reader reading", () => {
+  it.each([
+    ["next-token-dial", "mat 46%, floor 22%, sofa 14%, other 18%"],
+    ["switchboard", "The 0.07, cat 0.62, slept 0.14, because 0.12"],
+    ["roulette-wheel", "53%, 30%, 13%, 3%, and top-p 0.8 keeps 2"],
+  ])("%s reads out the values it draws", (id, values) => {
+    expect(ssr(createElement(FigurePlate, { block: figureBlock(id) }))).toContain(values);
   });
 });
 
@@ -78,8 +90,12 @@ describe("ConceptBlocks: figure blocks", () => {
   });
 });
 
-describe("figures.css motion contract", () => {
+describe("figures.css plate contract", () => {
   const css = readFileSync(new URL("../../../src/components/figures/figures.css", import.meta.url), "utf8");
+
+  it("the plate accent outranks the [data-scene] lamp accent", () => {
+    expect(css).toMatch(/\.gq-figure\[data-scene\] \{\s*--accent: var\(--fig-accent\);/);
+  });
 
   it("Still Ink: reduced motion, by media query or data-motion, stops every figure animation", () => {
     const media = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));

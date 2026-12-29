@@ -106,3 +106,5 @@ export function ExemplarBench() {
     </svg>
   );
 }
+
+ExemplarBench.reading = `Pinned exemplars: ${CARDS.map((c) => `"${c.ticket}" labelled ${c.label}`).join("; ")}. The new ticket "please refund me" is labelled refund. Weights unchanged.`;

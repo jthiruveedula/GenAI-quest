@@ -131,3 +131,7 @@ export function PromptBench() {
     </svg>
   );
 }
+
+PromptBench.reading = ROWS.map(
+  (r) => `"${r.text}" came through the ${r.door} door to the ${BENCHES.find((b) => b.y === r.to)?.name} bench.`,
+).join(" ");

@@ -110,3 +110,5 @@ export function NextTokenDial() {
     </svg>
   );
 }
+
+NextTokenDial.reading = `Text in: The cat sat on the. Next-token chances: ${SHARES.map((s) => `${s.token} ${s.pct}%`).join(", ")}.`;

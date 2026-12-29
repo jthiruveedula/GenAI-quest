@@ -17,8 +17,9 @@ import { Workbench } from "./Workbench";
 export interface FigureRegistration {
   /** Visible plate title, shown above the drawing. */
   title: string;
-  /** Draws the figure as an aria-hidden SVG; the plate supplies the accessible name. */
-  Component: ComponentType;
+  /** Draws the figure as an aria-hidden SVG; the plate supplies the accessible
+   * name and reads out `reading`, the values the drawing shows. */
+  Component: ComponentType & { reading: string };
 }
 
 const REGISTRY: Record<string, FigureRegistration> = {

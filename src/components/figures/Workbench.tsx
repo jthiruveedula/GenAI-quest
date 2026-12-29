@@ -146,3 +146,5 @@ export function Workbench() {
     </svg>
   );
 }
+
+Workbench.reading = `On the bench: ${PILES.map((p) => `${p.name}, ${p.sub}`).join("; ")}. All of it is re-read every turn. Old turns past the window limit are next to go.`;
