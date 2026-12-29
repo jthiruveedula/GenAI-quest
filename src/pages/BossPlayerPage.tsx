@@ -338,6 +338,9 @@ function BossSession({ worldId }: { worldId?: string }) {
     : [];
   const showRankPull = passed && upcomingRank !== null && unchartedFork.length > 0;
 
+  const faultCount =
+    boss.challenge.grader.kind === "set-match" ? boss.challenge.grader.expected.length : 0;
+
   /* ----------------------------- render ----------------------------- */
 
   return (
@@ -413,7 +416,8 @@ function BossSession({ worldId }: { worldId?: string }) {
             <button
               type="button"
               onClick={submitReport}
-              className="mt-4 rounded-[var(--radius-instrument)] bg-[var(--brand)] px-5 py-2.5 font-display font-bold text-[var(--on-brand)]"
+              disabled={selected.length === 0}
+              className="mt-4 rounded-[var(--radius-instrument)] bg-[var(--brand)] px-5 py-2.5 font-display font-bold text-[var(--on-brand)] disabled:opacity-50"
             >
               Submit fault report
             </button>
@@ -437,8 +441,9 @@ function BossSession({ worldId }: { worldId?: string }) {
                   </ul>
                 ) : (
                   <p className="mt-1 font-mono text-[0.8rem] text-inkmuted">
-                    Recall {(verdict.score01 * 100).toFixed(0)}% — the full fault set, cleanly
-                    reported.
+                    {verdict.score01 === 1
+                      ? "Recall 100% — the full fault set, cleanly reported."
+                      : `${Math.round(verdict.score01 * faultCount)} of ${faultCount} found, the gate opens.`}
                   </p>
                 )}
                 {!verdict.pass && (

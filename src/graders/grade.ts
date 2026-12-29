@@ -199,10 +199,9 @@ export function gradeSetMatch(spec: SetMatchSpec, submission: unknown): GradeRes
   const submitted = new Set(submission as string[]);
   const expected = new Set(spec.expected);
   const found = [...expected].filter((x) => submitted.has(x));
-  const missing = [...expected].filter((x) => !submitted.has(x));
   const extras = [...submitted].filter((x) => !expected.has(x));
-  // Learner-facing strings prefer the content-supplied label; ids stay
-  // in the machine-readable expected/actual fields untouched.
+  // Item names prefer the content-supplied label; ids stay in the
+  // machine-readable expected/actual fields untouched.
   const display = (id: string): string => spec.labels?.[id] ?? id;
   const recall = expected.size === 0 ? 1 : found.length / expected.size;
   const minRecall = spec.minRecall ?? 1;
@@ -227,17 +226,24 @@ export function gradeSetMatch(spec: SetMatchSpec, submission: unknown): GradeRes
     },
   ];
   const feedback: GradeFeedback[] = [];
+  // Failure feedback gives counts only: naming missed or extra items
+  // would hand over the answers (tick every box, read the distractors).
   if (!recallOk) {
+    // The epsilon absorbs float error (0.7 * 10 === 7.000000000000001).
+    const needed = Math.ceil(minRecall * expected.size - 1e-9);
     feedback.push({
       key: "set-match.incomplete",
-      message: `Missing: ${missing.map(display).join(", ")}. Partial matches do not pass — find them all.`,
+      message: `Found ${found.length} of ${expected.size}. You need ${needed}.`,
       checkId: "recall",
     });
   }
   if (!extrasOk) {
     feedback.push({
       key: "set-match.extras-not-allowed",
-      message: `Remove the unexpected items: ${extras.map(display).join(", ")}.`,
+      message:
+        extras.length === 1
+          ? "1 selection does not hold up."
+          : `${extras.length} selections do not hold up.`,
       checkId: "extras",
     });
   }
@@ -316,6 +322,23 @@ export function gradeSequenceMatch(spec: SequenceMatchSpec, submission: unknown)
 /* 4. numeric                                                          */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Direction and coarse size only. The target, the band and the exact
+ * difference stay unsaid: any of them, next to the submitted value,
+ * reveals the answer.
+ */
+function numericMissMessage(value: number, target: number, diff: number, tolerance: number): string {
+  const direction = value > target ? "too high" : "too low";
+  const ratio = target === 0 ? 1 : value / target;
+  const size =
+    diff <= 2 * tolerance
+      ? "but close"
+      : ratio > 10 || (ratio > 0 && ratio < 0.1)
+        ? "and far off (more than 10x)"
+        : "and not close yet";
+  return `Your estimate is ${direction}, ${size}.`;
+}
+
 export function gradeNumeric(spec: NumericSpec, submission: unknown): GradeResult {
   if (!isFiniteNumber(spec.target) || !isFiniteNumber(spec.tolerancePct) || spec.tolerancePct < 0) {
     return failResult("numeric.invalid-spec", "This challenge has an invalid numeric target configured.");
@@ -361,7 +384,7 @@ export function gradeNumeric(spec: NumericSpec, submission: unknown): GradeResul
     : [
         {
           key: "numeric.out-of-tolerance",
-          message: `Your estimate is off by ${diff} ${spec.unit}; the allowed band is ±${tolerance} ${spec.unit} around ${spec.target}.`,
+          message: numericMissMessage(value, spec.target, diff, tolerance),
           checkId: "value",
         },
       ];

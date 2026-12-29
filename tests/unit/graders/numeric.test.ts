@@ -28,6 +28,21 @@ describe("numeric grader", () => {
     expect(grade(cost, 179.99).pass).toBe(false);
   });
 
+  it("a miss gives direction and coarse size, never the target or the difference", () => {
+    const spec: NumericSpec = { kind: "numeric", target: 802, tolerancePct: 1, unit: "tokens" };
+    const cases: [number, string][] = [
+      [815, "Your estimate is too high, but close."],
+      [790, "Your estimate is too low, but close."],
+      [1600, "Your estimate is too high, and not close yet."],
+      [9000, "Your estimate is too high, and far off (more than 10x)."],
+      [50, "Your estimate is too low, and far off (more than 10x)."],
+      [-5, "Your estimate is too low, and not close yet."],
+    ];
+    for (const [value, message] of cases) {
+      expect(grade(spec, value).feedback[0].message).toBe(message);
+    }
+  });
+
   it("accepts the { value, unit } submission shape", () => {
     expect(grade(cost, { value: 210, unit: "USD" }).pass).toBe(true);
     expect(grade(cost, { value: 210 }).pass).toBe(true);
