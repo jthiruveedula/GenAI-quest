@@ -57,7 +57,7 @@ The Latent Atlas is the *world*; **Anatomy is how everything in it is drawn.** T
 
 World art and boss illustrations use the same cast at larger scale: the Gatekeeper at each boss gate is that world's machine, oversized and idle — on boss entry it *starts working*, and the scenario is that it is working *wrongly* (planted faults = visibly mis-set parts: the guillotine stop at 4,000, the crane lifting from the wrong stack, the toll meter's drum mis-priced). This is what "boss = planted-fault scenario" looks like in our grammar — the fault is a machine part you can point at.
 
-**One component library, four surfaces.** The same SVG machine components (parameterised by world accent + truth-model state) render in: (1) lessons, (2) labs, (3) world-map/boss art, (4) **Remotion trailers/stingers** (the `video/` workspace imports the same SVG source — see `remotion-plan.md`). No surface gets its own illustration style. If a machine can't be reused in the trailer, it's drawn wrong.
+**One component library, four surfaces.** The same SVG machine components (parameterised by world accent + truth-model state) render in: (1) lessons, (2) labs, (3) world-map/boss art, (4) **Remotion trailers/stingers** (the `docs/video/` workspace imports the same SVG source — see `remotion-plan.md`). No surface gets its own illustration style. If a machine can't be reused in the trailer, it's drawn wrong.
 
 **Critic's check (from the skill, applied at review):** does it read as a *thing* at phone size? Is the lit part obvious? Do the readout numbers match the picture? If it reads as boxes/arrows — rebuild the object, don't add labels. The creative reviewer applies this check to every lab in M1.
 

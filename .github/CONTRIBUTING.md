@@ -22,7 +22,7 @@ Every PR must pass the full gate set. Run them locally before pushing:
 |---|---|
 | `npm run lint` | ESLint over the whole repo, including storage/model import restrictions |
 | `npm run typecheck` | `tsc -b` — strict TypeScript, no implicit any |
-| `npm run validate` | Content: JSON Schema (`schemas/`) **plus** cross-file rules (see below) |
+| `npm run validate` | Content: JSON Schema (`content/schemas/`) **plus** cross-file rules (see below) |
 | `npm run check-links` | `goDeeper` and price links exist, are well-formed, and carry fresh `verifiedOn` dates |
 | `npm run check-contrast` | Every permitted foreground/background pair from the design tokens meets WCAG contrast (≥ 4.5:1 for text) |
 | `npm run check-motion` | Motion gate: no `ease-out`, no layout-property animation in `src/labs` / `src/components` |

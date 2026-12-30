@@ -27,11 +27,13 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CONTENT = join(ROOT, "content");
+// Schemas hold fixed identifiers ($schema, $id), not links to check.
+const SCHEMAS = join(CONTENT, "schemas");
 const release = process.argv.includes("--release") || process.env.GENAI_QUEST_RELEASE === "1";
 const online = process.argv.includes("--online") || release;
 
 function* walkJsonFiles(dir) {
-  if (!existsSync(dir)) return;
+  if (dir === SCHEMAS || !existsSync(dir)) return;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, entry.name);
     if (entry.isDirectory()) yield* walkJsonFiles(p);

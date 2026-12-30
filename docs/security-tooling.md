@@ -10,7 +10,7 @@ maps them honestly.
 
 | Enterprise tool | What it does | What this repo uses instead | Where |
 | --- | --- | --- | --- |
-| SonarQube / SonarCloud | Code quality + security hotspots (SAST-lite) | **SonarCloud** itself (free for public repos) | `sonar` job in `.github/workflows/ci.yml` + `sonar-project.properties` — needs the one activation step below |
+| SonarQube / SonarCloud | Code quality + security hotspots (SAST-lite) | **SonarCloud** itself (free for public repos) | `sonar` job in `.github/workflows/ci.yml` + `.github/sonar-project.properties` — needs the one activation step below |
 | Black Duck SCA | Software composition analysis: vulnerable / outdated dependencies | **Dependabot** (alerts + update PRs) + **`npm audit --audit-level=high`** CI gate | `.github/dependabot.yml`, `audit` job in `.github/workflows/ci.yml` |
 | Black Duck / Fortify SAST | Static analysis for security flaws in first-party code | **CodeQL** (GitHub's SAST engine, `security-extended` queries) | `.github/workflows/codeql.yml` — results in the repo's **Security → Code scanning** tab |
 
@@ -51,9 +51,9 @@ else can do this for you. It takes about five minutes:
    Quality Gate to the default "Sonar way" — new findings then show up on
    every PR.
 
-`sonar-project.properties` in the repo root is already configured
+`.github/sonar-project.properties` is already configured
 (project key `jthiruveedula_GenAI-quest`, sources `src`, tests `tests`,
-`dist/` and `video/` excluded).
+`dist/` and `docs/` excluded).
 
 ## Honest status notes (2026-12-06)
 
@@ -66,7 +66,7 @@ else can do this for you. It takes about five minutes:
 - **CodeQL CLI is not installed on the build VM**, so there is no local
   CodeQL run either; the CodeQL workflow is the deliverable and its first
   run happens on the next push.
-- SonarCloud organisation key in `sonar-project.properties` is
+- SonarCloud organisation key in `.github/sonar-project.properties` is
   `jthiruveedula` (the default for a personal GitHub account). If
   SonarCloud shows a different organisation key during step 2 above,
   update that one line to match.

@@ -1,7 +1,7 @@
 # Remotion Plan — GenAI Quest
 
 **Owner:** Creative Design Lead · **Status:** scope verdict for M1–M3
-**The one rule:** Remotion is a **build-time/CI rendering tool only**. It is never imported by the Vite app, never in `package.json` dependencies of the site bundle, and contributes **0 bytes** to the <200 KB initial JS budget. It lives in a separate `video/` workspace folder with its own dependencies, rendered on demand in GitHub Actions (manual `workflow_dispatch`, plus on release tags) — **not on every push** (render time is CI minutes and money-adjacent; see §5). `@remotion/player` is banned from the site bundle entirely (research Bar 5).
+**The one rule:** Remotion is a **build-time/CI rendering tool only**. It is never imported by the Vite app, never in `package.json` dependencies of the site bundle, and contributes **0 bytes** to the <200 KB initial JS budget. It lives in a separate `docs/video/` workspace folder with its own dependencies, rendered on demand in GitHub Actions (manual `workflow_dispatch`, plus on release tags) — **not on every push** (render time is CI minutes and money-adjacent; see §5). `@remotion/player` is banned from the site bundle entirely (research Bar 5).
 
 **License flag (verified, Creative Skills research):** Remotion is **source-available, not OSI open-source** — free only for organisations of ≤3 people; beyond that a Company License applies. Jagadeesh as solo builder fits the free tier; **if the team ever grows past 3, this must be re-checked before further renders.** Recorded here so nobody discovers it from an invoice.
 
@@ -38,7 +38,7 @@
 | 6 | 19.0–22.0 s | Boss gate: double rules draw, seal stamps — "Boss passed. World 4 unlocked." Fog lifts | M-11 + M-03 |
 | 7 | 22.0–25.0 s | The Chart (completion card) assembles; final caption strip, mono: "Free · No API key · Works offline · Beginner → Advanced" + URL `jthiruveedula.github.io/GenAI-quest` | M-20; hold last frame ≥1.5 s for screenshot use |
 
-**Asset needs:** the design system's **Anatomy machine components** (§1A of `design-system.md` — the Sorting Machine, Roulette Wheel, Archive Crane etc. as shared SVG source) + contour patterns (one source of truth, imported by both Vite and the renderer), Space Grotesk + mono fonts as local files in `video/assets/`, world accent tokens imported from the same token JSON the app uses. Because scenes are machine components + tokens + timing tables, they are **renderer-agnostic by construction** (see the M2 bake-off note above). **No screen recordings** — everything is vector recreation, so the trailer can be re-rendered when the UI changes and never shows a stale build.
+**Asset needs:** the design system's **Anatomy machine components** (§1A of `design-system.md` — the Sorting Machine, Roulette Wheel, Archive Crane etc. as shared SVG source) + contour patterns (one source of truth, imported by both Vite and the renderer), Space Grotesk + mono fonts as local files in `docs/video/assets/`, world accent tokens imported from the same token JSON the app uses. Because scenes are machine components + tokens + timing tables, they are **renderer-agnostic by construction** (see the M2 bake-off note above). **No screen recordings** — everything is vector recreation, so the trailer can be re-rendered when the UI changes and never shows a stale build.
 **Static fallback:** poster WebP + the scene-7 final frame as the repo social-preview image (1280×640 crop composition `SocialPreview`, rendered in the same job).
 
 ## 2. (b) Per-world intro stingers
@@ -87,10 +87,10 @@ Signature lab glimpse per world: W1 tokenizer tiles · W2 prompt blocks stacking
 
 ## 5. Render pipeline (GitHub Actions)
 
-- **Workflow:** `.github/workflows/render-media.yml`, `workflow_dispatch` + on `v*` release tags only. Separate job, `video/` workspace, Node + Remotion deps cached (`actions/cache` on `video/node_modules` keyed by lockfile).
+- **Workflow:** `.github/workflows/render-media.yml`, `workflow_dispatch` + on `v*` release tags only. Separate job, `docs/video/` workspace, Node + Remotion deps cached (`actions/cache` on `docs/video/node_modules` keyed by lockfile).
 - **Renders:** `LaunchTrailer` (MP4+WebM+poster), `SocialPreview` PNG, `WorldStinger` ×6 ×2 themes (12 renders, 6 s each), `ChartCardAnimated` sample. **Estimated CI time: UNCONFIRMED until first run — budget 15–25 min total on standard runners** (Remotion renders are CPU-bound; 1080p30 trailer is the long pole). If it exceeds ~30 min, first lever is rendering stingers at 960×540, second is splitting worlds into a matrix job. **VERIFY on first CI run and record actuals here.**
 - **Output handling:** rendered media committed to `public/media/` by the workflow on release tags (or uploaded as a release asset and copied in the deploy job) — the Pages deploy then serves them as ordinary static files. Media is **excluded from the PWA precache** (runtime-fetched, poster-first; see §2).
-- **Determinism:** pin Remotion version in `video/package.json`; fonts and tokens are local files — no network fetches at render time beyond dependency install, so renders are reproducible.
+- **Determinism:** pin Remotion version in `docs/video/package.json`; fonts and tokens are local files — no network fetches at render time beyond dependency install, so renders are reproducible.
 - **Cost:** GitHub Actions minutes on a public repo are free at standard rates as of writing — **UNCONFIRMED long-term;** the manual-dispatch design caps exposure regardless: nobody can accidentally render on every push.
 
 ## 6. Trade-offs on record
