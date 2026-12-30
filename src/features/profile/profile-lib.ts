@@ -106,6 +106,21 @@ export function gradeRows(progress: ProgressV1, levels: readonly Level[]): Grade
   });
 }
 
+/**
+ * The one territory whose grades start open: the first with charted
+ * waypoints still unfinished, else the first unfinished one. A territory
+ * whose Gatekeeper has fallen is finished.
+ */
+export function territoryInProgress(
+  rows: readonly GradeRow[],
+  bossesPassed: readonly string[],
+): string | null {
+  const open = rows.filter((row) => !bossesPassed.includes(row.worldId));
+  const unfinished = [...new Set(open.filter((r) => !r.passed).map((r) => r.worldId))];
+  const started = unfinished.find((id) => open.some((r) => r.worldId === id && r.passed));
+  return started ?? unfinished[0] ?? null;
+}
+
 /* ------------------------------------------------------------------ */
 /* Leitner review queue                                                */
 /* ------------------------------------------------------------------ */

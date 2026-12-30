@@ -1,0 +1,465 @@
+/* Record pages: profile, placement, chart card and not-found, set as atlas
+ * pages. Builds on .gq-page-head, .gq-section and .gq-sheet (index.css).
+ * Nothing here moves on its own: motion is press and hover ink only. */
+
+@layer components {
+  .rec-page { padding-bottom: 2rem; }
+  .rec-main { min-width: 0; }
+  .rec-h2 {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .rec-h2--plate { font-size: 1.5rem; }
+  .rec-note {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+  .rec-mono {
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    line-height: 1.45;
+    color: var(--ink-muted);
+  }
+  .rec-status { margin-top: 1.5rem; }
+
+  /* Territory ink. Under the night chart --accent-wN is the lamp, so the
+   * scene inks stand in (same rule as the gazetteer). */
+  .rec-ink { --rec-ink: var(--mark-paper); }
+  [data-theme="dark"] .rec-ink { --rec-ink: var(--mark-night); }
+
+  /* ---------------------------------------------------------- controls */
+  .rec-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .rec-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding-inline: 1.125rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-instrument);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-align: center;
+    transition: background-color 120ms var(--ease-ink), border-color 120ms var(--ease-ink);
+  }
+  .rec-btn:hover:not(:disabled) { background: var(--surface-muted); border-color: var(--ink-muted); }
+  .rec-btn:active:not(:disabled) { transform: translateY(1px); }
+  .rec-btn:disabled { opacity: 0.4; }
+  .rec-btn--primary,
+  .rec-btn--primary:hover:not(:disabled) {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: var(--on-brand);
+    font-weight: 600;
+  }
+  .rec-btn--primary:hover:not(:disabled) { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--brand); }
+  .rec-btn--danger { color: var(--danger); }
+  .rec-btn--confirm { color: var(--danger); border-color: var(--danger); font-weight: 600; }
+
+  .rec-seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 1px;
+    padding: 1px;
+    background: var(--border-strong);
+    border-radius: var(--radius-instrument);
+  }
+  .rec-seg button {
+    min-height: 2.75rem;
+    min-width: 4rem;
+    padding-inline: 0.875rem;
+    background: var(--bg);
+    font-size: 0.875rem;
+  }
+  .rec-seg button:hover { background: var(--surface-muted); }
+  .rec-seg button[aria-pressed="true"] {
+    background: var(--brand);
+    color: var(--on-brand);
+    font-weight: 600;
+  }
+  .rec-seg button:focus-visible { position: relative; z-index: 1; }
+
+  .rec-rows { border-top: 1px solid var(--border-strong); }
+  .rec-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    padding-block: 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .rec-row__label { font-size: 0.9375rem; font-weight: 600; }
+  .rec-row p { max-width: 34rem; }
+
+  /* ------------------------------------------------------------ ledger */
+  .rec-ledger {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-block: 1px solid var(--border-strong);
+  }
+  .rec-ledger > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding: 1rem 0.875rem;
+  }
+  .rec-ledger > div:nth-child(even) { border-left: 1px solid var(--border); }
+  .rec-ledger > div:nth-child(odd) { padding-left: 0; }
+  .rec-ledger > div:nth-child(n + 3) { border-top: 1px solid var(--border); }
+  .rec-ledger dt { order: 1; }
+  .rec-ledger dd:first-of-type {
+    order: 0;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: lining-nums;
+  }
+  .rec-ledger dd + dd { order: 2; font-size: 0.8125rem; color: var(--ink-muted); }
+
+  /* ----------------------------------------------------- rank traverse */
+  .rec-trav li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    column-gap: 1rem;
+    align-content: start;
+    padding-bottom: 1.25rem;
+  }
+  .rec-trav li:last-child { padding-bottom: 0; }
+  /* The leg to the next station: solid once walked, dashed ahead. */
+  .rec-trav li:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: calc(1.375rem - 1px);
+    top: 2.75rem;
+    bottom: 0;
+    border-left: 2px dashed var(--border-strong);
+  }
+  .rec-trav li[data-state="earned"]:not(:last-child)::before { border-left: 2px solid var(--brand); }
+  .rec-station {
+    grid-row: span 3;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 2px dashed var(--border-strong);
+    border-radius: 50%;
+    background: var(--bg);
+    color: var(--ink-muted);
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+  li[data-state="earned"] .rec-station {
+    border: 2px solid var(--brand);
+    background: var(--brand);
+    color: var(--on-brand);
+  }
+  li[data-state="current"] .rec-station {
+    border: 2px solid var(--brand);
+    color: var(--brand);
+    box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--brand);
+  }
+  .rec-trav strong {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  .rec-trav .rec-mono { display: block; margin-top: 0.125rem; }
+  li[data-state="current"] .rec-state { color: var(--brand); font-weight: 700; }
+
+  /* ------------------------------------------------------------- seals */
+  .rec-plots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    padding-block: 1px;
+    border-block: 1px solid var(--border-strong);
+  }
+  .rec-plot {
+    container-type: inline-size;
+    padding: 1.125rem 0.25rem;
+    outline: 1px solid var(--border);
+  }
+  .rec-plot h3 {
+    margin-bottom: 0.75rem;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .rec-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: 0.25rem; }
+  /* Too narrow for two stamps and their dates side by side (320px phones). */
+  @container (max-width: 9.5rem) {
+    .rec-pair { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  }
+  .rec-seal {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+    text-align: center;
+  }
+  .rec-stamp {
+    display: grid;
+    place-items: center;
+    width: 4.75rem;
+    height: 4.75rem;
+    max-width: 100%;
+    color: var(--ink-muted);
+  }
+  .rec-stamp > * { grid-area: 1 / 1; }
+  .rec-stamp > svg:first-child { width: 100%; height: auto; }
+  [data-earned="true"] > .rec-stamp { color: var(--rec-ink, var(--brand)); }
+  [data-earned="true"] > .rec-stamp > svg + svg,
+  [data-earned="true"] > .rec-stamp > span { color: var(--bg); }
+  .rec-seal__kind { font-size: 0.8125rem; font-weight: 600; line-height: 1.3; }
+  .rec-specials {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin-top: 1.25rem;
+  }
+  .rec-special { display: flex; gap: 0.75rem; align-items: flex-start; }
+  .rec-special > .rec-stamp { width: 2.5rem; height: 2.5rem; flex: none; }
+  .rec-special strong { display: block; font-size: 0.9375rem; }
+  .rec-special p { font-size: 0.8125rem; line-height: 1.45; color: var(--ink-muted); }
+
+  /* ------------------------------------------------------------ grades */
+  .rec-grades { border-top: 1px solid var(--border-strong); }
+  .rec-grades details { border-bottom: 1px solid var(--border); }
+  .rec-grades summary {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto 0.75rem;
+    grid-template-areas:
+      "mark name count chev"
+      ". pips pips pips";
+    align-items: center;
+    column-gap: 0.75rem;
+    row-gap: 0.25rem;
+    min-height: 3.75rem;
+    padding-block: 0.625rem;
+    list-style: none;
+    cursor: pointer;
+  }
+  .rec-grades summary::-webkit-details-marker { display: none; }
+  .rec-grades summary:hover { background: var(--surface-muted); }
+  .rec-grades summary > svg { grid-area: mark; color: var(--rec-ink); }
+  .rec-grades h3 {
+    grid-area: name;
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .rec-grades summary > .rec-mono { grid-area: count; text-align: right; }
+  .rec-chev {
+    grid-area: chev;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-right: 2px solid var(--ink-muted);
+    border-bottom: 2px solid var(--ink-muted);
+    transform: translateY(-2px) rotate(45deg);
+  }
+  details[open] .rec-chev { transform: translateY(2px) rotate(225deg); }
+  .rec-pips { grid-area: pips; display: flex; flex-wrap: wrap; gap: 4px; }
+  .rec-pips i {
+    width: 0.6875rem;
+    height: 0.6875rem;
+    border: 1px dashed var(--border-strong);
+    border-radius: 50%;
+  }
+  .rec-pips i[data-on] { background: var(--rec-ink); border: 1px solid var(--rec-ink); }
+  .rec-wps {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 2rem;
+    padding: 0.25rem 0 1rem;
+  }
+  .rec-wps li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3.25rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+  .rec-wps .rec-mono { display: block; }
+  .rec-grade {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 2px dashed var(--border-strong);
+    border-radius: 50%;
+    color: var(--ink-muted);
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+  .rec-grade[data-graded] { border: 2px solid var(--rec-ink); color: var(--rec-ink); }
+
+  /* ------------------------------------------------------------ review */
+  .rec-due { margin-top: 0.75rem; border-top: 1px solid var(--border-strong); }
+  .rec-due li { border-bottom: 1px solid var(--border); }
+  .rec-due a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    min-height: 2.75rem;
+    padding-block: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+  }
+  .rec-due a:hover { background: var(--surface-muted); }
+
+  /* InstallCard hides itself once installed; leave no ruled gap behind. */
+  .rec-install:empty { display: none; }
+
+  /* --------------------------------------------------------- placement */
+  .rec-gate {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.25rem;
+    background: var(--surface);
+  }
+  .rec-gate > svg { flex: none; color: var(--border-strong); }
+  .rec-itin { margin-top: 2rem; border-top: 1px solid var(--border-strong); }
+  .rec-itin:first-child { margin-top: 0; }
+  .rec-itin li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.875rem;
+    min-height: 4.75rem;
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .rec-itin li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: calc(1.125rem - 1px);
+    top: calc(50% + 1.125rem);
+    bottom: calc(-50% + 1.125rem);
+    border-left: 2px dotted var(--border-strong);
+  }
+  .rec-itin__n {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 2px solid var(--rec-ink);
+    border-radius: 50%;
+    background: var(--bg);
+    color: var(--rec-ink);
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+  .rec-itin strong { display: block; font-family: var(--font-display); font-size: 1.0625rem; line-height: 1.35; }
+  .rec-itin .rec-mono { display: block; }
+  .rec-itin .rec-itin__world { display: none; }
+  .rec-prose { max-width: var(--w-prose); line-height: 1.6; }
+
+  /* -------------------------------------------------------- chart card */
+  .rec-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 2rem;
+    padding-top: 2rem;
+  }
+  .rec-card__sheet.gq-sheet { padding: 0.5rem; }
+  .rec-card__chart { overflow: hidden; box-shadow: var(--shadow-sheet); }
+  .rec-card__chart svg { display: block; width: 100%; height: auto; }
+  .rec-rail { display: flex; flex-direction: column; gap: 1rem; }
+  .rec-rail .rec-btns { flex-direction: column; }
+  .rec-rail .rec-rows { padding-top: 1rem; }
+
+  /* --------------------------------------------------------- not found */
+  .rec-lost { padding-block: 2rem 1rem; }
+  .rec-lost__sheet.gq-sheet {
+    display: grid;
+    align-items: end;
+    min-height: 35rem;
+    min-height: max(35rem, min(40rem, 100svh - 14rem));
+    padding: 1.25rem;
+    overflow: hidden;
+  }
+  .rec-lost__art { position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); }
+  .rec-lost__art--wide { display: none; }
+  .rec-legend {
+    position: relative;
+    padding: 1.25rem;
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+  }
+  .rec-legend h1 {
+    margin-block: 0.5rem 0.75rem;
+    font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .rec-legend > p:not(.gq-eyebrow) { margin-bottom: 1.25rem; color: var(--ink-muted); }
+
+  @media (min-width: 480px) {
+    .rec-row { grid-template-columns: 8rem minmax(0, 1fr); gap: 1rem; }
+    .rec-row__label { line-height: 2.75rem; }
+    .rec-itin .rec-itin__world { display: block; text-align: right; }
+    .rec-itin li { grid-template-columns: 2.25rem minmax(0, 1fr) auto; }
+  }
+  @media (min-width: 700px) {
+    .rec-ledger { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .rec-ledger > div:nth-child(n) { padding: 1.25rem 0.875rem 1rem; border-top: 0; border-left: 1px solid var(--border); }
+    .rec-ledger > div:first-child { padding-left: 0; border-left: 0; }
+    .rec-card__sheet.gq-sheet { padding: 1rem; }
+    .rec-gate { flex-direction: row; gap: 1.5rem; }
+    .rec-lost__sheet.gq-sheet { align-items: center; min-height: max(28rem, min(36rem, 100svh - 14rem)); padding: 2rem; }
+    .rec-lost__art--wide { display: block; }
+    .rec-lost__art--tall { display: none; }
+    .rec-legend { width: 27rem; max-width: 100%; padding: 1.5rem; }
+    /* Under the masthead's folio column, where the labs have room. */
+    .rec-run { max-width: 48rem; margin-inline: auto; }
+  }
+  @media (min-width: 900px) {
+    .rec-card { grid-template-columns: minmax(0, 36rem) minmax(0, 1fr); gap: 3rem; }
+    .rec-wps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rec-specials { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1024px) {
+    .rec-plots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .rec-trav { display: grid; grid-template-columns: repeat(6, minmax(6.5rem, 1fr)); }
+    .rec-trav li {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 0.25rem;
+      text-align: center;
+    }
+    .rec-station { margin-bottom: 0.75rem; }
+    .rec-trav li:not(:last-child)::before {
+      left: calc(50% + 1.375rem);
+      right: calc(-50% + 1.375rem);
+      top: calc(1.375rem - 1px);
+      bottom: auto;
+      border-left: 0;
+      border-top: 2px dashed var(--border-strong);
+    }
+    .rec-trav li[data-state="earned"]:not(:last-child)::before { border-left: 0; border-top: 2px solid var(--brand); }
+    .rec-run { margin-inline: 18rem 0; }
+  }
+}

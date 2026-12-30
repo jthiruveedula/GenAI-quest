@@ -108,9 +108,9 @@ export function PlacementRunner({
     return (
       <section
         aria-labelledby="survey-intro-title"
-        className="mt-6 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4"
+        className="gq-sheet mt-8 bg-[var(--surface)]"
       >
-        <h2 id="survey-intro-title" className="font-display text-xl font-bold">
+        <h2 id="survey-intro-title" className="rec-h2">
           The survey, plainly
         </h2>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 leading-relaxed">
@@ -134,7 +134,7 @@ export function PlacementRunner({
         <button
           type="button"
           onClick={() => setPhase("run")}
-          className="mt-4 min-h-11 rounded-[var(--radius-card)] bg-[var(--brand)] px-5 text-sm font-semibold text-[var(--on-brand)]"
+          className="rec-btn rec-btn--primary mt-4"
         >
           Begin the survey
         </button>
@@ -147,9 +147,9 @@ export function PlacementRunner({
     return (
       <section
         aria-labelledby="survey-result-title"
-        className="mt-6 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4"
+        className="gq-sheet mt-8 bg-[var(--surface)]"
       >
-        <h2 id="survey-result-title" className="font-display text-xl font-bold">
+        <h2 id="survey-result-title" className="rec-h2">
           Survey filed
         </h2>
         {!verdict.attempted ? (
@@ -208,16 +208,17 @@ export function PlacementRunner({
                 <ViewTransitionLink
                   to={`/world/${verdict.challengeWorld}/boss`}
                   onClick={applyResult}
-                  className="inline-flex min-h-11 items-center rounded-[var(--radius-card)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-brand)]"
+                  className="rec-btn rec-btn--primary"
                 >
-                  Challenge the {worldTitle(verdict.challengeWorld)} Gatekeeper
+                  Challenge the{" "}
+                  {worldTitle(verdict.challengeWorld).replace(/^the\s+/i, "")} Gatekeeper
                 </ViewTransitionLink>
               )}
               {verdict.recommendedWorld && (
                 <ViewTransitionLink
                   to={`/world/${verdict.recommendedWorld}`}
                   onClick={applyResult}
-                  className="inline-flex min-h-11 items-center rounded-[var(--radius-card)] border border-[var(--border)] px-4 text-sm"
+                  className="rec-btn"
                 >
                   Start at {worldTitle(verdict.recommendedWorld)}
                 </ViewTransitionLink>
@@ -225,7 +226,7 @@ export function PlacementRunner({
               <button
                 type="button"
                 onClick={onRestart}
-                className="min-h-11 rounded-[var(--radius-card)] border border-[var(--border)] px-4 text-sm"
+                className="rec-btn"
               >
                 Retake the survey
               </button>
@@ -241,7 +242,7 @@ export function PlacementRunner({
           <button
             type="button"
             onClick={onRestart}
-            className="mt-4 min-h-11 rounded-[var(--radius-card)] border border-[var(--border)] px-4 text-sm"
+            className="rec-btn mt-4"
           >
             Start the survey
           </button>
@@ -317,14 +318,14 @@ export function PlacementRunner({
             type="button"
             disabled={!isFiled}
             onClick={advance}
-            className="min-h-11 rounded-[var(--radius-card)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-brand)] disabled:opacity-40"
+            className="rec-btn rec-btn--primary"
           >
             {isLast ? "File the survey" : "Next"}
           </button>
           <button
             type="button"
             onClick={() => setPhase("done")}
-            className="min-h-11 rounded-[var(--radius-card)] border border-[var(--border)] px-4 text-sm"
+            className="rec-btn"
           >
             Stop the survey here
           </button>
