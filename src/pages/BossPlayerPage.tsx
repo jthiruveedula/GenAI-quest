@@ -482,12 +482,17 @@ function BossSession({ worldId }: { worldId?: string }) {
           title={`${world.territoryName ?? world.title} — Gatekeeper passed`}
           summary={
             <>
-              {sessionPass !== null
-                ? sessionPass.xpAwarded > 0
-                  ? `+${sessionPass.xpAwarded} XP banked · a streak freeze is banked with it`
-                  : "Replay pass — XP and freeze were already banked; the grade can still rise"
-                : "Passed on an earlier expedition"}
-              {bossGrade ? ` · Survey grade ${bossGrade}` : ""}
+              {/* A fresh award is stated once, beside the rank bar. */}
+              {[
+                sessionPass === null
+                  ? "Passed on an earlier expedition"
+                  : sessionPass.xpAwarded > 0
+                    ? null
+                    : "Replay pass — XP and freeze were already banked; the grade can still rise",
+                bossGrade ? `Survey grade ${bossGrade}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </>
           }
         >
@@ -529,7 +534,11 @@ function BossSession({ worldId }: { worldId?: string }) {
             </p>
           )}
           {sessionPass !== null && (
-            <CompletionXp xp={sessionPass.xpAwarded} lifetimeXp={progress.lifetimeXp} />
+            <CompletionXp
+              xp={sessionPass.xpAwarded}
+              note="banked · a streak freeze is banked with it"
+              lifetimeXp={progress.lifetimeXp}
+            />
           )}
           <div className="gq-completion-actions">
             <ViewTransitionLink to={hook.to} className="gq-button-primary">

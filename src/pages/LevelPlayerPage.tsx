@@ -289,7 +289,7 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
       : []),
     { label: "Lab", done: state.labCompleted, target: "survey-lab" },
     { label: "Challenge", done: passed, target: "survey-challenge" },
-    { label: "Charted", done: passed, target: passed ? "survey-charted" : "survey-challenge" },
+    { label: "Charted", done: passed, target: passed ? "survey-charted" : undefined },
   ];
 
   const activeSpec = shortcutMode && shortcut ? shortcut.challenge.grader : level.challenge.grader;
@@ -327,70 +327,77 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
         </div>
       }
     >
-      {/* Lesson */}
-      <section id="survey-lesson" aria-labelledby="lesson-title" className="gq-sec gq-reading">
-        <h2 id="lesson-title" className="gq-h2">
-          Lesson
-        </h2>
-        {level.learningObjectives.length > 0 && (
-          <>
-            <p className="mt-1 text-sm text-inkmuted">By the end of this waypoint you can:</p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-              {level.learningObjectives.map((o) => (
-                <li key={o}>{o}</li>
-              ))}
-            </ul>
-          </>
-        )}
-        <div className="mt-4">
-          <ConceptBlocks blocks={level.concept.blocks} />
-        </div>
-      </section>
+      {/* Wide screens set the lesson beside the machine, so the lab is in
+          view on arrival while the reading stays open and first in order. */}
+      <div className="gq-workbench">
+        {/* Lesson */}
+        <section id="survey-lesson" aria-labelledby="lesson-title" className="gq-sec gq-reading">
+          <h2 id="lesson-title" className="gq-h2">
+            Lesson
+          </h2>
+          {level.learningObjectives.length > 0 && (
+            <>
+              <p className="mt-1 text-sm text-inkmuted">By the end of this waypoint you can:</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+                {level.learningObjectives.map((o) => (
+                  <li key={o}>{o}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          <div className="mt-4">
+            <ConceptBlocks blocks={level.concept.blocks} />
+          </div>
+        </section>
 
-      {/* Retrieval opener */}
-      {opener && shouldPresentOpener(progress, opener) && (
-        <div id="survey-opener" className="gq-sec">
-          <OpenerSlot
-            key={opener.id}
-            opener={opener}
-            sourceTitle={getLevel(opener.sourceLevel)?.title}
-            onAnswer={handleOpenerAnswer}
-          />
-        </div>
-      )}
+        <div className="gq-bench">
+          {/* Retrieval opener */}
+          {opener && shouldPresentOpener(progress, opener) && (
+            <div id="survey-opener" className="gq-sec">
+              <OpenerSlot
+                key={opener.id}
+                opener={opener}
+                sourceTitle={getLevel(opener.sourceLevel)?.title}
+                onAnswer={handleOpenerAnswer}
+              />
+            </div>
+          )}
 
-      {/* Lab */}
-      <section id="survey-lab" aria-labelledby="lab-title" className="gq-sec">
-        <h2 id="lab-title" className="sr-only">
-          Lab — operate the machine
-        </h2>
-        <PlateFrame
-          worldOrder={world.order}
-          coordinate={`W${world.order} · ${(world.territoryName ?? world.title).toUpperCase()} · WAYPOINT ${level.order}`}
-          caption={(() => {
-            // Cinematic F7 / panel R3 A3: the prediction is the
-            // frame's lower-third — the question asked OVER the
-            // machine, in the frame's bottom band, not a form above
-            // the picture. The gate itself still lives in the lab
-            // shell; the caption carries its question onto the plate.
-            const prediction = parsePrediction(level.lab);
-            return prediction ? `Your call first — ${prediction.prompt}` : undefined;
-          })()}
-        >
-          <LazyLab
-            lab={level.lab}
-            onStateChange={handleLabState}
-            savedPrediction={state.prediction ?? null}
-            charted={passed}
-            onPredictionCommit={handlePredictionCommit}
-          />
-        </PlateFrame>
-        {state.labCompleted && (
-          <p className="mt-2 font-mono text-[0.75rem] uppercase text-inkmuted">
-            Lab charted ✓ — the machine's state feeds the challenge below.
-          </p>
-        )}
-      </section>
+          {/* Lab */}
+          <section id="survey-lab" aria-labelledby="lab-title" className="gq-sec">
+            <h2 id="lab-title" className="sr-only">
+              Lab — operate the machine
+            </h2>
+            <PlateFrame
+              worldOrder={world.order}
+              coordinate={`W${world.order} · ${(world.territoryName ?? world.title).toUpperCase()} · WAYPOINT ${level.order}`}
+              caption={(() => {
+                // Cinematic F7 / panel R3 A3: the prediction is the
+                // frame's lower-third — the question asked OVER the
+                // machine, in the frame's bottom band, not a form above
+                // the picture. The gate itself still lives in the lab
+                // shell; the caption carries its question onto the plate.
+                const prediction = parsePrediction(level.lab);
+                return prediction ? `Your call first — ${prediction.prompt}` : undefined;
+              })()}
+            >
+              <LazyLab
+                lab={level.lab}
+                onStateChange={handleLabState}
+                savedPrediction={state.prediction ?? null}
+                charted={passed}
+                onPredictionCommit={handlePredictionCommit}
+              />
+            </PlateFrame>
+            {state.labCompleted && (
+              <p className="mt-2 font-mono text-[0.75rem] uppercase text-inkmuted">
+                Lab charted ✓ — the machine's state feeds the challenge below.
+              </p>
+            )}
+          </section>
+
+        </div>
+      </div>
 
       {/* Challenge */}
       <section id="survey-challenge" aria-labelledby="challenge-title" className="gq-sec gq-challenge">
@@ -451,12 +458,17 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
           title={`Waypoint ${level.order} charted`}
           summary={
             <>
-              {sessionPass !== null
-                ? sessionPass.xpAwarded > 0
-                  ? `+${sessionPass.xpAwarded} XP banked for this pass`
-                  : "Replay pass — XP was already banked; the grade can still rise"
-                : "Charted on an earlier expedition"}
-              {grade ? ` · Survey grade ${grade}` : ""}
+              {/* A fresh award is stated once, beside the rank bar. */}
+              {[
+                sessionPass === null
+                  ? "Charted on an earlier expedition"
+                  : sessionPass.xpAwarded > 0
+                    ? null
+                    : "Replay pass — XP was already banked; the grade can still rise",
+                grade ? `Survey grade ${grade}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </>
           }
         >
@@ -479,7 +491,11 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
                 current={level.order}
                 reducedMotion={reducedMotion}
               />
-              <CompletionXp xp={sessionPass.xpAwarded} lifetimeXp={progress.lifetimeXp} />
+              <CompletionXp
+                xp={sessionPass.xpAwarded}
+                note="banked for this pass"
+                lifetimeXp={progress.lifetimeXp}
+              />
             </>
           )}
           <div className="gq-completion-actions">

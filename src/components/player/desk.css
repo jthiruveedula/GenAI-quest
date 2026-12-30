@@ -110,7 +110,7 @@
   transition: transform var(--dur-fast) var(--ease-ink);
 }
 
-.gq-steps-link:hover .gq-steps-node {
+a.gq-steps-link:hover .gq-steps-node {
   transform: scale(1.08);
 }
 
@@ -259,12 +259,58 @@
   max-width: 70ch;
 }
 
+.gq-workbench {
+  margin-top: 8px;
+}
+
+.gq-workbench > .gq-sec:first-child,
+.gq-bench > .gq-sec:first-child {
+  margin-top: 0;
+}
+
+.gq-bench {
+  min-width: 0;
+  margin-top: 32px;
+}
+
+/* 1200px is the first width where both columns keep a usable measure. */
+@media (min-width: 1200px) {
+  .gq-workbench {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: start;
+    gap: 24px;
+  }
+
+  .gq-bench {
+    margin-top: 0;
+  }
+}
+
 .gq-challenge {
   padding: 16px;
   border: 1px solid var(--border);
   border-left: 3px solid var(--accent);
   border-radius: var(--radius-instrument) var(--radius-card) var(--radius-card) var(--radius-instrument);
   background: var(--surface);
+}
+
+/* Every control in the desk keeps a full touch target. */
+.gq-desk-main :is(input:not([type="radio"], [type="checkbox"], [type="range"]), select, button),
+.gq-desk-main fieldset label,
+.gq-challenge :is(input:not([type="radio"], [type="checkbox"], [type="range"]), select, button),
+.gq-challenge fieldset label {
+  min-height: 44px;
+}
+
+.gq-desk-main button,
+.gq-challenge button {
+  min-width: 44px;
+}
+
+/* Lab data tables scroll inside their own drawer when the bench is narrow. */
+.gq-desk-main .lab-shell details {
+  overflow-x: auto;
 }
 
 /* Hints and sources read as ledger rows, not more boxes. */
@@ -400,6 +446,11 @@
   .gq-boss-column {
     border-left: 1px solid var(--border);
     padding-left: 24px;
+  }
+
+  /* No divider beside a column that is still waiting for its checklist. */
+  .gq-boss-column:not(:has(fieldset)) {
+    border-left-color: transparent;
   }
 
   .gq-boss-sticky {
@@ -564,6 +615,13 @@
   font-family: var(--font-mono);
   font-size: 1.75rem;
   font-weight: 700;
+}
+
+.gq-completion-note {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--ink-muted);
 }
 
 .gq-completion-rank {

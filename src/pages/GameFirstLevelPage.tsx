@@ -308,7 +308,7 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
     { label: "Lesson", done: true, target: "survey-lesson" },
     { label: "Lab", done: state.labCompleted, target: "survey-lab" },
     { label: "Challenge", done: passed, target: "survey-challenge" },
-    { label: "Charted", done: passed, target: passed ? "survey-charted" : "survey-challenge" },
+    { label: "Charted", done: passed, target: passed ? "survey-charted" : undefined },
   ];
 
   return (
@@ -430,12 +430,17 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
           title={`Waypoint ${level.order} charted`}
           summary={
             <>
-              {sessionPass !== null
-                ? sessionPass.xpAwarded > 0
-                  ? `+${sessionPass.xpAwarded} XP banked for this pass`
-                  : "Replay pass — XP was already banked; the grade can still rise"
-                : "Charted on an earlier expedition"}
-              {grade ? ` · Survey grade ${grade}` : ""}
+              {/* A fresh award is stated once, beside the rank bar. */}
+              {[
+                sessionPass === null
+                  ? "Charted on an earlier expedition"
+                  : sessionPass.xpAwarded > 0
+                    ? null
+                    : "Replay pass — XP was already banked; the grade can still rise",
+                grade ? `Survey grade ${grade}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </>
           }
         >
@@ -458,7 +463,11 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
                 current={level.order}
                 reducedMotion={reducedMotion}
               />
-              <CompletionXp xp={sessionPass.xpAwarded} lifetimeXp={progress.lifetimeXp} />
+              <CompletionXp
+                xp={sessionPass.xpAwarded}
+                note="banked for this pass"
+                lifetimeXp={progress.lifetimeXp}
+              />
             </>
           )}
           <div className="gq-completion-actions">

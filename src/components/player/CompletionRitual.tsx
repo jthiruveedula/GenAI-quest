@@ -28,7 +28,7 @@ export function CompletionRoute({ total, current, reducedMotion }: CompletionRou
   const step = (VIEW_W - PAD * 2) / (stops - 1);
   const x = (i: number) => PAD + i * step;
   const done = current - 1; // index of the cleared stop
-  const radius = Math.min(11, step / 2 - 3);
+  const radius = Math.min(13, step / 2 - 3);
   return (
     <svg
       viewBox={`0 0 ${VIEW_W} ${MID * 2}`}
@@ -83,9 +83,9 @@ export function CompletionRoute({ total, current, reducedMotion }: CompletionRou
             ) : (
               <text
                 x={x(i)}
-                y={MID + 3.5}
+                y={MID + 4.5}
                 textAnchor="middle"
-                fontSize="10"
+                fontSize="13"
                 fontWeight="700"
                 fontFamily="var(--font-mono)"
                 fill="var(--ink-muted)"
@@ -101,7 +101,16 @@ export function CompletionRoute({ total, current, reducedMotion }: CompletionRou
 }
 
 /** XP banked by this pass, read against the next rank. */
-export function CompletionXp({ xp, lifetimeXp }: { xp: number; lifetimeXp: number }) {
+export function CompletionXp({
+  xp,
+  note,
+  lifetimeXp,
+}: {
+  xp: number;
+  /** The words that follow a fresh award. */
+  note: string;
+  lifetimeXp: number;
+}) {
   const rank = nextRank(lifetimeXp);
   const ratio = rank ? Math.min(1, lifetimeXp / rank.minLifetimeXp) : 1;
   return (
@@ -109,8 +118,7 @@ export function CompletionXp({ xp, lifetimeXp }: { xp: number; lifetimeXp: numbe
       <p className="gq-completion-gain">
         {xp > 0 ? (
           <>
-            <span aria-hidden="true">+{xp} XP</span>
-            <span className="sr-only">{xp} XP banked</span>
+            +{xp} XP <span className="gq-completion-note">{note}</span>
           </>
         ) : (
           "Route re-surveyed"
@@ -159,7 +167,7 @@ export function CompletionRitual({ worldId, titleId, title, summary, children }:
         <h2 id={titleId} className="gq-h2">
           {title}
         </h2>
-        <p className="mt-1 font-mono text-[0.8rem] text-inkmuted">{summary}</p>
+        <p className="mt-1 font-mono text-[0.8rem] text-inkmuted empty:hidden">{summary}</p>
         {children}
       </div>
     </section>

@@ -117,3 +117,29 @@ test("with reduced motion the completion plate arrives finished", async ({ page 
     expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
 });
+
+test("the lab is in view on arrival on wide screens, after the lesson in order", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await seed(page, [], { "w1-l1": done });
+  await page.goto("world/world-01/level/w1-l2");
+  const lab = page.locator(".lab-shell");
+  await expect(lab).toBeVisible();
+  await expect(lab).toBeInViewport();
+  await expect(page.getByRole("list", { name: "Survey steps" })).toBeInViewport();
+  const lesson = (await page.locator("#survey-lesson").boundingBox())!;
+  const bench = (await page.locator("#survey-lab").boundingBox())!;
+  expect(lesson.x + lesson.width).toBeLessThanOrEqual(bench.x);
+});
+
+test("answer controls are full touch targets", async ({ page }) => {
+  await seed(page, ["world-01"], { "w1-l1": done, ...range(2, 2) });
+  await page.goto("world/world-02/level/w2-l3");
+  const controls = page.locator("#survey-challenge").locator("fieldset label, button, select");
+  await expect(controls.first()).toBeVisible();
+  for (const control of await controls.all()) {
+    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await page.goto("world/world-01/level/w1-l2");
+  const answer = page.locator("#survey-challenge").getByRole("spinbutton");
+  expect((await answer.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});

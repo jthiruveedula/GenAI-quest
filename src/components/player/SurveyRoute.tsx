@@ -1,15 +1,15 @@
 /**
  * The drawn step route for a waypoint: nodes joined by a line, each row an
- * in-page anchor. State comes only from the progress fields the player
+ * in-page anchor once its section exists. State comes only from the progress fields the player
  * already has; nothing here records anything.
  */
-import type { MouseEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import "./desk.css";
 
 export interface SurveyStep {
   label: string;
-  /** Id of the section this step points at. */
-  target: string;
+  /** Id of the section this step points at; none until that section exists. */
+  target?: string;
   done: boolean;
 }
 
@@ -23,6 +23,15 @@ function goTo(event: MouseEvent<HTMLAnchorElement>, id: string) {
   el.focus({ preventScroll: true });
 }
 
+function StepRow({ target, children }: { target?: string; children: ReactNode }) {
+  if (!target) return <span className="gq-steps-link">{children}</span>;
+  return (
+    <a href={`#${target}`} className="gq-steps-link" onClick={(e) => goTo(e, target)}>
+      {children}
+    </a>
+  );
+}
+
 export function SurveyRoute({ steps, current }: { steps: SurveyStep[]; current: string }) {
   return (
     <ol aria-label="Survey steps" className="gq-steps">
@@ -33,7 +42,7 @@ export function SurveyRoute({ steps, current }: { steps: SurveyStep[]; current: 
           data-done={step.done || undefined}
           aria-current={step.label === current ? "step" : undefined}
         >
-          <a href={`#${step.target}`} className="gq-steps-link" onClick={(e) => goTo(e, step.target)}>
+          <StepRow target={step.target}>
             <span className="gq-steps-node" aria-hidden="true">
               {step.done ? (
                 <svg width="14" height="14" viewBox="0 0 14 14" focusable="false">
@@ -45,7 +54,7 @@ export function SurveyRoute({ steps, current }: { steps: SurveyStep[]; current: 
             </span>
             <span className="gq-steps-label">{step.label}</span>
             {step.done && <span className="sr-only">, done</span>}
-          </a>
+          </StepRow>
         </li>
       ))}
     </ol>
