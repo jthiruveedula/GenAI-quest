@@ -82,7 +82,7 @@ export function buildBadgeDefs(worlds: QuestStructure = []): BadgeDef[] {
     defs.push({
       id: bossBadgeId(world.worldId),
       name: `${world.worldId} Boss Down`,
-      description: `Passed the ${world.worldId} boss challenge.`,
+      description: `Boss challenge passed: ${world.worldId}.`,
       predicate: (p) => p.bossesPassed.includes(world.worldId),
     });
     defs.push({

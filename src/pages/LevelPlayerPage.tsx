@@ -311,7 +311,6 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
         {grade && (
           <p className="rounded-full border border-[var(--border)] px-3 py-1 font-mono text-[0.72rem] uppercase">
             Survey grade {grade}
-            {mastery?.note ? ` — ${mastery.metric ?? "artefact quality"}` : ""}
           </p>
         )}
       </div>
