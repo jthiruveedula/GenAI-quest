@@ -163,9 +163,8 @@ export function Header() {
             {streak.current} day{streak.current === 1 ? "" : "s"}
           </span>
           {streak.freezesBanked > 0 && (
-            <span title="Weather days (streak freezes) banked — earned, never sold">
-              {streak.freezesBanked} weather
-              <span className="gq-mast__days"> day{streak.freezesBanked === 1 ? "" : "s"}</span>
+            <span className="gq-mast__weather" title="Weather days (streak freezes) banked — earned, never sold">
+              {streak.freezesBanked} weather day{streak.freezesBanked === 1 ? "" : "s"}
             </span>
           )}
         </div>

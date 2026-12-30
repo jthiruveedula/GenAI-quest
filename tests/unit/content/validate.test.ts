@@ -182,6 +182,20 @@ describe("layer 2 — boss rules", () => {
     set.levels[2].data.challenge.grader = { kind: "numeric", target: 3, tolerancePct: 0, unit: "faults" };
     expectRule(set, "boss-grader-kind");
   });
+
+  it("set-match-wrong-option: a set-match needs an option that is not correct", () => {
+    const set = cloneSet();
+    const grader = set.levels[2].data.challenge.grader as { labels: Record<string, string> };
+    delete grader.labels["not-temperature-low"];
+    expectRule(set, "set-match-wrong-option");
+  });
+
+  it("set-match-label: every expected item needs a label", () => {
+    const set = cloneSet();
+    const grader = set.levels[2].data.challenge.grader as { labels: Record<string, string> };
+    delete grader.labels["fault-temperature"];
+    expectRule(set, "set-match-label");
+  });
 });
 
 describe("layer 2 — XP rules (§7.1)", () => {
@@ -696,7 +710,12 @@ function makeCompleteWorld(worldNum: 1 | 2, passXp: number) {
     },
     challenge: {
       prompt: "Find all planted faults.",
-      grader: { kind: "set-match", expected: ["f1", "f2", "f3"], allowExtras: false },
+      grader: {
+        kind: "set-match",
+        expected: ["f1", "f2", "f3"],
+        allowExtras: false,
+        labels: { f1: "Fault 1", f2: "Fault 2", f3: "Fault 3", x1: "Not a fault" },
+      },
       passXp: 180,
       artefactLabel: "Fault report",
     },

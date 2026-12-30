@@ -5,6 +5,7 @@
  * engine (no fixtures where the shipped content can speak for itself).
  */
 
+import { readdirSync, readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getLevel, levelsForWorld, loadWorldLevelsAsync, loadWorlds } from "../../../src/content/loader";
 import type { Level } from "../../../src/content/types";
@@ -13,6 +14,7 @@ import {
   isBossAttemptable,
   seedLeitnerConcepts,
 } from "../../../src/engine";
+import { recordOpenerOutcome } from "../../../src/engine/leitner";
 import { createFreshProgress, type ProgressV1 } from "../../../src/storage/progress";
 import {
   HINT_FRAME,
@@ -22,6 +24,7 @@ import {
   nextAfterBoss,
   nextAfterLevel,
   openerConceptTag,
+  localToday,
   parseBossFaults,
   parseMastery,
   parseOpener,
@@ -152,13 +155,22 @@ describe("answer-surface helpers", () => {
 describe("openerConceptTag", () => {
   it("is null until the source level's concepts are tracked, then picks a tracked tag", () => {
     const fresh = createFreshProgress(new Date());
-    expect(openerConceptTag(fresh, levels, "w1-l2")).toBeNull();
+    expect(openerConceptTag(fresh, levels, { sourceLevel: "w1-l2" })).toBeNull();
     const seeded = seedLeitnerConcepts(fresh, level("w1-l2").concepts, "2026-12-06");
     // One of the source level's tracked tags, deterministically.
-    const tag = openerConceptTag(seeded, levels, "w1-l2");
+    const tag = openerConceptTag(seeded, levels, { sourceLevel: "w1-l2" });
     expect(level("w1-l2").concepts).toContain(tag);
-    expect(openerConceptTag(seeded, levels, "w1-l2")).toBe(tag);
-    expect(openerConceptTag(seeded, levels, "w1-l5")).toBeNull(); // L5 concepts untracked
+    expect(openerConceptTag(seeded, levels, { sourceLevel: "w1-l2" })).toBe(tag);
+    expect(openerConceptTag(seeded, levels, { sourceLevel: "w1-l5" })).toBeNull(); // L5 concepts untracked
+  });
+
+  it("records against the opener's authored conceptTag, even when a sibling tag is due", () => {
+    const opener = parseOpener(level("w1-l3"))!;
+    const seeded = seedLeitnerConcepts(createFreshProgress(new Date()), level("w1-l2").concepts, "2026-12-06");
+    // `tokens` was just reviewed; its siblings stay overdue.
+    const reviewed = recordOpenerOutcome(seeded, "tokens", true, localToday()).progress;
+    expect(openerConceptTag(reviewed, levels, opener)).toBe("tokens");
+    expect(recordOpenerOutcome(reviewed, "tokens", true, localToday()).xpAwarded).toBe(0);
   });
 });
 
@@ -184,5 +196,15 @@ describe("the hint frame string (R2 Narrative Finding 3, verbatim)", () => {
     expect(HINT_FRAME).toBe(
       "Field notes — margin notes left by the cartographer who surveyed this route before you. They cost XP. They never lower your rank.",
     );
+  });
+});
+
+describe("boss evidence", () => {
+  it.each([1, 2, 3, 4, 5, 6])("world %i's boss shows the learner evidence to judge", (n) => {
+    const dir = readdirSync("content/worlds").find((d) => d.startsWith(`world-0${n}`))!;
+    const boss = JSON.parse(readFileSync(`content/worlds/${dir}/boss.json`, "utf8")) as Level;
+    const rows = parsePipelineState(boss).flatMap((s) => s.rows);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((r) => r.value.length > 0 && r.value !== "—")).toBe(true);
   });
 });

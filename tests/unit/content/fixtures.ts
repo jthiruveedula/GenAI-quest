@@ -126,7 +126,16 @@ export function validSet(): { worlds: WorldsIndex; levels: LevelEntry[] } {
     },
     challenge: {
       prompt: "Select every idea that BPE relies on.",
-      grader: { kind: "set-match", expected: ["subword-merges", "learned-from-data"], allowExtras: true },
+      grader: {
+        kind: "set-match",
+        expected: ["subword-merges", "learned-from-data"],
+        allowExtras: true,
+        labels: {
+          "subword-merges": "Merges of frequent pairs",
+          "learned-from-data": "Learned from data",
+          "whole-words": "One token per word",
+        },
+      },
       passXp: 50,
       artefactLabel: "BPE concept set",
     },
@@ -179,6 +188,12 @@ export function validSet(): { worlds: WorldsIndex; levels: LevelEntry[] } {
         kind: "set-match",
         expected: ["fault-context-overflow", "fault-temperature", "fault-char-pricing"],
         allowExtras: false,
+        labels: {
+          "fault-context-overflow": "Context overflow",
+          "fault-temperature": "Temperature too high",
+          "fault-char-pricing": "Priced in characters",
+          "not-temperature-low": "Temperature too low",
+        },
       },
       passXp: 180,
       artefactLabel: "Fault report",

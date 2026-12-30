@@ -18,6 +18,7 @@
  */
 
 import type { GraderSpec } from "../../graders/types";
+import { setMatchItems } from "./player-lib";
 
 export interface SetMatchCandidate {
   id: string;
@@ -140,9 +141,7 @@ export function AnswerSurface({
 
     case "set-match": {
       const selected = Array.isArray(value) ? (value as string[]) : [];
-      const items: SetMatchCandidate[] =
-        candidates ??
-        spec.expected.map((id) => ({ id, label: spec.labels?.[id] ?? id }));
+      const items = candidates ?? setMatchItems(spec);
       const toggle = (id: string, checked: boolean) => {
         onChange(checked ? [...selected, id] : selected.filter((x) => x !== id));
       };

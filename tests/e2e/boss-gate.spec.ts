@@ -65,13 +65,25 @@ test("fault report: nothing to file at zero picks, full-set line only at 5 of 5"
   await expect(submit).toBeDisabled();
 
   const picks = page.getByRole("group", { name: /Fault report/ }).getByRole("checkbox");
-  await expect(picks).toHaveCount(5);
-  for (let i = 0; i < 4; i++) await picks.nth(i).check();
+  await expect(picks).toHaveCount(8);
+  // Ticking everything is not a report: the wrong options fail it.
+  for (const pick of await picks.all()) await pick.check();
+  await submit.click();
+  await expect(page.getByText(/the gate opens|full fault set/)).toHaveCount(0);
+  for (const pick of await picks.all()) await pick.uncheck();
+
+  const faults = [
+    "Sampling temperature too high",
+    "Context window overflow",
+    "Usage priced in characters, not tokens",
+    "Compounding retry storm",
+  ];
+  for (const fault of faults) await page.getByRole("checkbox", { name: fault }).check();
   await submit.click();
   await expect(page.getByText("4 of 5 found, the gate opens.")).toBeVisible();
   await expect(page.getByText(/full fault set/)).toHaveCount(0);
 
-  await picks.nth(4).check();
+  await page.getByRole("checkbox", { name: "Pinned stale policy" }).check();
   await submit.click();
   await expect(page.getByText(/full fault set, cleanly reported/)).toBeVisible();
 });

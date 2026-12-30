@@ -3,7 +3,7 @@
  *
  * The survey, in order: Lesson (concept blocks) → Retrieval opener
  * (engine-gated) → Lab (PlateFrame + the lazy lab registry; the first
- * lab state the machine emits charts the lab through the engine) →
+ * real use of the machine charts the lab through the engine) →
  * Challenge (all six grader kinds via grade()) → on pass the engine
  * records XP / grade / streak / Leitner seeding, and THEN Press Your
  * Seal renders — state is saved before the ceremony, always — with
@@ -45,6 +45,7 @@ import {
 } from "../engine";
 import type { GradeResult } from "../graders/types";
 import { LazyLab } from "../labs/registry";
+import { MachineUseContext } from "../labs/shared/machine-use";
 import { labStatesEqual } from "../labs/shared/emit-guard";
 import { parsePrediction } from "../labs/shared/prediction";
 import { playFaultAnnotated, playWaypointCharted } from "../sound/sound";
@@ -125,26 +126,26 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
    * route params + the provider's stable `update`), and the stored
    * state is only replaced when an emission is not deep-equal to it,
    * so a fresh-but-identical emission object can never re-render the
-   * page. The first emission of a lab mount also charts the lab
-   * through the engine — guarded by labRecordedRef, so it fires
-   * exactly once per mount, never per emission.
+   * page. Emissions only carry state; they never chart the lab.
    */
-  const handleLabState = useCallback(
-    (next: unknown) => {
-      setLabState((prev: unknown) => (labStatesEqual(prev, next) ? prev : next));
-      if (labRecordedRef.current) return;
-      labRecordedRef.current = true;
-      if (!levelId) return;
-      const lvl = getLevel(levelId);
-      if (!lvl) return;
-      const today = localToday();
-      let nextProgress = completeLab(progressRef.current, lvl.id, lvl.contentVersion).progress;
-      nextProgress = applyActivityToStreak(nextProgress, today, "lab-attempt");
-      progressRef.current = nextProgress;
-      update(() => nextProgress);
-    },
-    [levelId, update],
-  );
+  const handleLabState = useCallback((next: unknown) => {
+    setLabState((prev: unknown) => (labStatesEqual(prev, next) ? prev : next));
+  }, []);
+
+  /* Charts the lab on the first real use of the machine (see
+     labs/shared/machine-use.ts), once per mount. Opening the page
+     emits idle state but earns nothing. */
+  const handleMachineUsed = useCallback(() => {
+    if (labRecordedRef.current || !levelId) return;
+    const lvl = getLevel(levelId);
+    if (!lvl) return;
+    labRecordedRef.current = true;
+    const today = localToday();
+    let nextProgress = completeLab(progressRef.current, lvl.id, lvl.contentVersion).progress;
+    nextProgress = applyActivityToStreak(nextProgress, today, "lab-attempt");
+    progressRef.current = nextProgress;
+    update(() => nextProgress);
+  }, [levelId, update]);
 
   /**
    * Prediction commits (v1.0.1 defect 4): recorded in the save so a
@@ -240,7 +241,7 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
 
   const handleOpenerAnswer = (correct: boolean): number => {
     if (!opener) return 0;
-    const tag = openerConceptTag(progressRef.current, levelsForWorld(world.id), opener.sourceLevel);
+    const tag = openerConceptTag(progressRef.current, levelsForWorld(world.id), opener);
     if (tag === null) return 0;
     const outcome = recordOpenerOutcome(progressRef.current, tag, correct, localToday());
     applyNext(outcome.progress);
@@ -381,19 +382,21 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
                 return prediction ? `Your call first — ${prediction.prompt}` : undefined;
               })()}
             >
-              <LazyLab
-                lab={level.lab}
-                onStateChange={handleLabState}
-                savedPrediction={state.prediction ?? null}
-                charted={passed}
-                onPredictionCommit={handlePredictionCommit}
-              />
+              <MachineUseContext.Provider value={handleMachineUsed}>
+                <LazyLab
+                  lab={level.lab}
+                  onStateChange={handleLabState}
+                  savedPrediction={state.prediction ?? null}
+                  charted={passed && state.labCompleted}
+                  onPredictionCommit={handlePredictionCommit}
+                />
+              </MachineUseContext.Provider>
             </PlateFrame>
-            {state.labCompleted && (
-              <p className="mt-2 font-mono text-[0.75rem] uppercase text-inkmuted">
-                Lab charted ✓ — the machine's state feeds the challenge below.
-              </p>
-            )}
+            <p className="mt-2 font-mono text-[0.75rem] uppercase text-inkmuted">
+              {state.labCompleted
+                ? "Lab charted ✓ — the machine's state feeds the challenge below."
+                : "Lab not charted yet — commit your call, then work the machine to chart it."}
+            </p>
           </section>
 
         </div>

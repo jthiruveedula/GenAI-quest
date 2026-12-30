@@ -12,6 +12,9 @@
       ],
       "kind": "set-match",
       "labels": {
+        "not-golden-set-changed": "Eval drop caused by a changed golden set",
+        "not-prefix-rewritten": "Prompt prefix rewritten on every request",
+        "not-hard-to-workhorse": "Hard questions routed to the workhorse",
         "fault-budget-blowout": "Budget blowout: flagship rates \u00d7 uncached prefix",
         "fault-cache-disabled": "Prompt cache disabled on a repeated prefix",
         "fault-flagship-everything": "All traffic routed to the flagship",
@@ -46,7 +49,7 @@
     "caching",
     "silent-changes"
   ],
-  "contentVersion": 1,
+  "contentVersion": 2,
   "departureLine": "The Observatory Plateau is charted \u2014 measured, priced, traced, and rehearsed. The road descends now, into the Deep Latent.",
   "difficulty": "advanced",
   "epilogue": "The launch, re-run on the surveyed design. Routine traffic routes to the workhorse; the repeated 4,000-token prefix rides the cache at a twentieth of the uncached rate; answers stream from the first token; and the ledger reads $0.0084 per request \u2014 under the $0.010 budget with the eval bar holding, because the router was re-graded on the Golden Ledger before it carried a single user. The model version is on every trace now. When the provider next improves something quietly, the Observatory will know by breakfast.",
