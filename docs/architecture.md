@@ -527,7 +527,7 @@ One workflow, `.github/workflows/ci.yml`, jobs in dependency order; the deploy j
 | `content` | `validate-content` + `check-links` (goDeeper URLs reachable, World 5 `verifiedOn` freshness, no `unconfirmed` sources in published levels, `factCheck` gate for release) | fail = red |
 | `unit` | Vitest: engine, graders, storage migrations, content invariants | fail = red |
 | `build` | `vite build` with `base=/GenAI-quest/` + `size-limit` budget check | fail = red |
-| `e2e` | Playwright against `vite preview` of the built artifact (§12) | fail = red |
+| `e2e` | Playwright against `vite preview` of a fresh build (§12), split across four parallel shards; does not wait for `build` | fail = red |
 | `deploy` | `actions/upload-pages-artifact` + `actions/deploy-pages`; needs all above; `main` only | — |
 
 Repo settings the release task must verify once Pages is enabled: Pages source = GitHub Actions; artifact root contains `index.html`, `404.html`, `sw.js`, `manifest.webmanifest`. Link-check runs against content files (not the whole web) with retries, and treats a dead goDeeper link as a content bug to fix by replacing the source, not by weakening the check.

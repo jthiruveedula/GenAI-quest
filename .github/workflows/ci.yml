@@ -119,9 +119,14 @@ jobs:
           path: dist
 
   e2e:
-    name: Playwright smoke
-    needs: [build]
+    name: Playwright smoke (${{ matrix.shard }}/4)
+    # Playwright builds and serves the site itself (playwright.config.ts), so
+    # this does not wait for the build job. Deploy still needs both.
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -133,7 +138,7 @@ jobs:
       # Playwright runs against `vite preview` of the built artifact
       # (§12): playwright.config.ts's webServer builds and previews
       # itself, so no separate build step is needed here.
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
 
   release-gate:
     name: Release gate (push deploy check)
