@@ -124,8 +124,24 @@
   --scene-brand: #b7a6ff;
   --scene-success: #6fe08c;
   --scene-danger: #ff9d94;
+  /* Territory inks for plates inside [data-scene] only: the night-chart
+   * world accents, deliberately NOT pinned to the lamp. */
+  --scene-w1: #ffb35c;
+  --scene-w2: #a3b1ff;
+  --scene-w3: #4fe0c3;
+  --scene-w4: #cda6ff;
+  --scene-w5: #84ccf5;
+  --scene-w6: #ff8fc7;
   /* Ink ON a lit lamp (lamp chips, the artefact plate). */
   --on-lamp: #0f1220;
+}
+
+/* --header-h: the height the sticky masthead occupies, for sticky offsets
+ * below it. Phones: the masthead scrolls away, so it occupies nothing. From
+ * 700px: the 4.5rem row plus the 10px neatline (Header, styles/index.css). */
+:root { --header-h: 0px; }
+@media (min-width: 700px) {
+  :root { --header-h: calc(4.5rem + 10px); }
 }
 
 /* Night chart: dark theme and data-scene subtree are ONE palette. */

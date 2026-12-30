@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { LazyMotion, MotionConfig, domAnimation } from "motion/react";
+import { Footer } from "./components/atlas/Footer";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { lazyWithRecovery } from "./components/lazy-recovery";
 import { Header } from "./components/Header";
@@ -119,10 +120,7 @@ function Shell() {
           </Suspense>
           </ErrorBoundary>
         </main>
-        <footer className="mx-auto max-w-[var(--w-page)] px-4 pb-10 pt-4 text-micro text-inkmuted sm:px-6">
-          GenAI Quest — The Latent Atlas. Progress lives in this browser;
-          export it from Profile to keep it safe.
-        </footer>
+        <Footer />
         <SwUpdatePrompt />
        </div>
       </LazyMotion>

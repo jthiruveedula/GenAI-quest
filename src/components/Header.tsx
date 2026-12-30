@@ -1,11 +1,12 @@
 import { LazyMotion, domAnimation, m } from "motion/react";
 import { NavLink } from "react-router-dom";
 import { loadWorlds } from "../content/loader";
-import { rankForProgress } from "../engine";
+import { rankForProgress, rankForXp, xpToNextRank } from "../engine";
 import { PRESS_SPRING } from "../labs/motion";
 import { useProgress } from "./progress-context";
 import { ViewTransitionLink } from "./ViewTransitionLink";
 import { XpBar } from "./XpBar";
+import { xpMeta } from "./xp-meta";
 
 const NAV = [
   { to: "/", label: "The Atlas", end: true },
@@ -22,8 +23,10 @@ const THEME_LABEL: Record<string, string> = {
 };
 
 /**
- * Sticky shell header (design-system §8.1): rank seal, XP bar, expedition
- * log strip, primary nav, theme toggle. The rank seal press is M-05 —
+ * Masthead (design-system §8.1): compass brand, primary tabs, rank ring,
+ * expedition log, theme toggle and a graticule neatline. One sticky row from
+ * 700px; two rows that scroll away with the page on phones (--header-h in
+ * tokens.css matches). The rank seal press is M-05 —
  * the product's only overshoot — fired by keying the seal on rank name so
  * a promotion re-mounts it through the Motion spring. LazyMotion strict
  * mode + domAnimation keeps the FEATURE SET minimal — but the Motion
@@ -51,107 +54,134 @@ export function Header() {
     loadWorlds().map((w) => w.id),
   );
   const streak = progress.streak;
+  const xp = progress.lifetimeXp;
+  const { next } = xpMeta(xp);
+  // Top rank is also gated on every boss, so a held save shows its XP alone.
+  const rankMeta = next
+    ? `${xpToNextRank(xp)} XP to ${next.name}`
+    : rank.name === rankForXp(xp).name
+      ? `${xp} XP — top rank`
+      : `${xp} XP`;
 
   return (
-    <header className="gq-shell-header sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/95 backdrop-blur-sm">
-      {/* Mobile: row 1 = brand + icon theme toggle; row 2 = XP + log.
-          sm+: everything on one row. Fixed min-heights reserve space so
-          the shell never shifts when progress hydrates (CLS). */}
-      <div className="mx-auto flex max-w-[var(--w-page)] flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-2 sm:gap-x-4 sm:px-6">
+    <header className="gq-shell-header gq-mast">
+      {/* Fixed row heights reserve space so the shell never shifts when
+          progress hydrates (CLS). */}
+      <div className="gq-mast__row">
         <ViewTransitionLink
           to="/"
-          className="flex min-h-11 items-center gap-2 rounded-[var(--radius-card)] sm:gap-3"
+          className="gq-mast__brand"
           aria-label={`GenAI Quest home, rank ${rank.name}`}
         >
-          <LazyMotion features={domAnimation} strict>
-            <m.span
-              key={rank.name}
-              initial={{ scale: 1.6, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{
-                type: "spring",
-                stiffness: PRESS_SPRING.stiffness,
-                damping: PRESS_SPRING.damping,
-                mass: PRESS_SPRING.mass,
-              }}
-              className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-double border-[var(--brand)] font-mono text-[0.6rem] font-bold uppercase leading-tight tracking-wide text-[var(--brand)] before:content-[attr(data-initials)] sm:size-11"
-              aria-hidden="true"
-              data-initials={rank.name
-                .split(" ")
-                .map((w) => w[0])
-                .join("")}
-            />
-          </LazyMotion>
-          <span className="leading-tight">
-            <span className="block font-display text-lg font-bold tracking-tight">
-              GenAI Quest
-            </span>
-            <span className="gq-eyebrow block !text-inkmuted !tracking-[0.08em]">
-              Rank: {rank.name}
-            </span>
+          <CompassMark />
+          <span>
+            <span className="gq-mast__name">GenAI Quest</span>
+            <span className="gq-eyebrow gq-mast__eyebrow">The Latent Atlas</span>
           </span>
         </ViewTransitionLink>
 
-        <button
-          type="button"
-          onClick={() => {
-            const cur = THEME_CYCLE.indexOf(progress.settings.theme);
-            setTheme(THEME_CYCLE[(cur + 1) % THEME_CYCLE.length]);
-          }}
-          className="order-2 ml-auto grid size-11 shrink-0 place-items-center rounded-full border border-[var(--border-strong)] text-ink sm:order-last sm:ml-0"
-          aria-label={`${THEME_LABEL[progress.settings.theme]}${progress.settings.theme === "system" ? `, now ${resolvedTheme}` : ""}`}
-          title={THEME_LABEL[progress.settings.theme]}
-        >
-          <ThemeIcon theme={progress.settings.theme} resolved={resolvedTheme} />
-        </button>
+        <nav aria-label="Primary" className="gq-mast__nav">
+          <ul>
+            {NAV.map((item) => (
+              <li key={item.to}>
+                <NavLink to={item.to} end={item.end}>
+                  {item.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-        <div className="order-3 flex min-h-7 min-w-0 basis-full items-center gap-3 sm:ml-auto sm:basis-auto sm:flex-none sm:justify-end">
-          <XpBar />
+        <div className="gq-mast__tools">
+          <ViewTransitionLink
+            to="/profile"
+            className="gq-mast__rank"
+            aria-label={`${rank.name}, ${rankMeta}, open profile`}
+          >
+            <XpBar>
+              <LazyMotion features={domAnimation} strict>
+                <m.span
+                  key={rank.name}
+                  initial={{ scale: 1.6, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{
+                    type: "spring",
+                    stiffness: PRESS_SPRING.stiffness,
+                    damping: PRESS_SPRING.damping,
+                    mass: PRESS_SPRING.mass,
+                  }}
+                  className="gq-ring__seal"
+                  aria-hidden="true"
+                  data-initials={rank.name
+                    .split(" ")
+                    .map((w) => w[0])
+                    .join("")}
+                />
+              </LazyMotion>
+            </XpBar>
+            <span className="gq-mast__ranktext">
+              <strong>{rank.name}</strong>
+              <span>{rankMeta}</span>
+            </span>
+          </ViewTransitionLink>
+
           <div
-            className="flex shrink-0 items-center gap-2 whitespace-nowrap font-mono text-micro text-inkmuted"
+            className="gq-mast__log"
             role="img"
             aria-label={`Streak: ${streak.current} ${streak.current === 1 ? "day" : "days"}, longest ${streak.longest}, ${streak.freezesBanked} freezes banked`}
           >
-            <span aria-hidden="true" className="gq-eyebrow !text-inkmuted">
-              Log
-            </span>
+            <span aria-hidden="true">Log</span>
             <span>
               {streak.current} day{streak.current === 1 ? "" : "s"}
             </span>
             {streak.freezesBanked > 0 && (
               <span title="Weather days (streak freezes) banked — earned, never sold">
-                · {streak.freezesBanked}
-                <span className="sr-only sm:not-sr-only"> weather day{streak.freezesBanked === 1 ? "" : "s"}</span>
+                {streak.freezesBanked} weather day{streak.freezesBanked === 1 ? "" : "s"}
               </span>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              const cur = THEME_CYCLE.indexOf(progress.settings.theme);
+              setTheme(THEME_CYCLE[(cur + 1) % THEME_CYCLE.length]);
+            }}
+            className="gq-mast__theme"
+            aria-label={`${THEME_LABEL[progress.settings.theme]}${progress.settings.theme === "system" ? `, now ${resolvedTheme}` : ""}`}
+            title={THEME_LABEL[progress.settings.theme]}
+          >
+            <ThemeIcon theme={progress.settings.theme} resolved={resolvedTheme} />
+          </button>
         </div>
       </div>
-
-      {/* Nav: never clips — it scrolls horizontally with snap, and a
-          fade edge (mask) signals more on narrow screens. */}
-      <nav aria-label="Primary" className="mx-auto max-w-[var(--w-page)] px-4 sm:px-6">
-        <ul className="gq-nav-scroll flex snap-x snap-mandatory gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {NAV.map((item) => (
-            <li key={item.to} className="snap-start">
-              <NavLink
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `flex min-h-11 items-center rounded-full px-3 text-sm whitespace-nowrap sm:px-4 ${
-                    isActive
-                      ? "bg-[var(--brand)] text-[var(--on-brand)]"
-                      : "text-inkmuted hover:text-ink"
-                  }`
-                }
-              >
-                {item.label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <div className="gq-neat" aria-hidden="true" />
     </header>
+  );
+}
+
+function CompassMark() {
+  return (
+    <svg
+      className="shrink-0 text-[var(--ink)]"
+      width="40"
+      height="40"
+      viewBox="0 0 40 40"
+      fill="none"
+      stroke="currentColor"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle cx="20" cy="20" r="18.5" />
+      <circle cx="20" cy="20" r="14" strokeWidth="0.75" strokeDasharray="1 3.4" />
+      <path d="M20 3l3.2 13.8L37 20l-13.8 3.2L20 37l-3.2-13.8L3 20l13.8-3.2z" />
+      <path
+        d="M20 3l3.2 13.8L20 20zM37 20l-13.8 3.2L20 20zM20 37l-3.2-13.8L20 20zM3 20l13.8-3.2L20 20z"
+        fill="currentColor"
+        stroke="none"
+      />
+      <circle cx="20" cy="20" r="2" fill="var(--bg)" stroke="var(--brand)" strokeWidth="1.5" />
+    </svg>
   );
 }
 

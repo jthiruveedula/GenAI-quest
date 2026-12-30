@@ -174,7 +174,7 @@ export function enumeratePairs({ light, dark }) {
    * non-text stroke (route lines, dial ticks, plane axes): large-UI 3:1. */
   for (const bgName of ["--scene-bg", "--scene-panel"]) {
     const bg = light.get(bgName);
-    for (const fg of ["--scene-ink", "--scene-muted", "--scene-lamp", "--scene-brand", "--scene-success", "--scene-danger"]) {
+    for (const fg of ["--scene-ink", "--scene-muted", "--scene-lamp", "--scene-brand", "--scene-success", "--scene-danger", "--scene-w1", "--scene-w2", "--scene-w3", "--scene-w4", "--scene-w5", "--scene-w6"]) {
       push("scene", fg, light.get(fg), bgName, bg, 4.5, "text");
     }
     push("scene", "--scene-line", light.get("--scene-line"), bgName, bg, 3, "large-ui");
