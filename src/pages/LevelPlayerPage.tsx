@@ -56,7 +56,9 @@ import { ConceptBlocks } from "../components/player/ConceptBlocks";
 import { HintSheet } from "../components/player/HintSheet";
 import { OpenerSlot } from "../components/player/OpenerSlot";
 import { PlateFrame } from "../components/player/PlateFrame";
-import { CompletionRitual } from "../components/player/CompletionRitual";
+import { CompletionRitual, CompletionRoute, CompletionXp } from "../components/player/CompletionRitual";
+import { SurveyDesk } from "../components/player/SurveyDesk";
+import type { SurveyStep } from "../components/player/SurveyRoute";
 import { PressYourSeal } from "../components/player/PressYourSeal";
 import {
   localToday,
@@ -274,12 +276,20 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
     );
   }
 
-  const steps: { label: string; done: boolean }[] = [
-    { label: "Lesson", done: true },
-    ...(opener ? [{ label: "Opener", done: false }] : []),
-    { label: "Lab", done: state.labCompleted },
-    { label: "Challenge", done: passed },
-    { label: "Charted", done: passed },
+  const steps: SurveyStep[] = [
+    { label: "Lesson", done: true, target: "survey-lesson" },
+    ...(opener
+      ? [
+          {
+            label: "Opener",
+            done: false,
+            target: shouldPresentOpener(progress, opener) ? "survey-opener" : "survey-lab",
+          },
+        ]
+      : []),
+    { label: "Lab", done: state.labCompleted, target: "survey-lab" },
+    { label: "Challenge", done: passed, target: "survey-challenge" },
+    { label: "Charted", done: passed, target: passed ? "survey-charted" : "survey-challenge" },
   ];
 
   const activeSpec = shortcutMode && shortcut ? shortcut.challenge.grader : level.challenge.grader;
@@ -289,47 +299,37 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
     shortcutMode && shortcut ? shortcut.challenge.artefactLabel : level.challenge.artefactLabel;
 
   return (
-    <div data-world={world.id} className="mx-auto max-w-[720px] px-4 py-6 sm:px-6">
-      <p className="font-mono text-[0.75rem] uppercase tracking-[0.04em] text-[var(--accent)]">
-        World {world.order} — {world.territoryName ?? world.title} · Waypoint {level.order}
-        {isFork ? " · Side survey" : ""}
-      </p>
-      <h1 className="mt-1 font-display text-[1.6rem] font-bold leading-[1.15]">{level.title}</h1>
-      <p className="mt-2 text-inkmuted">{level.subtitle}</p>
-
-      <div className="mt-3 flex flex-wrap gap-2">
-        {isFork && (
-          <p className="rounded-full border border-[var(--accent)] px-3 py-1 font-mono text-[0.72rem] uppercase text-[var(--accent)]">
-            Side survey — a fork branch: chart any 2 of the 3 branches for the Gatekeeper
-          </p>
-        )}
-        {isShortcut && (
-          <p className="rounded-full border border-[var(--accent)] px-3 py-1 font-mono text-[0.72rem] uppercase text-[var(--accent)]">
-            Surveyor's Shortcut waypoint — a tighter survey is offered below
-          </p>
-        )}
-        {grade && (
-          <p className="rounded-full border border-[var(--border)] px-3 py-1 font-mono text-[0.72rem] uppercase">
-            Survey grade {grade}
-          </p>
-        )}
-      </div>
-
-      <ol aria-label="Survey steps" className="mt-4 flex flex-wrap gap-2 font-mono text-[0.75rem] uppercase tracking-[0.04em]">
-        {steps.map((step, i) => (
-          <li
-            key={step.label}
-            className={`rounded-full border px-3 py-1 ${step.done ? "border-[var(--accent)] text-[var(--accent)]" : "border-[var(--border)]"}`}
-          >
-            {i + 1}. {step.label}
-            {step.done ? " ✓" : ""}
-          </li>
-        ))}
-      </ol>
-
+    <SurveyDesk
+      world={world}
+      level={level}
+      total={levelsForWorld(world.id).length}
+      eyebrowSuffix={isFork ? " · Side survey" : ""}
+      steps={steps}
+      labDone={state.labCompleted}
+      passed={passed}
+      pills={
+        <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
+          {isFork && (
+            <p className="rounded-full border border-[var(--accent)] px-3 py-1 font-mono text-[0.72rem] uppercase text-[var(--accent)]">
+              Side survey — a fork branch: chart any 2 of the 3 branches for the Gatekeeper
+            </p>
+          )}
+          {isShortcut && (
+            <p className="rounded-full border border-[var(--accent)] px-3 py-1 font-mono text-[0.72rem] uppercase text-[var(--accent)]">
+              Surveyor's Shortcut waypoint — a tighter survey is offered below
+            </p>
+          )}
+          {grade && (
+            <p className="rounded-full border border-[var(--border)] px-3 py-1 font-mono text-[0.72rem] uppercase">
+              Survey grade {grade}
+            </p>
+          )}
+        </div>
+      }
+    >
       {/* Lesson */}
-      <section aria-labelledby="lesson-title" className="mt-8">
-        <h2 id="lesson-title" className="font-display text-[1.3rem] font-bold">
+      <section id="survey-lesson" aria-labelledby="lesson-title" className="gq-sec gq-reading">
+        <h2 id="lesson-title" className="gq-h2">
           Lesson
         </h2>
         {level.learningObjectives.length > 0 && (
@@ -349,7 +349,7 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
 
       {/* Retrieval opener */}
       {opener && shouldPresentOpener(progress, opener) && (
-        <div className="mt-8">
+        <div id="survey-opener" className="gq-sec">
           <OpenerSlot
             key={opener.id}
             opener={opener}
@@ -360,7 +360,7 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
       )}
 
       {/* Lab */}
-      <section aria-labelledby="lab-title" className="mt-8">
+      <section id="survey-lab" aria-labelledby="lab-title" className="gq-sec">
         <h2 id="lab-title" className="sr-only">
           Lab — operate the machine
         </h2>
@@ -393,19 +393,19 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
       </section>
 
       {/* Challenge */}
-      <section aria-labelledby="challenge-title" className="mt-8">
-        <h2 id="challenge-title" className="font-display text-[1.3rem] font-bold">
+      <section id="survey-challenge" aria-labelledby="challenge-title" className="gq-sec gq-challenge">
+        <h2 id="challenge-title" className="gq-h2">
           Challenge
         </h2>
         {shortcut && (
-          <div className="mt-3 rounded-[var(--radius-instrument)] border border-[var(--accent)] px-4 py-3">
+          <div className="mt-3 border-y border-[var(--border)] py-3">
             <p className="font-display font-bold">{shortcut.label}</p>
             {shortcut.rule && <p className="mt-1 text-sm leading-relaxed">{shortcut.rule}</p>}
             <button
               type="button"
               onClick={() => setShortcutMode((m) => !m)}
               aria-pressed={shortcutMode}
-              className="mt-2 rounded-[var(--radius-instrument)] border-2 border-[var(--accent)] px-3 py-1.5 font-mono text-[0.8rem] font-bold text-[var(--accent)]"
+              className="mt-2 min-h-11 rounded-[var(--radius-instrument)] border-2 border-[var(--accent)] px-3 py-1.5 font-mono text-[0.8rem] font-bold text-[var(--accent)]"
             >
               {shortcutMode ? "Back to the standard survey" : "Take the Shortcut survey"}
             </button>
@@ -432,7 +432,7 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
             }
           />
         </div>
-        <div className="mt-5">
+        <div className="gq-ledger mt-5">
           <HintSheet
             levelId={level.id}
             hints={level.hints}
@@ -443,63 +443,63 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
         </div>
       </section>
 
-      {/* Pass: seal ceremony (state already saved), departure, forward hook */}
+      {/* Pass: the completion plate (state already saved). */}
       {passed && (
-        <section
-          aria-labelledby="charted-title"
-          className="mt-10 rounded-[var(--radius-card)] border-2 border-double border-[var(--accent)] bg-[var(--surface)] p-4"
+        <CompletionRitual
+          worldId={world.id}
+          titleId="charted-title"
+          title={`Waypoint ${level.order} charted`}
+          summary={
+            <>
+              {sessionPass !== null
+                ? sessionPass.xpAwarded > 0
+                  ? `+${sessionPass.xpAwarded} XP banked for this pass`
+                  : "Replay pass — XP was already banked; the grade can still rise"
+                : "Charted on an earlier expedition"}
+              {grade ? ` · Survey grade ${grade}` : ""}
+            </>
+          }
         >
-          <h2 id="charted-title" className="text-center font-display text-[1.3rem] font-bold">
-            Waypoint {level.order} charted
-          </h2>
-          <p className="mt-1 text-center font-mono text-[0.8rem] text-inkmuted">
-            {sessionPass !== null
-              ? sessionPass.xpAwarded > 0
-                ? `+${sessionPass.xpAwarded} XP banked for this pass`
-                : "Replay pass — XP was already banked; the grade can still rise"
-              : "Charted on an earlier expedition"}
-            {grade ? ` · Survey grade ${grade}` : ""}
-          </p>
-          {sessionPass !== null && (
-            <CompletionRitual
-              total={levelsForWorld(world.id).length}
-              current={level.order}
-              xp={sessionPass.xpAwarded}
-              reducedMotion={reducedMotion}
-            />
-          )}
           <PressYourSeal
             worldOrder={world.order}
             face={`W${world.order}·${level.order}`}
+            territory={world.territoryName ?? world.title}
             alreadySet={sessionPass === null}
             reducedMotion={reducedMotion}
           />
           {level.departureLine && (
-            <p className="mx-auto mt-2 max-w-[520px] text-center italic leading-relaxed">
+            <p className="mx-auto mt-2 max-w-[520px] font-display italic leading-relaxed">
               {level.departureLine}
             </p>
           )}
-          <div className="mt-4 flex flex-col items-center gap-2">
-            <ViewTransitionLink
-              to={hook.to}
-              className="rounded-[var(--radius-instrument)] bg-[var(--brand)] px-5 py-2.5 font-display font-bold text-[var(--on-brand)]"
-            >
+          {sessionPass !== null && (
+            <>
+              <CompletionRoute
+                total={levelsForWorld(world.id).length}
+                current={level.order}
+                reducedMotion={reducedMotion}
+              />
+              <CompletionXp xp={sessionPass.xpAwarded} lifetimeXp={progress.lifetimeXp} />
+            </>
+          )}
+          <div className="gq-completion-actions">
+            <ViewTransitionLink to={hook.to} className="gq-button-primary">
               {hook.label} →
             </ViewTransitionLink>
-            <ViewTransitionLink to={`/world/${world.id}`} className="text-sm text-[var(--brand)] underline">
+            <ViewTransitionLink to={`/world/${world.id}`} className="gq-plate-back">
               Back to {world.territoryName ?? world.title}
             </ViewTransitionLink>
           </div>
-        </section>
+        </CompletionRitual>
       )}
 
       {/* Go deeper */}
       {level.goDeeper.length > 0 && (
-        <section aria-labelledby="deeper-title" className="mt-8">
-          <h2 id="deeper-title" className="font-display text-[1.3rem] font-bold">
+        <section aria-labelledby="deeper-title" className="gq-sec">
+          <h2 id="deeper-title" className="gq-h2">
             Go deeper — primary sources
           </h2>
-          <ul className="mt-2 space-y-2 text-sm">
+          <ul className="gq-sources">
             {level.goDeeper.map((s) => (
               <li key={s.url}>
                 <a href={s.url} target="_blank" rel="noreferrer" className="text-[var(--brand)] underline">
@@ -513,6 +513,6 @@ function LevelSession({ worldId, levelId }: { worldId?: string; levelId?: string
           </ul>
         </section>
       )}
-    </div>
+    </SurveyDesk>
   );
 }

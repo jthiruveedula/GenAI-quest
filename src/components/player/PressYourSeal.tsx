@@ -34,6 +34,8 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { m } from "motion/react";
+import { TerritoryEmblem } from "../atlas/emblems";
+import "./desk.css";
 import { pressSpringForWorld } from "../../labs/motion";
 import { playSealSet, unlockAudio } from "../../sound/sound";
 
@@ -46,6 +48,8 @@ export interface PressYourSealProps {
   worldOrder: number;
   /** Seal face text (e.g. the waypoint number or the world number). */
   face: string;
+  /** Territory name, lettered around the stamp. */
+  territory?: string;
   /** Rendered already-pressed, statically (a return visit). */
   alreadySet?: boolean;
   /** Effective reduced motion (shell-merged) — selects the Still Ink form. */
@@ -54,12 +58,13 @@ export interface PressYourSealProps {
   onSet?: () => void;
 }
 
-const RING_R = 26;
+const RING_R = 34;
 const RING_C = 2 * Math.PI * RING_R;
 
 export function PressYourSeal({
   worldOrder,
   face,
+  territory,
   alreadySet = false,
   reducedMotion,
   onSet,
@@ -186,28 +191,36 @@ export function PressYourSeal({
   // The Hand: descent tracks hold progress 1:1 — no easing, ever.
   const descentPx = reducedMotion || isSet ? 0 : progress * 8;
 
+  const worldId = `world-0${worldOrder}`;
+  const legendId = `${hintId}-legend`;
+  const legend = territory ? `Surveyed · ${territory} ·` : "Surveyed · the Latent Atlas ·";
+
   const sealFace = (
-    <span className="relative grid size-20 place-items-center">
-      <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-        <circle cx="32" cy="32" r={RING_R + 5} fill="none" stroke="var(--accent)" strokeWidth="1.5" opacity="0.55" />
+    <span className="relative grid size-32 place-items-center text-[var(--accent)]">
+      <svg width="128" height="128" viewBox="0 0 128 128" aria-hidden="true" focusable="false">
+        <circle cx="64" cy="64" r="61" fill="var(--surface)" stroke="currentColor" strokeWidth="1" opacity="0.55" />
+        <path id={legendId} d="M64 17a47 47 0 1 1-.1 0" fill="none" />
+        <text fontSize="9" fontWeight="700" fontFamily="var(--font-mono)" fill="currentColor">
+          <textPath href={`#${legendId}`} textLength="290" lengthAdjust="spacing">
+            {legend.toUpperCase()}
+          </textPath>
+        </text>
         <circle
-          cx="32"
-          cy="32"
+          cx="64"
+          cy="64"
           r={RING_R}
-          fill={isSet ? "var(--accent)" : "none"}
-          fillOpacity={isSet ? 0.16 : 0}
-          stroke="var(--accent)"
+          fill="currentColor"
+          fillOpacity={isSet ? 0.12 : 0}
+          stroke="currentColor"
           strokeWidth="3"
           strokeDasharray={RING_C}
           strokeDashoffset={RING_C * (1 - (isSet ? 1 : ringProgress))}
-          transform="rotate(-90 32 32)"
+          transform="rotate(-90 64 64)"
         />
       </svg>
-      <span
-        className="absolute font-display text-sm font-bold uppercase tracking-wide"
-        style={{ color: "var(--accent)" }}
-      >
-        {face}
+      <span className="absolute flex flex-col items-center gap-0.5">
+        <TerritoryEmblem worldId={worldId} size={28} />
+        <span className="font-display text-sm font-bold uppercase tracking-wide">{face}</span>
       </span>
     </span>
   );
@@ -222,8 +235,8 @@ export function PressYourSeal({
             ref={setElRef}
             tabIndex={-1}
             data-seal-state="set"
-            className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-4"
-            initial={{ scale: 1.18, opacity: 0.7 }}
+            className="relative inline-block rounded-full focus-visible:outline-2 focus-visible:outline-offset-4"
+            initial={reducedMotion ? false : { scale: 1.18, opacity: 0.7 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={
               reducedMotion
@@ -232,6 +245,7 @@ export function PressYourSeal({
             }
           >
             {sealFace}
+            {!reducedMotion && <span aria-hidden="true" className="gq-seal-ink" />}
           </m.span>
         )
       ) : (
