@@ -233,7 +233,6 @@ const defaultPlayer = createSoundPlayer();
 
 export const setSoundEnabled = (value: boolean): void =>
   defaultPlayer.setEnabled(value);
-export const isSoundEnabled = (): boolean => defaultPlayer.isEnabled();
 export const unlockAudio = (): void => defaultPlayer.unlock();
 export const playSealSet = (): void => defaultPlayer.sealSet();
 export const playWaypointCharted = (): void => defaultPlayer.waypointCharted();

@@ -73,36 +73,6 @@
 }
 .gq-cta:hover { transform: translateY(-2px); }
 
-/* Reserved box: the chart never shifts layout when it arrives (CLS). */
-.gq-chart-box { aspect-ratio: 600 / 460; width: 100%; }
-.gq-chart-box svg { display: block; width: 100%; height: auto; }
-.gq-chart-box > p { margin: 0; }
-
-.gq-contour { fill: none; stroke: var(--border-strong); stroke-width: 1; opacity: 0.55; }
-.gq-route-plan { fill: none; stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 2 7; stroke-linecap: round; }
-.gq-route-lit { fill: none; stroke: var(--scene-lamp); stroke-width: 2.4; stroke-linecap: round; }
-.gq-lamp { mix-blend-mode: screen; }
-.gq-wp { transform-box: fill-box; transform-origin: center; }
-.gq-wp__dot { stroke-width: 1.75; }
-.gq-wp__num { font: 600 11px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
-.gq-wp__label { font: 500 12px var(--font-mono); fill: var(--ink-muted); }
-.gq-wp[data-state="charted"] .gq-wp__dot { fill: var(--scene-lamp); stroke: var(--scene-lamp); }
-.gq-wp[data-state="charted"] .gq-wp__num { fill: var(--on-lamp); }
-.gq-wp[data-state="current"] .gq-wp__dot { fill: var(--bg); stroke: var(--scene-lamp); stroke-width: 2.5; }
-.gq-wp[data-state="current"] .gq-wp__num { fill: var(--scene-lamp); }
-.gq-wp__label[data-state="current"] { fill: var(--ink); }
-.gq-wp[data-state="open"] .gq-wp__dot { fill: var(--bg); stroke: var(--ink); }
-.gq-wp[data-state="open"] .gq-wp__num { fill: var(--ink); }
-.gq-wp[data-state="locked"] .gq-wp__dot { fill: var(--bg); stroke: var(--border-strong); stroke-dasharray: 3 3; }
-.gq-wp[data-state="locked"] .gq-wp__num { fill: var(--ink-muted); }
-.gq-wp__halo { fill: var(--scene-lamp); opacity: 0.22; }
-.gq-wp__pulse { fill: none; stroke: var(--scene-lamp); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
-.gq-nib { fill: var(--scene-lamp); }
-@media (max-width: 639.98px) {
-  .gq-wp__label { display: none; }
-  .gq-wp__num { font-size: 13px; }
-}
-
 /* ---- Route (rail) -------------------------------------------------- */
 .gq-route { list-style: none; margin: 0; padding: 0; }
 .gq-stop { position: relative; padding: 0 0 var(--space-10) 3.25rem; }

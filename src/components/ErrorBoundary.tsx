@@ -149,33 +149,3 @@ export class ErrorBoundary extends Component<
     );
   }
 }
-
-/** Ready-made local fallback (retry + optional skip) for labs/missions. */
-export function LocalErrorFallback({
-  retry,
-  skip,
-  what = "This part",
-}: {
-  retry: () => void;
-  skip?: () => void;
-  what?: string;
-}) {
-  return (
-    <div className="rounded-[var(--radius-card)] border border-[var(--accent)] p-4" role="alert">
-      <p className={EYEBROW}>Survey interrupted</p>
-      <p className="mt-2">
-        {what} hit a problem. Your progress is safe.
-      </p>
-      <div className="mt-3 flex flex-wrap gap-3">
-        <button type="button" onClick={retry} className={BUTTON.replace("mt-5 ", "")}>
-          Try again
-        </button>
-        {skip && (
-          <button type="button" onClick={skip} className="inline-flex min-h-11 items-center px-3 underline">
-            Skip this
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}

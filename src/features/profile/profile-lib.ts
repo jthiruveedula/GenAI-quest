@@ -12,7 +12,6 @@ import {
   buildBadgeDefs,
   dueConcepts,
   gradeForLevel,
-  nextRank,
   rankForProgress,
   RANKS,
   type BadgeDef,
@@ -51,15 +50,6 @@ export function ladderRows(progress: ProgressV1, worldIds: readonly string[]): L
     state: i < currentIdx ? "earned" : i === currentIdx ? "current" : "ahead",
     xpToGo: Math.max(0, rank.minLifetimeXp - progress.lifetimeXp),
   }));
-}
-
-/** One-line standing summary for the profile header. */
-export function standingLine(progress: ProgressV1, worldIds: readonly string[]): string {
-  const rank = rankForProgress(progress, worldIds);
-  const next = nextRank(progress.lifetimeXp);
-  return next
-    ? `${rank.name} · ${next.minLifetimeXp - progress.lifetimeXp} XP to ${next.name}`
-    : `${rank.name} · top of the ladder`;
 }
 
 /* ------------------------------------------------------------------ */
