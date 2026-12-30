@@ -8,6 +8,7 @@
  * defensive reader for that config.
  */
 
+import { createContext } from "react";
 import type { Lab } from "../../content/types";
 import type { GraderSpec } from "../../graders/types";
 
@@ -42,6 +43,17 @@ export interface SavedPrediction {
   answer: number;
   passed: boolean;
 }
+
+/**
+ * The save's side of the gate, provided once by `LazyLab` and read by
+ * LabShell, so every lab restores and records its call without
+ * forwarding props. Explicit LabShell props win.
+ */
+export const PredictionRecordContext = createContext<{
+  savedPrediction?: SavedPrediction | null;
+  charted?: boolean;
+  onPredictionCommit?: (answer: number, passed: boolean) => void;
+}>({});
 
 /**
  * Reads `lab.config.prediction` defensively. The gate supports the two

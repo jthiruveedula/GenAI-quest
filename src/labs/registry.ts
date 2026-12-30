@@ -26,6 +26,7 @@
 import { createElement, Suspense, type ComponentType } from "react";
 import { lazyWithRecovery } from "../components/lazy-recovery";
 import type { LabType } from "../content/types";
+import { PredictionRecordContext } from "./shared/prediction";
 import type { LabComponent, LabProps, LabRegistration } from "./shared/types";
 
 export type { LabProps, LabRegistration };
@@ -130,15 +131,20 @@ export function LazyLab(props: LabProps) {
       ),
     );
   }
+  const { savedPrediction, charted, onPredictionCommit } = props;
   return createElement(
-    Suspense,
-    {
-      fallback: createElement(
-        "p",
-        { role: "status" },
-        `Loading the ${props.lab.title.replace(/^The /, "")} lab…`,
-      ),
-    },
-    createElement(Comp as LabComponent, props),
+    PredictionRecordContext.Provider,
+    { value: { savedPrediction, charted, onPredictionCommit } },
+    createElement(
+      Suspense,
+      {
+        fallback: createElement(
+          "p",
+          { role: "status" },
+          `Loading the ${props.lab.title.replace(/^The /, "")} lab…`,
+        ),
+      },
+      createElement(Comp as LabComponent, props),
+    ),
   );
 }
