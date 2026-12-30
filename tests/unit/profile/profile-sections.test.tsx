@@ -77,6 +77,9 @@ describe("profile sections", () => {
     expect(html).toContain("Stamped");
     expect(html).toContain("Not yet surveyed");
     expect(html).toContain("The Token Coast");
+    // Territory names start with "The"; the description must not add its own.
+    expect(html).toContain("Boss challenge passed: The Token Coast.");
+    expect(html).not.toMatch(/the the\b/i);
   });
 
   it("grades list every published waypoint with its state", () => {

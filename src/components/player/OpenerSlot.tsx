@@ -88,7 +88,6 @@ export function OpenerSlot({ opener, sourceTitle, onAnswer }: OpenerSlotProps) {
               ? `Retrieved. ${outcome.xpAwarded > 0 ? `+${outcome.xpAwarded} XP review bonus banked.` : "Bonus already banked for this concept today — the retrieval still counts."}`
               : "Not retrieved this time — the margin note is made, and the survey proceeds."}
           </p>
-          {opener.note && <p className="mt-1 text-sm text-inkmuted">{opener.note}</p>}
         </div>
       )}
     </section>

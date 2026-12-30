@@ -228,9 +228,8 @@ export default function CardPage() {
             </p>
           )}
           <p className="mt-3 text-sm text-inkmuted">
-            The animated chart is rendered by the Remotion pipeline, not by
-            this page — the static PNG above is the shareable artefact in
-            this release.
+            This release shares a still chart: the PNG above is the one to
+            save and send.
           </p>
         </>
       ) : null}
