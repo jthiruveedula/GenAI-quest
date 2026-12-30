@@ -36,10 +36,29 @@ describe("numeric grader", () => {
       [1600, "Your estimate is too high, and not close yet."],
       [9000, "Your estimate is too high, and far off (more than 10x)."],
       [50, "Your estimate is too low, and far off (more than 10x)."],
-      [-5, "Your estimate is too low, and not close yet."],
+      [0, "Your estimate is too low, and far off."],
+      [-5, "Your estimate is too low, and far off."],
     ];
     for (const [value, message] of cases) {
       expect(grade(spec, value).feedback[0].message).toBe(message);
+    }
+  });
+
+  it("exact and tight specs can still call a near miss close", () => {
+    const cases: [number, number, number, string][] = [
+      // target, tolerancePct, submission, expected size
+      [18, 0, 17, "too low, but close"],
+      [1204, 0, 1203, "too low, but close"],
+      [111, 0, 110, "too low, but close"],
+      [5, 0, 7, "too high, but close"],
+      [5, 0, 8, "too high, and not close yet"],
+      [1999000, 1, 1950000, "too low, but close"],
+      [0.96, 2, 0.9, "too low, but close"],
+      [0.96, 2, 0, "too low, and far off"],
+    ];
+    for (const [target, tolerancePct, value, size] of cases) {
+      const spec: NumericSpec = { kind: "numeric", target, tolerancePct, unit: "tokens" };
+      expect(grade(spec, value).feedback[0].message).toBe(`Your estimate is ${size}.`);
     }
   });
 

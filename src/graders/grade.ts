@@ -326,16 +326,19 @@ export function gradeSequenceMatch(spec: SequenceMatchSpec, submission: unknown)
  * Direction and coarse size only. The target, the band and the exact
  * difference stay unsaid: any of them, next to the submitted value,
  * reveals the answer.
+ *
+ * "Close" has floors so exact and tight specs can still earn it: 10% of
+ * the target, and 2 for whole-number targets (a floor of 1 would make
+ * "close" plus the direction give the count away).
  */
 function numericMissMessage(value: number, target: number, diff: number, tolerance: number): string {
   const direction = value > target ? "too high" : "too low";
+  const closeBand = Math.max(2 * tolerance, 0.1 * Math.abs(target), Number.isInteger(target) ? 2 : 0);
   const ratio = target === 0 ? 1 : value / target;
-  const size =
-    diff <= 2 * tolerance
-      ? "but close"
-      : ratio > 10 || (ratio > 0 && ratio < 0.1)
-        ? "and far off (more than 10x)"
-        : "and not close yet";
+  let size = "and not close yet";
+  if (diff <= closeBand) size = "but close";
+  else if (ratio <= 0) size = "and far off";
+  else if (ratio > 10 || ratio < 0.1) size = "and far off (more than 10x)";
   return `Your estimate is ${direction}, ${size}.`;
 }
 
