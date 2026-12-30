@@ -50,7 +50,16 @@
 .gq-plate__text[data-locked] { color: var(--ink); }
 
 /* Narrow: crop the sheet to the drawing (x 400-1100 of 1120) under the title. */
-.gq-plate__frame { position: relative; align-self: end; width: 100%; max-width: 34rem; margin-inline: auto; overflow: hidden; }
+.gq-plate__frame {
+  position: relative;
+  align-self: end;
+  width: 100%;
+  max-width: 34rem;
+  margin-inline: auto;
+  overflow: hidden;
+  /* The crop fades out, so the land wash never ends on a hard edge. */
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
 .gq-plate__stage { width: 160%; margin-left: -57%; }
 .gq-plate__svg { display: block; width: 100%; height: auto; }
 .gq-plate__svg .gq-art :is(.ink, .fine, .tile) { vector-effect: non-scaling-stroke; }
@@ -69,7 +78,7 @@
     box-sizing: content-box;
     padding: 2.5rem 0 2rem 2.25rem;
   }
-  .gq-plate__frame { align-self: center; max-width: none; overflow: visible; }
+  .gq-plate__frame { align-self: center; max-width: none; overflow: visible; mask-image: none; }
   .gq-plate__stage { position: relative; width: 100%; margin-left: 0; }
   .gq-plate__route { display: inline; }
   .gq-plate__ports { display: block; margin: 0; padding: 0; list-style: none; }
@@ -130,6 +139,11 @@
 .gq-port[data-gate]:hover { border: 0; }
 .gq-port[data-gate]:hover::before { border-style: solid; border-color: var(--scene-ink); }
 
+/* The global focus ring is a layered box-shadow, which the unlayered glow and
+ * gate rules above would override. The gate's ring follows its diamond. */
+.gq-port:not([data-gate]):focus-visible { box-shadow: var(--focus-ring); }
+.gq-port[data-gate]:focus-visible::before { box-shadow: var(--focus-ring); }
+
 /* ----------------------------------------------------------- survey columns */
 
 .gq-surveys { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; margin-top: 2rem; }
@@ -179,6 +193,10 @@
 .gq-survey__stop:is([data-state="open"], [data-state="current"]) .gq-survey__marker {
   border: 2.5px solid var(--accent);
   color: var(--accent);
+}
+/* The current stop keeps a halo, so it stands out from the other ready ones. */
+.gq-survey__stop[data-state="current"] .gq-survey__marker {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent), var(--glow-lamp);
 }
 .gq-survey__stop[data-state="charted"] .gq-survey__marker { border: 0; background: var(--accent); color: var(--bg); }
 .gq-survey__stop[data-gate] .gq-survey__marker { border-radius: var(--radius-instrument); }

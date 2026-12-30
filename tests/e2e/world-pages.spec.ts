@@ -119,3 +119,51 @@ test("no horizontal overflow at any width in either theme", async ({ page }) => 
     }
   }
 });
+
+test("every station shows the focus ring, the current one and the Gatekeeper too", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await seedCharted(page);
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await openWorld(page, 2);
+    await expect(page.locator('.gq-port[data-state="current"]')).toHaveCount(1);
+    await page.locator(".gq-port").first().focus();
+    // Shift+Tab then Tab puts the first station under keyboard focus.
+    await page.keyboard.press("Shift+Tab");
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press("Tab");
+      const ring = await page.locator(".gq-port").nth(i).evaluate((el) => {
+        const probe = document.createElement("i");
+        probe.style.boxShadow = "var(--focus-ring)";
+        document.body.append(probe);
+        const wanted = getComputedStyle(probe).boxShadow;
+        probe.remove();
+        const pseudo = el.hasAttribute("data-gate") ? "::before" : null;
+        return { focused: el.matches(":focus-visible"), shadow: getComputedStyle(el, pseudo).boxShadow, wanted };
+      });
+      expect(ring.focused, `station ${i} ${colorScheme}`).toBe(true);
+      expect(ring.shadow, `station ${i} ${colorScheme}`).toBe(ring.wanted);
+    }
+  }
+});
+
+test("only the current waypoint in the list carries a halo", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedCharted(page);
+  await openWorld(page, 2);
+  const shadows = await page
+    .locator(".gq-survey__stop")
+    .evaluateAll((items) =>
+      items.map((li) => [li.getAttribute("data-state"), getComputedStyle(li.querySelector(".gq-survey__marker")!).boxShadow]),
+    );
+  expect(shadows.filter(([, shadow]) => shadow !== "none").map(([state]) => state)).toEqual(["current"]);
+});
+
+test("the plate summarises the route for assistive technology", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await seedCharted(page);
+  await openWorld(page, 2);
+  await expect(page.locator(".gq-plate__svg")).toHaveAccessibleName(
+    /^Route through \d+ waypoints and the Gatekeeper, 2 charted\.$/,
+  );
+});
