@@ -222,3 +222,18 @@
   font: 0.75rem / 1.6 var(--font-mono);
   color: var(--ink-muted);
 }
+
+/* Forced colors drops backgrounds, which are all that mark a charted station
+ * (its border is off): fill it with system colors instead. The transparent
+ * focus outline is no longer recoloured, so it is named here. */
+@media (forced-colors: active) {
+  .gq-port[data-state="charted"],
+  .gq-survey__stop[data-state="charted"] .gq-survey__marker {
+    forced-color-adjust: none;
+    background: CanvasText;
+    color: Canvas;
+  }
+  .gq-port[data-gate][data-state="charted"] { background: none; }
+  .gq-port[data-gate][data-state="charted"]::before { background: CanvasText; }
+  .gq-port[data-state="charted"]:focus-visible { outline-color: Highlight; }
+}

@@ -51,7 +51,7 @@
 }
 
 .gq-desk :is(section, [id^="survey-"]) {
-  scroll-margin-top: calc(var(--header-h) + 16px);
+  scroll-margin-top: 16px;
 }
 
 /* -------------------------------------------------------------- route */

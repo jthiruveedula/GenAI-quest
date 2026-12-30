@@ -114,6 +114,7 @@ export default function MapHome() {
   // frame. Everything the hero shows before content loads is final for
   // a first-time visitor; a returning visitor's status + CTA get a
   // reserved block (.gq-atlas__act[data-returning]) so their arrival shifts nothing.
+  // A fully charted save has no CTA to wait for, so it reserves no block.
   const fresh =
     progress.lifetimeXp === 0 &&
     progress.bossesPassed.length === 0 &&
@@ -339,7 +340,7 @@ export default function MapHome() {
           <p className="gq-hero__lede">
             Chart the <span className="gq-hero__accent">hidden</span> geography of a language model.
           </p>
-          <div className="gq-atlas__act" data-returning={!fresh || undefined}>
+          <div className="gq-atlas__act" data-returning={(!fresh && objective.kind !== "complete") || undefined}>
             {status}
             {loaded || fresh ? cta : null}
           </div>
