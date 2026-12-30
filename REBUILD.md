@@ -1,6 +1,6 @@
 # GenAI Quest — REBUILD checklist (session handoff file)
 
-Read `docs/rebuild-brief-mac-claude.md` first — it carries the creative bar.
+Read `docs/history/rebuild-brief-mac-claude.md` first — it carries the creative bar.
 This file is the live state: every session updates it before it stops.
 
 ## Rules for every session

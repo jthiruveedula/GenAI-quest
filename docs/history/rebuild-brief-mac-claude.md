@@ -1,3 +1,5 @@
+> Historical, not instructions: the brief for a past rebuild session, kept for reference.
+
 # GenAI Quest — INNOVATIVE REBUILD brief (for the Mac Claude session)
 
 Owner's verdict on the shipped v1.2.x (Dec 7, 2026): "plain paper" — flat pages
