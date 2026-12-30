@@ -11,16 +11,16 @@
  * asserted on real rendered output, not just on constants.
  */
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createElement, type ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Lab } from "../../../src/content/types";
 import SamplingLab from "../../../src/labs/sampling/SamplingLab";
 import TokenizerLab from "../../../src/labs/tokenizer/TokenizerLab";
-import { PredictionGate } from "../../../src/labs/shared/LabShell";
+import { CandidateReadout, PredictionGate } from "../../../src/labs/shared/LabShell";
 import type { PredictionConfig } from "../../../src/labs/shared/prediction";
-import { LAB_RANGE_CLASS, LAB_TARGET_PX } from "../../../src/labs/shared/controls";
+import { LAB_BUTTON_STYLE, LAB_RANGE_CLASS, LAB_TARGET_PX } from "../../../src/labs/shared/controls";
 
 const ssr = (el: ReactElement): string => renderToString(el).replace(/<!-- -->/g, "");
 
@@ -109,5 +109,51 @@ describe("lab range inputs (M-5)", () => {
     const mozThumb = css.slice(css.indexOf("::-moz-range-thumb"));
     expect(mozThumb).toContain("width: 24px");
     expect(mozThumb).toContain("height: 24px");
+  });
+});
+
+describe("lab buttons look like buttons", () => {
+  const labsDir = new URL("../../../src/labs/", import.meta.url);
+  const sources = readdirSync(labsDir, { recursive: true, encoding: "utf8" })
+    .filter((f) => f.endsWith(".tsx"))
+    .map((f) => readFileSync(new URL(f, labsDir), "utf8"));
+
+  it("every LAB_BUTTON_STYLE button also carries the lab-button class", () => {
+    const styled = sources.flatMap((src) => [...src.matchAll(/style=\{LAB_BUTTON_STYLE\}/g)]);
+    const classed = sources.flatMap((src) => [
+      ...src.matchAll(/className="lab-button"\s+style=\{LAB_BUTTON_STYLE\}/g),
+    ]);
+    expect(styled.length).toBeGreaterThan(0);
+    expect(classed.length).toBe(styled.length);
+  });
+
+  it("the class draws an edge and a disabled state that is not colour alone", () => {
+    const css = readFileSync(new URL("shared/lab-controls.css", labsDir), "utf8");
+    const rule = (selector: string) => {
+      const start = css.indexOf(`${selector} {`);
+      expect(start).toBeGreaterThanOrEqual(0);
+      return css.slice(start, css.indexOf("}", start));
+    };
+    expect(rule(".lab-button")).toContain("border: 1px solid var(--border-strong)");
+    expect(rule(".lab-button:disabled")).toContain("border-style: dashed");
+    expect(rule(".lab-button:disabled")).toContain("cursor: not-allowed");
+    // An inline cursor would outrank the :disabled rule.
+    expect(LAB_BUTTON_STYLE.cursor).toBeUndefined();
+  });
+});
+
+describe("candidate readout on narrow screens", () => {
+  it("lets rows wrap while keeping each tag on one line", () => {
+    const html = ssr(
+      createElement(CandidateReadout, {
+        entries: [
+          { token: " the", probability: 0.7 },
+          { token: " a", probability: 0.3 },
+        ],
+        committedLabel: " a",
+      }),
+    );
+    expect(occurrences(html, "flex-wrap:wrap")).toBe(2);
+    expect(occurrences(html, "white-space:nowrap")).toBe(2);
   });
 });

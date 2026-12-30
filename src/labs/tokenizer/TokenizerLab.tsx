@@ -432,7 +432,7 @@ export default function TokenizerLab({
                   style={LAB_INPUT_STYLE}
                 />
               </label>{" "}
-              <button type="button" onClick={() => revealTask(task)} style={LAB_BUTTON_STYLE}>
+              <button type="button" onClick={() => revealTask(task)} className="lab-button" style={LAB_BUTTON_STYLE}>
                 Reveal count
               </button>{" "}
               {task.id in counts && (

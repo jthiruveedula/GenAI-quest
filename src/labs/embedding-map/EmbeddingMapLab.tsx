@@ -125,6 +125,7 @@ function WordPins({ lab, onStateChange }: LabProps) {
           >
             <button
               type="button"
+              className="lab-button"
               style={LAB_BUTTON_STYLE}
               aria-pressed={selected === r.label}
               onClick={() => setSelected(r.label)}
@@ -181,10 +182,10 @@ function SiamesePairs({ lab, onStateChange }: LabProps) {
         sentence (“{SIAMESE_TEXTS.unrelated}”) is pushed away.
       </p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-        <button type="button" style={LAB_BUTTON_STYLE} disabled={step >= SIAMESE_STEPS} onClick={() => setStep((s) => Math.min(SIAMESE_STEPS, s + 1))}>
+        <button type="button" className="lab-button" style={LAB_BUTTON_STYLE} disabled={step >= SIAMESE_STEPS} onClick={() => setStep((s) => Math.min(SIAMESE_STEPS, s + 1))}>
           Run a training step ({step} of {SIAMESE_STEPS})
         </button>
-        <button type="button" style={LAB_BUTTON_STYLE} disabled={step === 0} onClick={() => setStep(0)}>
+        <button type="button" className="lab-button" style={LAB_BUTTON_STYLE} disabled={step === 0} onClick={() => setStep(0)}>
           Reset the twins
         </button>
       </div>

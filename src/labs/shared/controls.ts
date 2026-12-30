@@ -7,7 +7,9 @@
  * are the one place labs take their target sizes from, so a future lab
  * inherits the convention instead of re-missing it:
  *
- * - buttons: 44 px minimum height (LAB_BUTTON_STYLE)
+ * - buttons: 44 px minimum height (LAB_BUTTON_STYLE) plus the
+ *   `lab-button` class (lab-controls.css) for the visible edge and the
+ *   disabled state, which inline styles cannot express
  * - radio/checkbox rows: the whole label row is a 44 px target
  *   (LAB_ROW_STYLE) — the input itself stays native-sized, the row is
  *   the hit area, which is how the shell's own labelled rows behave
@@ -32,7 +34,6 @@ export const LAB_BUTTON_STYLE: CSSProperties = {
   minHeight: LAB_TARGET_PX,
   padding: "0.5rem 1rem",
   font: "inherit",
-  cursor: "pointer",
 };
 
 export const LAB_ROW_STYLE: CSSProperties = {
