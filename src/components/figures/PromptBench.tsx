@@ -132,6 +132,7 @@ export function PromptBench() {
   );
 }
 
-PromptBench.reading = ROWS.map(
-  (r) => `"${r.text}" came through the ${r.door} door to the ${BENCHES.find((b) => b.y === r.to)?.name} bench.`,
-).join(" ");
+PromptBench.reading = ROWS.map((r) => {
+  const arrival = r.door === "inside" ? "arrived inside another message" : `came through the ${r.door} door`;
+  return `"${r.text}" ${arrival}, to the ${BENCHES.find((b) => b.y === r.to)?.name} bench.`;
+}).join(" ");

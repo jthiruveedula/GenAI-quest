@@ -39,9 +39,10 @@ function Chip({ x, y, w, text, stroke }: { x: number; y: number; w: number; text
 
 /**
  * The Sorting Machine: the plate slots are sized by the learned merges.
- * The common form falls through one wide slot as a single token; the
- * rarer capitalised form is cut and falls through two smaller slots.
- * Below, a sentence is underlined token by token.
+ * In GPT-2 a word with its leading space (drawn as ␣) is often one token:
+ * "␣counting" falls through one wide slot. "Counting" at the start of a
+ * text is cut and falls through two smaller slots. Below, a sentence is
+ * underlined token by token.
  */
 export function SortingMachine() {
   return (
@@ -51,12 +52,12 @@ export function SortingMachine() {
           SLOT WIDTH = LEARNED MERGE
         </text>
         <text x={82} y={40} fontSize={10} letterSpacing={1} textAnchor="middle" fill="var(--ink-muted)">
-          COMMON FORM
+          AFTER A SPACE
         </text>
         <text x={238} y={40} fontSize={10} letterSpacing={1} textAnchor="middle" fill="var(--ink-muted)">
-          RARER FORM
+          AT TEXT START
         </text>
-        <Chip x={45} y={50} w={74} text="counting" stroke="var(--border)" />
+        <Chip x={45} y={50} w={74} text="␣counting" stroke="var(--border)" />
         <Chip x={201} y={50} w={74} text="Counting" stroke="var(--border)" />
         <path d="M245.2 50 V72" stroke="var(--accent)" strokeWidth={1.25} strokeDasharray="2 2" />
       </g>
@@ -79,7 +80,7 @@ export function SortingMachine() {
       </g>
 
       <g className="gq-fig-drop" style={delay(360)}>
-        <Chip x={45} y={124} w={74} text="counting" stroke="var(--accent)" />
+        <Chip x={45} y={124} w={74} text="␣counting" stroke="var(--accent)" />
       </g>
       <g className="gq-fig-drop" style={delay(440)}>
         <Chip x={199} y={124} w={48} text="Count" stroke="var(--accent)" />
@@ -126,4 +127,4 @@ export function SortingMachine() {
   );
 }
 
-SortingMachine.reading = `The common form counting is 1 token. The rarer form Counting is 2 tokens: Count and ing. "${SENTENCE}" is 6 words and ${TOKENS.length} tokens: ${TOKENS.map((t) => t.trim()).join(" | ")}`;
+SortingMachine.reading = `After a space, counting (space included) is 1 GPT-2 token. At the start of a text, Counting is 2 tokens: Count and ing. "${SENTENCE}" is 6 words and ${TOKENS.length} tokens: ${TOKENS.map((t) => t.trim()).join(" | ")}`;

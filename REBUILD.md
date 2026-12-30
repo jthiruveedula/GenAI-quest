@@ -34,4 +34,5 @@ This file is the live state: every session updates it before it stops.
 The seven concept figures (w1-l1, l2, l4, l5, l6, w2-l1, l2) are ported from
 PR #24 onto main: `src/components/figures/`, one lavender palette (`--fig-*`)
 on a `[data-scene]` plate, shown on the standard player and the game-first
-level page. Each plate reads its drawn values to screen readers.
+level page (there they arrive with the dial field note, after the prediction).
+Each plate reads its drawn values to screen readers.

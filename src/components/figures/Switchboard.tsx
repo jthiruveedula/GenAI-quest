@@ -55,7 +55,7 @@ function wordInk(role: Role): string {
  */
 export function Switchboard() {
   return (
-    <svg viewBox="0 0 320 240" className="gq-figure-art" aria-hidden="true" focusable="false">
+    <svg viewBox="0 0 320 252" className="gq-figure-art" aria-hidden="true" focusable="false">
       <g className="gq-fig-fade">
         <rect x={8} y={30} width={304} height={182} rx={6} fill="var(--surface)" stroke="var(--border)" />
         <path d={tabPath(16)} fill="var(--accent)" />
@@ -139,12 +139,15 @@ export function Switchboard() {
         className="gq-fig-fade"
         style={delay(760)}
       >
-        cord width = attention weight
+        cord width = attention weight · example values
+      </text>
+      <text x={160} y={242} fontSize={10} textAnchor="middle" fill="var(--ink-muted)" className="gq-fig-fade" style={delay(800)}>
+        the other 0.05 stays on “it” itself
       </text>
     </svg>
   );
 }
 
-Switchboard.reading = `Head 1 of 3. Attention weights from the query token it: ${JACKS.filter((j) => j.role === "key" || j.role === "strong")
+Switchboard.reading = `Example values. Head 1 of 3. Attention weights from the query token it: ${JACKS.filter((j) => j.role === "key" || j.role === "strong")
   .map((j) => `${j.word} ${j.sub}`)
-  .join(", ")}. The later token was is masked.`;
+  .join(", ")}. The other 0.05 stays on it itself. The later word, 'was', is masked.`;

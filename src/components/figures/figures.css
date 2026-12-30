@@ -20,7 +20,7 @@
   border: 1px solid rgb(196 181 253 / 0.22);
   border-radius: var(--radius-instrument);
   background:
-    radial-gradient(110% 80% at 50% 0%, rgb(109 79 216 / 0.14), transparent 60%),
+    radial-gradient(110% 80% at 50% 0%, rgb(108 79 215 / 0.14), transparent 60%),
     radial-gradient(80% 60% at 100% 100%, rgb(75 47 191 / 0.12), transparent 65%),
     var(--bg);
 }

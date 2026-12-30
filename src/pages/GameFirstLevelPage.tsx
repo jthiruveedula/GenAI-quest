@@ -90,7 +90,8 @@ export default function GameFirstLevelPage() {
 
 function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: string }) {
   const { progress, update, reducedMotion } = useProgress();
-  const [loaded, setLoaded] = useState(false);
+  /* An already-cached world renders at once (no loading flash on revisit). */
+  const [loaded, setLoaded] = useState(() => worldId !== undefined && levelsForWorld(worldId).length > 0);
   const [labState, setLabState] = useState<unknown>(undefined);
   const [sessionPass, setSessionPass] = useState<{ xpAwarded: number } | null>(null);
   const [factsTrail, setFactsTrail] = useState<LabFacts[]>([]);
@@ -356,17 +357,19 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
         )}
       </section>
 
-      {/* Field notes — the teaching text, earned by the play above */}
-      <FieldNotes goals={goals} finalTestAttempted={finalTestAttempted} formulaLatex={formulaLatex} />
-
-      {/* Concept figures: shown ungated, each plate carries its own alt text */}
-      {figureBlocks.length > 0 && (
-        <section aria-label="Concept figures" className="mt-8 space-y-4">
-          {figureBlocks.map((block, i) => (
-            <FigurePlate key={`${block.figureId}-${i}`} block={block} />
-          ))}
-        </section>
-      )}
+      {/* Field notes — the teaching text, earned by the play above. The
+          concept figures arrive with the dial note, so the dial never
+          hints at the prediction before the call. */}
+      <FieldNotes
+        goals={goals}
+        finalTestAttempted={finalTestAttempted}
+        formulaLatex={formulaLatex}
+        dialFigures={figureBlocks.map((block, i) => (
+          <div key={`${block.figureId}-${i}`} className="mt-3">
+            <FigurePlate block={block} />
+          </div>
+        ))}
+      />
 
       {/* The final test — the same graded challenge, mission-framed */}
       <section aria-labelledby="challenge-title" className="mt-8">

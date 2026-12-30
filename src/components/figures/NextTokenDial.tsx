@@ -41,6 +41,9 @@ export function NextTokenDial() {
       <text x={160} y={18} fontSize={10} letterSpacing={1.5} textAnchor="middle" fill="var(--ink-muted)" className="gq-fig-fade">
         NEXT-TOKEN CHANCES
       </text>
+      <text x={160} y={31} fontSize={10} textAnchor="middle" fill="var(--ink-muted)" className="gq-fig-fade">
+        example values
+      </text>
 
       <g className="gq-fig-fade">
         <rect x={36} y={254} width={248} height={32} rx={4} fill="var(--surface)" stroke="var(--border)" />
@@ -111,4 +114,4 @@ export function NextTokenDial() {
   );
 }
 
-NextTokenDial.reading = `Text in: The cat sat on the. Next-token chances: ${SHARES.map((s) => `${s.token} ${s.pct}%`).join(", ")}.`;
+NextTokenDial.reading = `Example values. Text in: The cat sat on the. Next-token chances: ${SHARES.map((s) => `${s.token} ${s.pct}%`).join(", ")}.`;

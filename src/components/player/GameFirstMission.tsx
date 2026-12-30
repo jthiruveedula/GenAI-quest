@@ -10,6 +10,7 @@
  * never rendered early (the note IS the reward for the experience).
  */
 
+import type { ReactNode } from "react";
 import type { FieldNote, MicroGoalState } from "./game-first";
 import { FIELD_NOTES, FIELD_ORDERS, microGoalsDone, noteUnlocked } from "./game-first";
 import { LatexMath } from "./Latex";
@@ -93,11 +94,14 @@ export function FieldNotes({
   goals,
   finalTestAttempted,
   formulaLatex,
+  dialFigures,
 }: {
   goals: MicroGoalState;
   finalTestAttempted: boolean;
   /** The level's own chain-rule formula (from its concept blocks), shown with its note. */
   formulaLatex?: string;
+  /** The level's concept figures: they show the dial, so they are earned with its note. */
+  dialFigures?: ReactNode;
 }) {
   return (
     <section aria-labelledby="notes-title" className="mt-8">
@@ -126,6 +130,7 @@ export function FieldNotes({
                 Field note {i + 1} — {note.title}
               </h3>
               <p className="mt-1 leading-relaxed">{note.body}</p>
+              {note.id === "dial" && dialFigures}
               {note.id === "chain-rule" && formulaLatex && (
                 <div className="mt-2">
                   <LatexMath latex={formulaLatex} />
