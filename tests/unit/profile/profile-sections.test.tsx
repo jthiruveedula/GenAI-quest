@@ -8,6 +8,8 @@
 import { createElement, type ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { ProgressProvider } from "../../../src/components/ProgressContext";
 import {
   loadLevelsAsync,
   loadPublishedLevels,
@@ -102,8 +104,17 @@ describe("profile sections", () => {
       },
     };
     const html = ssr(
-      createElement(LeitnerQueue, { progress, today: "2026-12-06" }),
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(
+          ProgressProvider,
+          null,
+          createElement(LeitnerQueue, { progress, today: "2026-12-06" }),
+        ),
+      ),
     );
+    expect(html).toContain('href="/review"');
     expect(html).toContain("1 due now");
     expect(html).toContain("tokens");
     expect(html).toContain("Box 2");
