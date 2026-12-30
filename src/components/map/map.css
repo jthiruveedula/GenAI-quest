@@ -39,6 +39,9 @@
 /* Holds the space a returning visitor's status + CTA will occupy. */
 .gq-hero__reserve { min-height: 9.5rem; }
 .gq-route-section { min-height: 60svh; }
+/* Level 0 sits above the route: reserve its height (about 64rem at its
+   shortest) so the lazy chunk never shifts the route below. */
+.gq-level0-slot { min-height: 64rem; }
 /* Level 0 field station: night-chart panel, same border as the chart. */
 .gq-station { padding: clamp(1rem, 4vw, 2rem); }
 .gq-hero__status { margin-top: var(--space-4); max-width: 38ch; color: var(--ink-muted); }

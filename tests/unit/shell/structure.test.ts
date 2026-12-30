@@ -25,6 +25,7 @@ import {
   bossGateState,
   buildStructure,
   buildStructureFrom,
+  nextObjective,
 } from "../../../src/routes/structure";
 import {
   createFreshProgress,
@@ -196,5 +197,53 @@ describe("map + world page migration (source pins)", () => {
       expect(page).not.toContain("currentStructure");
       expect(page).not.toContain("buildPlayerStructure");
     }
+  });
+});
+
+describe("nextObjective — what the home map points at", () => {
+  const chartAll = (ids: readonly string[]) => ids.reduce(chartLab, fresh());
+
+  it("starts a fresh save on the first waypoint", () => {
+    expect(nextObjective(fresh(), structure)).toEqual({
+      kind: "level",
+      worldId: "world-01",
+      levelId: "w1-l1",
+    });
+  });
+
+  it("returns the next waypoint mid-world", () => {
+    const p = chartAll(["w1-l1", "w1-l2"]);
+    for (const id of ["w1-l1", "w1-l2"]) {
+      p.levels[id] = { ...p.levels[id], challengePassed: true, status: "completed" };
+    }
+    expect(nextObjective(p, structure)).toEqual({
+      kind: "level",
+      worldId: "world-01",
+      levelId: "w1-l4",
+    });
+  });
+
+  it("returns the gate when every level is done and the boss stands", () => {
+    expect(nextObjective(chartAll([...SPINE, ...FORK]), structure)).toEqual({
+      kind: "gate",
+      worldId: "world-01",
+    });
+  });
+
+  it("returns the gate on spine plus 2 forks — the third branch is optional", () => {
+    expect(nextObjective(chartAll([...SPINE, ...FORK.slice(0, 2)]), structure)).toEqual({
+      kind: "gate",
+      worldId: "world-01",
+    });
+  });
+
+  it("returns complete only once every Gatekeeper has fallen", () => {
+    const all = loadWorlds().map((w) => w.id);
+    expect(nextObjective({ ...fresh(), bossesPassed: all }, structure)).toEqual({
+      kind: "complete",
+    });
+    expect(
+      nextObjective({ ...fresh(), bossesPassed: all.slice(0, -1) }, structure),
+    ).not.toEqual({ kind: "complete" });
   });
 });
