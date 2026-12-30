@@ -36,6 +36,7 @@ import {
   type PredictionConfig,
   type PredictionReadoutEntry,
   type SavedPrediction,
+  PredictionRecordContext,
 } from "./prediction";
 import { MachineUseContext } from "./machine-use";
 import { probeCapabilities, resolveTier } from "./probe";
@@ -328,11 +329,15 @@ export function LabShell({
   readingBench = false,
   realLabel,
   accent,
-  savedPrediction = null,
-  charted = false,
-  onPredictionCommit,
+  savedPrediction: savedProp,
+  charted: chartedProp,
+  onPredictionCommit: onCommitProp,
   children,
 }: LabShellProps) {
+  const record = useContext(PredictionRecordContext);
+  const savedPrediction = savedProp ?? record.savedPrediction ?? null;
+  const charted = chartedProp ?? record.charted ?? false;
+  const onPredictionCommit = onCommitProp ?? record.onPredictionCommit;
   const prediction = parsePrediction(lab);
   const onMachineUsed = useContext(MachineUseContext);
   const [tier, setTier] = useState<TierInfo | null>(null);

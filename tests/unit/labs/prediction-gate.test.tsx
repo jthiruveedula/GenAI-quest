@@ -16,9 +16,10 @@
  */
 
 import { createElement, type ReactElement } from "react";
-import { renderToString } from "react-dom/server";
+import { renderToReadableStream, renderToString } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadLevelsAsync, getLevel } from "../../../src/content/loader";
+import { LazyLab } from "../../../src/labs/registry";
 import { PredictionGate } from "../../../src/labs/shared/LabShell";
 import { parsePrediction, type PredictionConfig } from "../../../src/labs/shared/prediction";
 
@@ -115,6 +116,23 @@ describe("PredictionGate — completed state (defect 4) + readout (defect 1)", (
     );
     expect(html).toContain("Commit your call");
     expect(html).toContain("already charted");
+    expect(html).not.toContain("Lab locked until you commit");
+  });
+});
+
+describe("LazyLab — every lab restores its saved call", () => {
+  beforeAll(async () => {
+    await loadLevelsAsync();
+  });
+
+  it("restores through a lab that forwards no prediction props", async () => {
+    const { lab } = getLevel("w2-l1")!;
+    const stream = await renderToReadableStream(
+      createElement(LazyLab, { lab, savedPrediction: { answer: 0, passed: false } }),
+    );
+    await stream.allReady;
+    const html = (await new Response(stream).text()).replace(/<!-- -->/g, "");
+    expect(html).toContain("Not this time.");
     expect(html).not.toContain("Lab locked until you commit");
   });
 });
