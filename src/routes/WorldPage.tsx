@@ -10,12 +10,10 @@ import { deriveLevelStatus, isWorldUnlocked, worldPartition } from "../engine";
 import { ContentLoadError } from "../components/ErrorBoundary";
 import { useProgress } from "../components/progress-context";
 import { bossGateState, buildStructure } from "./structure";
-import { WORLD_CONTOURS, WORLD_H, WORLD_W, worldPts } from "../components/map/chart-model";
-import { RouteChart } from "../components/map/RouteChart";
+import { WorldPlate } from "../components/map/WorldPlate";
 import { WorldRoute } from "../components/map/WorldRoute";
 import { STATUS_LABEL, type LevelStopModel } from "../components/map/types";
 import type { StopState } from "../components/map/chart-model";
-import "../components/map/map.css";
 
 /**
  * World intro (route `/world/:worldId`): territory framing, waypoint
@@ -134,73 +132,59 @@ export default function WorldPage() {
     current: false,
   };
   const allSpine: LevelStopModel[] = [...spineStops, bossStop];
-  const arrivedIdx = allSpine.findIndex((s) => s.state !== "charted");
-  const arrived = arrivedIdx >= 0 ? arrivedIdx : allSpine.length - 1;
-  const heroPts = worldPts(allSpine.length);
   const chartedCount = spineStops.filter((s) => s.state === "charted").length;
+
+  const forked = partition?.forked === true && forkLevels.length > 0;
 
   return (
     <div data-world={world.id} className="gq-page px-4 py-6 sm:px-6">
-      <section data-scene="" aria-labelledby="world-title" className="gq-chart">
-        <div className="gq-hero">
-          <div>
-            {/* Narrative F2: territory name is the header; the syllabus
-                title is the secondary line. F1: the survey question is
-                the question this whole territory answers. */}
-            <p className="gq-eyebrow">
-              World {world.order} · {world.title}
-            </p>
-            <h1 id="world-title" className="gq-hero__title">
-              {world.territoryName ?? world.title}
-            </h1>
-            {world.surveyQuestion && (
-              <p className="gq-hero__lede">{world.surveyQuestion}</p>
-            )}
-            <p className="gq-hero__status">{world.subtitle}</p>
-            <p className="gq-hero__status">
-              {unlocked
-                ? bossPassed
-                  ? "Territory charted."
-                  : "Territory open."
-                : `Locked — pass World ${world.order - 1} boss to open this territory. XP alone does not open this gate.`}
-            </p>
-          </div>
-          <RouteChart
-            uid="world"
-            w={WORLD_W}
-            h={WORLD_H}
-            pts={heroPts}
-            contours={WORLD_CONTOURS}
-            arrived={arrived}
-            share={0}
-            ariaLabel={`Route through ${spineStops.length} waypoints and the Gatekeeper, ${chartedCount} charted.`}
-            stops={allSpine.map((s) => ({ state: s.state, mark: s.state === "charted" ? "✓" : s.marker }))}
-          />
-        </div>
-      </section>
+      <WorldPlate
+        worldId={world.id}
+        order={world.order}
+        fogged={!unlocked}
+        stops={allSpine}
+        summary={`Route through ${spineStops.length} waypoints and the Gatekeeper, ${chartedCount} charted.`}
+      >
+        {/* Narrative F2: territory name is the header; the syllabus
+            title is the secondary line. F1: the survey question is
+            the question this whole territory answers. */}
+        <p className="gq-eyebrow">
+          World {world.order} · {world.title}
+        </p>
+        <h1 id="world-title" className="gq-plate__name">
+          {world.territoryName ?? world.title}
+        </h1>
+        {world.surveyQuestion && <p className="gq-plate__lede">{world.surveyQuestion}</p>}
+        <p className="gq-plate__text">{world.subtitle}</p>
+        <p className="gq-plate__text" data-locked={!unlocked || undefined}>
+          {unlocked
+            ? bossPassed
+              ? "Territory charted."
+              : "Territory open."
+            : `Locked — pass World ${world.order - 1} boss to open this territory. XP alone does not open this gate.`}
+        </p>
+      </WorldPlate>
 
-      <section data-scene="" aria-label="Waypoints" className="gq-chart mt-6">
+      <section aria-label="Waypoints">
         {spineLevels.length > 0 || forkLevels.length > 0 ? (
-          <>
-            <WorldRoute stops={allSpine} label={`${world.territoryName ?? world.title} route`} />
-            {partition?.forked === true && forkLevels.length > 0 && (
-              <div className="mt-8">
-                <WorldRoute
-                  stops={forkStops}
-                  label="Side surveys"
-                  heading="Side surveys — fork branches"
-                  note={`Chart any ${partition.forkRequired} of ${partition.fork.length} branches for the Gatekeeper; the rest stay open afterwards.`}
-                />
-              </div>
+          <div className="gq-surveys" data-forked={forked || undefined}>
+            <WorldRoute stops={allSpine} heading="The route" label={`${world.territoryName ?? world.title} route`} />
+            {forked && (
+              <WorldRoute
+                stops={forkStops}
+                label="Side surveys"
+                heading="Side surveys — fork branches"
+                note={`Chart any ${partition.forkRequired} of ${partition.fork.length} branches for the Gatekeeper; the rest stay open afterwards.`}
+              />
             )}
-          </>
+          </div>
         ) : (
-          <p className="text-sm text-inkmuted">
+          <p className="mt-6 text-sm text-inkmuted">
             Waypoints for this territory are being surveyed.
           </p>
         )}
         {gate?.forked === true && !gate.passed && (
-          <p className="gq-gate__line mt-4">
+          <p className="gq-surveys__gate">
             Gatekeeper gate: spine labs charted {gate.spineCharted} of {gate.spineTotal} · side surveys charted {gate.forkCharted} of {gate.forkTotal} (any {gate.forkRequired} needed)
           </p>
         )}
