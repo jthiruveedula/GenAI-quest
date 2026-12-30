@@ -163,3 +163,23 @@ test("footer emblems keep six territory colours in dark theme", async ({ page })
   const colours = await marks.evaluateAll((all) => all.map((mark) => getComputedStyle(mark).color));
   expect(new Set(colours).size).toBe(6);
 });
+
+for (const path of ["./world/world-01", "./card"]) {
+  test(`footer stays below the fold while ${path} loads`, async ({ page }) => {
+    // Hold the route's own chunk so the loading state is on screen.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\/assets\/(WorldPage|CardPage)-[^/]*\.js/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(path, { waitUntil: "commit" });
+    await expect(page.getByText("Charting…")).toBeVisible();
+    const footerTop = () =>
+      page.locator(".gq-foot").evaluate((foot) => foot.getBoundingClientRect().top - window.innerHeight);
+    expect(await footerTop()).toBeGreaterThanOrEqual(0);
+    release();
+    await expect(page.locator("main h1")).toBeVisible();
+    expect(await footerTop()).toBeGreaterThanOrEqual(0);
+  });
+}

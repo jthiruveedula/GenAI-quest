@@ -84,7 +84,7 @@ function Shell() {
           id="main"
           ref={mainRef}
           tabIndex={-1}
-          className="outline-none"
+          className="min-h-svh outline-none"
           data-reduced-motion={reducedMotion ? "true" : "false"}
         >
           {/* App-level error boundary (code-review H-1): a render
