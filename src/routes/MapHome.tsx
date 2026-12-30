@@ -13,16 +13,11 @@ import { useProgress } from "../components/progress-context";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
 import { bossGateState, buildStructure, nextObjective } from "./structure";
 import {
-  CHART_H,
-  CHART_LABELS,
-  CHART_PTS,
-  CHART_W,
-  CONTOUR_PATHS,
   LEG_CAP,
   chartedShare,
   type StopState,
 } from "../components/map/chart-model";
-import { RouteChart } from "../components/map/RouteChart";
+import { AtlasPlate } from "../components/map/AtlasPlate";
 import { RouteStops } from "../components/map/RouteStops";
 import {
   STATUS_LABEL,
@@ -103,28 +98,6 @@ export default function MapHome() {
     el.scrollIntoView({ behavior: "instant", block: "start" });
   }, [loaded, progress]);
 
-  // The hero's text is the LCP element and must not wait on content:
-  // it renders from the first paint. Only the chart waits (in a box
-  // whose aspect-ratio is reserved, so its arrival shifts nothing).
-  const hero = (children: React.ReactNode, status: React.ReactNode, chart: React.ReactNode) => (
-    <section data-scene="" aria-labelledby="atlas-title" className="gq-chart">
-      <div className="gq-hero">
-        <div>
-          <p className="gq-eyebrow">The expedition chart</p>
-          <h1 id="atlas-title" className="gq-hero__title">
-            The Latent Atlas
-          </h1>
-          <p className="gq-hero__lede">
-            Chart the <span className="gq-hero__accent">hidden</span> geography of a language model.
-          </p>
-          {status}
-          {children}
-        </div>
-        {chart}
-      </div>
-    </section>
-  );
-
   if (loadError) {
     return (
       <ContentLoadError
@@ -140,7 +113,7 @@ export default function MapHome() {
   // Fresh-chart test needs only progress, so it is known on the first
   // frame. Everything the hero shows before content loads is final for
   // a first-time visitor; a returning visitor's status + CTA get a
-  // reserved block (.gq-hero__reserve) so their arrival shifts nothing.
+  // reserved block (.gq-atlas__act[data-returning]) so their arrival shifts nothing.
   const fresh =
     progress.lifetimeXp === 0 &&
     progress.bossesPassed.length === 0 &&
@@ -155,70 +128,21 @@ export default function MapHome() {
     </p>
   );
 
-  if (!loaded) {
-    const early = loadWorlds();
-    const brief0 = early.find((w) => w.expeditionBrief)?.expeditionBrief;
-    return (
-      <div className="gq-page px-4 py-6 sm:px-6">
-        {hero(
-          fresh ? (
-            <ViewTransitionLink to="/world/world-01" className="gq-cta">
-              Enter {early[0]?.territoryName ?? early[0]?.title ?? "the first territory"}{" "}
-              <span aria-hidden="true">→</span>
-            </ViewTransitionLink>
-          ) : null,
-          fresh ? (
-            <p className="gq-hero__status">
-              Six territories, one route. It lights as you chart each machine.
-            </p>
-          ) : (
-            <div className="gq-hero__reserve" aria-hidden="true" />
-          ),
-          // Static first frame: the finished SVG, drawn synchronously
-          // from worlds.json alone, with no motion armed. The live chart
-          // replaces it in the same reserved box once levels load.
-          <RouteChart
-            key="static"
-            animate={false}
-            uid="home"
-            w={CHART_W}
-            h={CHART_H}
-            pts={CHART_PTS.slice(0, early.length)}
-            labels={CHART_LABELS}
-            contours={CONTOUR_PATHS}
-            lamp={{ cx: 200, cy: 250, r: 160, dx: 120, dy: 40 }}
-            arrived={0}
-            share={0}
-            ariaLabel={`Route across ${early.length} territories.`}
-            stops={early.map((w, i) => ({
-              state: i === 0 ? "current" : "locked",
-              mark: String(w.order),
-              label: w.territoryName ?? w.title,
-            }))}
-          />,
-        )}
-        {fresh && <div className="gq-level0-slot">{levelZeroFallback}</div>}
-        <section data-scene="" aria-label="The route" aria-busy="true" className="gq-chart gq-route-section mt-6">
-          {brief0 && (
-            <div className="mb-8 max-w-[65ch] text-inkmuted">
-              {brief0.split("\n").map((line) => (
-                <p key={line} className="mt-1 first:mt-0">
-                  {line}
-                </p>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
-    );
-  }
-
   const worlds = loadWorlds();
   const structure = buildStructure();
   // Where the expedition stands: the next waypoint, or a waiting
   // Gatekeeper. A current waypoint's disc carries the anchor id +
   // scroll-margin class the establishing shot (F4) targets.
-  const objective = nextObjective(progress, structure);
+  // Before content loads the same page is drawn from worlds.json and the
+  // save alone: waypoints are blanks, the rest is already final.
+  const objective = loaded
+    ? nextObjective(progress, structure)
+    : (() => {
+        const next = worlds.find((w) => !progress.bossesPassed.includes(w.id));
+        return next
+          ? ({ kind: "gate", worldId: next.id } as const)
+          : ({ kind: "complete" } as const);
+      })();
   const currentLevelId = objective.kind === "level" ? objective.levelId : null;
   const currentWorldId = objective.kind === "complete" ? null : objective.worldId;
   const placed = progress.placement !== null;
@@ -239,10 +163,12 @@ export default function MapHome() {
   // content (worlds.json, World 1), not shell copy.
   const brief = worlds.find((w) => w.expeditionBrief)?.expeditionBrief;
 
-  // One model per territory: the hero chart and the route below read
+  // One model per territory: the plate and the gazetteer below read
   // the same facts, so they can never disagree.
   const models: StopModel[] = worlds.map((world, index) => {
-    const unlocked = isWorldUnlocked(progress, structure, world.id);
+    const unlocked = loaded
+      ? isWorldUnlocked(progress, structure, world.id)
+      : index === 0 || progress.bossesPassed.includes(worlds[index - 1].id);
     const bossPassed = progress.bossesPassed.includes(world.id);
     const levels = levelsForWorld(world.id).filter((l) => l.type === "level");
     const entry = structure.find((w) => w.worldId === world.id);
@@ -264,8 +190,22 @@ export default function MapHome() {
       current: level.id === currentLevelId,
       href: `/world/${world.id}/level/${level.id}`,
     });
-    const spine = spineLevels.map((l) => disc(l, false));
-    const fork = forkLevels.map((l) => disc(l, true));
+    const blanks = (count: number, fork: boolean): DiscModel[] =>
+      Array.from({ length: count }, (_, i) => ({
+        id: `${world.id}-blank-${fork ? "f" : "s"}${i}`,
+        order: (fork ? (world.route?.spineCount ?? 0) : 0) + i + 1,
+        title: "",
+        status: "locked",
+        fork,
+        current: false,
+        href: `/world/${world.id}`,
+      }));
+    const spine = loaded
+      ? spineLevels.map((l) => disc(l, false))
+      : blanks(world.route?.spineCount ?? 0, false);
+    const fork = loaded
+      ? forkLevels.map((l) => disc(l, true))
+      : blanks(world.route?.forkGroupSize ?? 0, true);
     const charted = [...spine, ...fork].filter((d) => d.status === "completed").length;
     const share = chartedShare(charted, spine.length + fork.length);
     const state: StopState = bossPassed
@@ -294,11 +234,12 @@ export default function MapHome() {
       fill: index < worlds.length - 1 ? (bossPassed ? 1 : state === "current" ? share * LEG_CAP : 0) : 0,
       spine,
       fork,
-      forkNote:
-        partition?.forked === true && forkLevels.length > 0
-          ? `Chart any ${partition.forkRequired} of ${partition.fork.length} branches for the Gatekeeper; the rest stay open afterwards.`
-          : null,
-      next: currentLevel
+      forkNote: world.route
+        ? `Chart any ${world.route.forkQuota} of ${world.route.forkGroupSize} branches for the Gatekeeper; the rest stay open afterwards.`
+        : null,
+      next: !loaded && world.id === currentWorldId
+        ? { title: "\u00a0", meta: "\u00a0" }
+        : currentLevel
         ? {
             title: `Waypoint ${currentLevel.order}: ${currentLevel.title}`,
             meta: `${STATUS_LABEL[deriveLevelStatus(progress, structure, world.id, currentLevel.id)]} · ${currentLevel.estimatedMinutes} min · ${currentLevel.xpReward} XP`,
@@ -308,44 +249,31 @@ export default function MapHome() {
         href: `/world/${world.id}/boss`,
         title: world.bossTitle,
         stateText: gate?.passed ? "Passed ✓" : gate?.attemptable ? "Gate open" : "Not yet passed",
-        line:
-          gate?.forked === true && !gate.passed
-            ? `Gatekeeper gate: spine labs charted ${gate.spineCharted} of ${gate.spineTotal} · side surveys charted ${gate.forkCharted} of ${gate.forkTotal} (any ${gate.forkRequired} needed)`
-            : null,
+        line: (loaded ? gate?.forked && !gate.passed : !bossPassed && world.route?.forkGroupSize)
+          ? `Gatekeeper gate: spine labs charted ${gate?.spineCharted ?? 0} of ${gate?.spineTotal ?? world.route?.spineCount} · side surveys charted ${gate?.forkCharted ?? 0} of ${gate?.forkTotal ?? world.route?.forkGroupSize} (any ${gate?.forkRequired ?? world.route?.forkQuota} needed)`
+          : null,
       },
     };
   });
 
-  // Where the lamp stands on the chart: the current territory, or the
-  // last one once every Gatekeeper has fallen.
-  const currentIdx = models.findIndex((m) => m.state === "current");
-  const arrived = currentIdx >= 0 ? currentIdx : Math.max(0, models.length - 1);
-  const arrivedModel = models[arrived];
-  const arrivedShare = currentIdx >= 0
-    ? chartedShare(
-        [...arrivedModel.spine, ...arrivedModel.fork].filter((d) => d.status === "completed").length,
-        arrivedModel.spine.length + arrivedModel.fork.length,
-      )
-    : 0;
   const chartedWorlds = models.filter((m) => m.state === "charted").length;
   const currentLevelModel = models
     .flatMap((m) => [...m.spine, ...m.fork])
     .find((d) => d.current);
-  const heroPts = CHART_PTS.slice(0, models.length);
-
+  const hereName = models.find((m) => m.id === currentWorldId)?.name;
   const status = fresh ? (
     <p className="gq-hero__status">
       Six territories, one route. It lights as you chart each machine.
     </p>
-  ) : (
+  ) : loaded ? (
     <p className="gq-hero__status">
       {objective.kind === "gate"
         ? `${chartedWorlds} of ${models.length} territories charted. The Gatekeeper is waiting.`
         : objective.kind === "level"
-          ? `The lamp is at ${arrivedModel.name}. ${chartedWorlds} of ${models.length} territories charted.`
+          ? `The lamp is at ${hereName}. ${chartedWorlds} of ${models.length} territories charted.`
           : `All ${models.length} territories charted.`}
     </p>
-  );
+  ) : null;
   const cta = fresh ? (
     <ViewTransitionLink to="/world/world-01" className="gq-cta">
       Enter {models[0]?.name ?? "the first territory"} <span aria-hidden="true">→</span>
@@ -355,82 +283,90 @@ export default function MapHome() {
       Resume at Waypoint {currentLevelModel.order} — {currentLevelModel.title}{" "}
       <span aria-hidden="true">→</span>
     </ViewTransitionLink>
-  ) : objective.kind === "gate" ? (
+  ) : loaded && objective.kind === "gate" ? (
     <ViewTransitionLink to={`/world/${objective.worldId}/boss`} className="gq-cta">
       Face the Gatekeeper <span aria-hidden="true">→</span>
     </ViewTransitionLink>
   ) : null;
 
+  const route = (
+    <>
+      {brief ? (
+        <div className="gq-brief">
+          {brief.split("\n").map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
+      ) : (
+        <div className="gq-brief">
+          <p>
+            You are charting the hidden geography inside a language model. Each
+            territory is surveyed waypoint by waypoint; a territory's
+            Gatekeeper boss — not XP alone — opens the next.
+          </p>
+        </div>
+      )}
+      {!placed &&
+        (loaded && levelOneDone ? (
+          <p data-pending={!loaded || undefined} className="gq-atlas-placement">
+            <ViewTransitionLink to="/placement" className="gq-link-quiet">
+              Experienced? Challenge a Gatekeeper
+            </ViewTransitionLink>{" "}
+            <span className="text-inkmuted">
+              — take the Placement Survey and prove your way forward.
+            </span>
+          </p>
+        ) : (
+          <p data-pending={!loaded || undefined} aria-disabled="true" className="gq-atlas-placement text-inkmuted">
+            Placement Survey — unlocks after Waypoint 1. It is only offered
+            once you have worked a machine yourself.
+          </p>
+        ))}
+      <RouteStops stops={models} forkHeading="Side surveys — fork branches" pending={!loaded} />
+    </>
+  );
+  const routeProps = { "aria-label": "The route", className: "gq-route-section mt-6" };
+
   return (
     <div className="gq-page px-4 py-6 sm:px-6">
-      {hero(
-        cta,
-        status,
-        <RouteChart
-          key="live"
-          uid="home"
-          w={CHART_W}
-          h={CHART_H}
-          pts={heroPts}
-          labels={CHART_LABELS}
-          contours={CONTOUR_PATHS}
-          lamp={{ cx: 200, cy: 250, r: 160, dx: 120, dy: 40 }}
-          arrived={arrived}
-          share={arrivedShare}
-          ariaLabel={`Route across ${models.length} territories, ${chartedWorlds} charted. The lamp is at ${arrivedModel.name}.`}
-          stops={models.map((m) => ({
-            state: m.state,
-            mark: m.state === "charted" ? "✓" : String(m.order),
-            label: m.name,
-          }))}
-        />,
-      )}
+      {/* The hero's text is the LCP element and never waits on content. */}
+      <section data-scene="" aria-labelledby="atlas-title" className="gq-chart gq-atlas-frame">
+        <AtlasPlate stops={models}>
+          <p className="gq-eyebrow">The expedition chart</p>
+          <h1 id="atlas-title" className="gq-hero__title">
+            The Latent Atlas
+          </h1>
+          <p className="gq-hero__lede">
+            Chart the <span className="gq-hero__accent">hidden</span> geography of a language model.
+          </p>
+          <div className="gq-atlas__act" data-returning={!fresh || undefined}>
+            {status}
+            {loaded || fresh ? cta : null}
+          </div>
+        </AtlasPlate>
+      </section>
 
       {/* Field station: the Level 0 playground, for a fresh chart only. It
           follows the hero, so the hero text stays the LCP. */}
       {fresh && (
         <div className="gq-level0-slot">
-          <Suspense fallback={levelZeroFallback}>
-            <LevelZero firstLevelPath={firstLevelPath} />
-          </Suspense>
+          {loaded ? (
+            <Suspense fallback={levelZeroFallback}>
+              <LevelZero firstLevelPath={firstLevelPath} />
+            </Suspense>
+          ) : (
+            levelZeroFallback
+          )}
         </div>
       )}
 
-      <section data-scene="" aria-label="The route" className="gq-chart gq-route-section mt-6">
-        {brief ? (
-          <div className="mb-8 max-w-[65ch] text-inkmuted">
-            {brief.split("\n").map((line) => (
-              <p key={line} className="mt-1 first:mt-0">
-                {line}
-              </p>
-            ))}
-          </div>
-        ) : (
-          <p className="mb-8 max-w-[65ch] text-inkmuted">
-            You are charting the hidden geography inside a language model. Each
-            territory is surveyed waypoint by waypoint; a territory's
-            Gatekeeper boss — not XP alone — opens the next.
-          </p>
-        )}
-        {!placed &&
-          (levelOneDone ? (
-            <p className="mb-8 max-w-[65ch]">
-              <ViewTransitionLink to="/placement" className="gq-link-quiet">
-                Experienced? Challenge a Gatekeeper
-              </ViewTransitionLink>{" "}
-              <span className="text-inkmuted">
-                — take the Placement Survey and prove your way forward.
-              </span>
-            </p>
-          ) : (
-            <p aria-disabled="true" className="mb-8 max-w-[65ch] text-inkmuted">
-              Placement Survey — unlocks after Waypoint 1. It is only offered
-              once you have worked a machine yourself.
-            </p>
-          ))}
-        <RouteStops stops={models} forkHeading="Side surveys — fork branches" />
-      </section>
-
+      {loaded ? (
+        <section {...routeProps}>{route}</section>
+      ) : (
+        <section {...routeProps} aria-busy="true">
+          {route}
+        </section>
+      )}
     </div>
   );
 }
