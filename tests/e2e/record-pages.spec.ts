@@ -163,7 +163,7 @@ for (const width of [320, 390, 1440]) {
       await expect(page.locator("main .gq-section").first()).toBeVisible();
       await page.waitForLoadState("networkidle");
       const cls = await page.evaluate(() => (window as unknown as { cls: number }).cls);
-      expect(cls).toBeLessThan(0.1);
+      expect(cls).toBeLessThan(0.05);
     });
   }
 }
