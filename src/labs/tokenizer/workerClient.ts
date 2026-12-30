@@ -2,6 +2,7 @@
  * Main-thread client for tokenizer.worker.ts. Resolves null/rejects
  * when Workers are unavailable so callers fall back to the demo tokenizer.
  */
+import type { RealTokenizerKind } from "./tokenizerFiles";
 import type { WorkerRequest, WorkerResponse } from "./worker-protocol";
 
 type Pending = { resolve: (r: Extract<WorkerResponse, { ok: true }>) => void; reject: (e: Error) => void };
@@ -9,7 +10,7 @@ type Pending = { resolve: (r: Extract<WorkerResponse, { ok: true }>) => void; re
 let worker: Worker | null = null;
 let nextId = 1;
 const pending = new Map<number, Pending>();
-const ready = new Set<string>();
+const ready = new Set<RealTokenizerKind>();
 
 async function getWorker(): Promise<Worker> {
   if (worker) return worker;
@@ -41,18 +42,18 @@ async function call(req: Omit<WorkerRequest, "id">) {
   });
 }
 
-/** True once the tokenizer at `url` is parsed and ready in the worker. */
-export function isWorkerTokenizerReady(url: string): boolean {
-  return ready.has(url);
+/** True once the `kind` tokenizer is parsed and ready in the worker. */
+export function isWorkerTokenizerReady(kind: RealTokenizerKind): boolean {
+  return ready.has(kind);
 }
 
-export async function loadInWorker(url: string): Promise<void> {
-  await call({ op: "load", url });
-  ready.add(url);
+export async function loadInWorker(kind: RealTokenizerKind): Promise<void> {
+  await call({ op: "load", kind });
+  ready.add(kind);
 }
 
-export async function encodeInWorker(url: string, text: string): Promise<{ tokens: string[]; ids: number[] }> {
-  const r = await call({ op: "encode", url, text });
-  ready.add(url);
+export async function encodeInWorker(kind: RealTokenizerKind, text: string): Promise<{ tokens: string[]; ids: number[] }> {
+  const r = await call({ op: "encode", kind, text });
+  ready.add(kind);
   return { tokens: r.tokens ?? [], ids: r.ids ?? [] };
 }

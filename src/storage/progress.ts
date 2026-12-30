@@ -391,7 +391,7 @@ function isWorldIdKey(key: string): boolean {
 }
 
 /** Badge ids, concept tags, instrument ids: bounded kebab-case slugs. */
-function isSlugKey(key: string): boolean {
+export function isSlugKey(key: string): boolean {
   return !isDangerousKey(key) && key.length <= 64 && SLUG_RE.test(key);
 }
 

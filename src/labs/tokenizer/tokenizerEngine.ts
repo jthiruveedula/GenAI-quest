@@ -17,19 +17,10 @@
 
 import type { Tokenizer } from "@huggingface/tokenizers";
 import { demoTokenize, DEMO_TOKENIZER_LABEL } from "./demoTokenizer";
+import { TOKENIZER_FILES, type RealTokenizerKind } from "./tokenizerFiles";
 import { encodeInWorker, isWorkerTokenizerReady, loadInWorker } from "./workerClient";
 
-/* import.meta.env is provided by Vite (and Vitest). The repo does not
- * carry vite/client types in src (see src/content/loader.ts for the
- * same pattern), so the one field this module reads is declared here,
- * narrowly; if vite/client types land later this merges. */
-declare global {
-  interface ImportMeta {
-    env: { BASE_URL: string };
-  }
-}
-
-export type TokenizerKind = "gpt2" | "bert" | "demo";
+export type TokenizerKind = RealTokenizerKind | "demo";
 
 export interface TokenPiece {
   text: string;
@@ -45,19 +36,9 @@ export interface TokenizeResult {
   count: number;
 }
 
-export const TOKENIZER_LABELS: Record<Exclude<TokenizerKind, "demo">, string> = {
+export const TOKENIZER_LABELS: Record<RealTokenizerKind, string> = {
   gpt2: "GPT-2 tokenizer (BPE, bundled — real)",
   bert: "BERT tokenizer (WordPiece, bundled — real)",
-};
-
-/**
- * URLs for the shipped tokenizer files: `public/tokenizer/*.json`,
- * resolved against the app base path (case-sensitive /GenAI-quest/) and
- * precached by the service worker so the lab works offline.
- */
-const TOKENIZER_FILES: Record<Exclude<TokenizerKind, "demo">, string> = {
-  gpt2: `${import.meta.env.BASE_URL}tokenizer/gpt2-tokenizer.json`,
-  bert: `${import.meta.env.BASE_URL}tokenizer/bert-tokenizer.json`,
 };
 
 /** Injectable seams for tests: how files are fetched and parsed. */
@@ -86,7 +67,7 @@ const cache = new Map<TokenizerKind, Promise<Tokenizer | null>>();
 
 /** Load (once, cached) a real tokenizer; resolves null when unavailable. */
 export function loadRealTokenizer(
-  kind: Exclude<TokenizerKind, "demo">,
+  kind: RealTokenizerKind,
   deps: TokenizerDeps = defaultDeps,
 ): Promise<Tokenizer | null> {
   let pending = cache.get(kind);
@@ -146,7 +127,7 @@ export async function tokenizeText(
     // Default path: fetch + JSON parse + Tokenizer construction + encode
     // all run in a Web Worker. Any failure falls through to the demo.
     try {
-      const { tokens: raw, ids } = await encodeInWorker(TOKENIZER_FILES[kind], text);
+      const { tokens: raw, ids } = await encodeInWorker(kind, text);
       const tokens = raw.map((t, i) => ({ text: t, id: ids[i] ?? i }));
       return { kind, label: TOKENIZER_LABELS[kind], tokens, count: tokens.length };
     } catch {
@@ -173,11 +154,11 @@ export function displayToken(raw: string): string {
 }
 
 /** Start loading a real tokenizer in the worker (no-op if already loaded). */
-export function preloadTokenizer(kind: Exclude<TokenizerKind, "demo">): Promise<void> {
-  return loadInWorker(TOKENIZER_FILES[kind]).catch(() => undefined);
+export function preloadTokenizer(kind: RealTokenizerKind): Promise<void> {
+  return loadInWorker(kind).catch(() => undefined);
 }
 
 /** True when the worker already holds the parsed tokenizer for `kind`. */
 export function isTokenizerReady(kind: TokenizerKind): boolean {
-  return kind === "demo" || isWorkerTokenizerReady(TOKENIZER_FILES[kind]);
+  return kind === "demo" || isWorkerTokenizerReady(kind);
 }

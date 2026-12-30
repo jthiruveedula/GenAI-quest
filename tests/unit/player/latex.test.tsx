@@ -14,7 +14,7 @@ import { LatexMath } from "../../../src/components/player/Latex";
 import { latexToPlainText, parseLatex } from "../../../src/components/player/latex-math";
 
 const ssr = (el: ReactElement): string => renderToString(el).replace(/<!-- -->/g, "");
-const textOf = (html: string): string => html.replace(/<[^>]+>/g, "");
+const textOf = (html: string): string => html.split(/<[^>]+>/).join("");
 
 const W1_L1 = "P(x_1 \\dots x_T) = \\prod_{t=1}^{T} P(x_t \\mid x_{<t})";
 const W1_L4 =
