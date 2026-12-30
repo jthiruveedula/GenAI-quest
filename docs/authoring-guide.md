@@ -71,7 +71,7 @@ Three ruled mechanics live in the lab config:
 | `numeric` | `{ kind, target, tolerancePct, unit }` | Answer within tolerance of target. Beware fake tolerances: 6% of 16 is ±0.96 — that's exact-match in disguise. |
 | `multiple-choice` | `{ kind, options, correctIndex, explanation }` | Exact option. |
 | `sequence-match` | ordered expected sequence | Exact order only. |
-| `set-match` | `{ kind, expected[], minRecall, allowExtras, labels }` | Recall ≥ `minRecall` (default 1). `labels` maps item ids → learner-facing names; feedback renders labels, never ids. The boss uses `minRecall: 0.8, allowExtras: false`. |
+| `set-match` | `{ kind, expected[], minRecall, allowExtras, labels }` | Recall ≥ `minRecall` (default 1). `labels` maps item ids → learner-facing names; feedback renders labels, never ids. The picker offers every labelled id, so label at least one wrong option (an id not in `expected`) that the learner can rule out from what is on screen; otherwise ticking everything passes and `set-match-wrong-option` fails validation. The boss uses `minRecall: 0.8, allowExtras: false`. |
 | `state-predicate` | checks over the lab's emitted state | The lab must actually emit the checked state paths — coordinate with the lab builder, and prove it with a grader-contract test. |
 | `structured-output` | a JSON-Schema subset | Submission validates against the subset. |
 

@@ -27,7 +27,8 @@
  * assistive technology. The skip button is a plain sibling control.
  *
  * After the brief, the artefact carries the fault-selection surface:
- * one checkbox per planted fault, LABELS only — descriptions are
+ * one checkbox per option the grader names, planted faults and wrong
+ * options alike, LABELS only — fault descriptions are
  * revealed after the pass (`revealed`), per the content's own rule
  * ("The fault descriptions are revealed after you pass").
  */
@@ -35,7 +36,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Level } from "../../content/types";
 import { SETTLE } from "../../labs/motion";
-import { parseBossFaults, parsePipelineState } from "./player-lib";
+import { parseBossFaults, parsePipelineState, setMatchItems } from "./player-lib";
 import "./desk.css";
 
 export interface BossArtefactProps {
@@ -98,6 +99,9 @@ export function BossArtefact({
 
   const sections = parsePipelineState(level);
   const faults = parseBossFaults(level);
+  const { grader } = level.challenge;
+  const options = grader.kind === "set-match" ? setMatchItems(grader) : faults;
+  const descriptions = new Map(faults.map((f) => [f.id, f.description]));
   const gauges = readGauges(level);
 
   const finishCycle = () => {
@@ -238,12 +242,12 @@ export function BossArtefact({
           column exists from the first frame so nothing shifts sideways. */}
       <div className="gq-boss-column">
       <div className="gq-boss-sticky">
-      {phase === "brief" && interactive && faults.length > 0 && (
+      {phase === "brief" && interactive && options.length > 0 && (
         <fieldset>
           <legend className="font-display text-lg font-bold">
             Fault report{" "}
             <span className="font-mono text-[0.8rem] font-normal text-inkmuted">
-              · {selected.length} of {faults.length} marked
+              · {selected.length} marked, {faults.length} planted
             </span>
             {/* The legend carries the actual challenge prompt (a11y
                 M-3): a screen-reader learner entering this group hears
@@ -251,19 +255,19 @@ export function BossArtefact({
             <span className="sr-only"> — {level.challenge.prompt}</span>
           </legend>
           <div className="mt-2">
-            {faults.map((fault) => (
-              <div key={fault.id} className="gq-fault">
+            {options.map((option) => (
+              <div key={option.id} className="gq-fault">
                 <label>
                   <input
                     type="checkbox"
-                    checked={selected.includes(fault.id)}
-                    onChange={(e) => onToggle(fault.id, e.target.checked)}
+                    checked={selected.includes(option.id)}
+                    onChange={(e) => onToggle(option.id, e.target.checked)}
                   />
-                  <span className="font-medium">{fault.label}</span>
+                  <span className="font-medium">{option.label}</span>
                 </label>
-                {revealed && fault.description && (
+                {revealed && descriptions.get(option.id) && (
                   <p className="pb-2 pl-9 text-sm leading-relaxed text-inkmuted">
-                    {fault.description}
+                    {descriptions.get(option.id)}
                   </p>
                 )}
               </div>

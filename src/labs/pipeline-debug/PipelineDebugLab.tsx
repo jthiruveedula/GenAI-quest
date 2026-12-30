@@ -371,6 +371,8 @@ function StillAndDraft({ lab, onStateChange }: LabProps) {
 
 const WORLD5_MODES = new Set(["eval-ledger", "judge-bench", "trace-scope", "fallback-ladder", "incident-inspection"]);
 const WORLD6_MODES = new Set(["still-and-draft", "design-review"]);
+/** Fixed readouts with no controls to operate. */
+const READING_MODES = new Set(["judge-bench", "still-and-draft"]);
 
 export default function PipelineDebugLab(props: LabProps) {
   const { lab } = props;
@@ -401,7 +403,7 @@ export default function PipelineDebugLab(props: LabProps) {
       ? WORLD5_ACCENT
       : WORLD3_ACCENT;
   return (
-    <LabShell lab={lab} hasRealPath={false} accent={accent}>
+    <LabShell lab={lab} hasRealPath={false} accent={accent} readingBench={READING_MODES.has(mode)}>
       {bench}
     </LabShell>
   );

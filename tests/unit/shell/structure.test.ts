@@ -237,6 +237,20 @@ describe("nextObjective — what the home map points at", () => {
     });
   });
 
+  it("sends the learner back to a passed waypoint whose lab was never worked", () => {
+    const p = chartAll([...SPINE, ...FORK.slice(0, 2)]);
+    const skipped = SPINE[1];
+    for (const id of Object.keys(p.levels)) {
+      p.levels[id] = { ...p.levels[id], challengePassed: true, status: "completed" };
+    }
+    p.levels[skipped] = { ...p.levels[skipped], labCompleted: false };
+    expect(nextObjective(p, structure)).toEqual({
+      kind: "level",
+      worldId: "world-01",
+      levelId: skipped,
+    });
+  });
+
   it("returns complete only once every Gatekeeper has fallen", () => {
     const all = loadWorlds().map((w) => w.id);
     expect(nextObjective({ ...fresh(), bossesPassed: all }, structure)).toEqual({

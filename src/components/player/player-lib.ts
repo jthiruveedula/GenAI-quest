@@ -18,12 +18,13 @@
  */
 
 import type { Level, WorldInfo } from "../../content/types";
-import type { GraderSpec } from "../../graders/types";
+import type { GraderSpec, SetMatchSpec } from "../../graders/types";
 import { shuffleWithSeed } from "../../graders/rng";
 import type { GradeThresholds } from "../../engine/grades";
 import { dueConcepts } from "../../engine/leitner";
 import type { QuestStructure } from "../../engine/unlock";
 import { buildStructureFrom } from "../../routes/structure";
+import type { SetMatchCandidate } from "./AnswerSurface";
 import type { ProgressV1 } from "../../storage/progress";
 
 /* ------------------------------------------------------------------ */
@@ -180,7 +181,18 @@ export interface BossFaultOption {
   kind?: string;
 }
 
-/** The selectable faults on a boss artefact, labels only for display pre-pass. */
+/**
+ * Everything the content names, right and wrong, in label order so
+ * position never gives the answer away.
+ */
+export function setMatchItems(spec: SetMatchSpec): SetMatchCandidate[] {
+  const labels = spec.labels ?? {};
+  return [...new Set([...spec.expected, ...Object.keys(labels)])]
+    .map((id) => ({ id, label: labels[id] ?? id }))
+    .sort((a, b) => a.label.localeCompare(b.label, "en"));
+}
+
+/** The planted faults on a boss artefact, with the descriptions shown after a pass. */
 export function parseBossFaults(level: Level): BossFaultOption[] {
   const raw = (level.lab.config as Record<string, unknown>).faults;
   if (!Array.isArray(raw)) return [];
@@ -217,10 +229,24 @@ function humaniseKey(key: string): string {
     .replace(/^./, (c) => c.toUpperCase());
 }
 
-/** Flatten `lab.config.pipelineState` into display sections (mono readouts). */
+/**
+ * Flatten the boss machine's evidence into display sections (mono
+ * readouts): `lab.config.pipelineState`, or a run record in
+ * `lab.config.steps`, one section per logged phase.
+ */
 export function parsePipelineState(level: Level): PipelineSection[] {
-  const raw = (level.lab.config as Record<string, unknown>).pipelineState;
-  if (!isRecord(raw)) return [];
+  const { pipelineState: raw, steps } = level.lab.config as Record<string, unknown>;
+  if (!isRecord(raw)) {
+    if (!Array.isArray(steps)) return [];
+    return steps.filter(isRecord).map((step, i) => {
+      const phase = stringifyValue(step.phase);
+      return {
+        key: `${i}-${phase}`,
+        title: humaniseKey(phase),
+        rows: [{ key: "record", value: stringifyValue(step.text) }],
+      };
+    });
+  }
   return Object.entries(raw).map(([key, section]) => {
     if (isRecord(section)) {
       return {

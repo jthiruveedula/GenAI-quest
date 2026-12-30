@@ -5,6 +5,7 @@
  * engine (no fixtures where the shipped content can speak for itself).
  */
 
+import { readdirSync, readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getLevel, levelsForWorld, loadWorldLevelsAsync, loadWorlds } from "../../../src/content/loader";
 import type { Level } from "../../../src/content/types";
@@ -184,5 +185,15 @@ describe("the hint frame string (R2 Narrative Finding 3, verbatim)", () => {
     expect(HINT_FRAME).toBe(
       "Field notes — margin notes left by the cartographer who surveyed this route before you. They cost XP. They never lower your rank.",
     );
+  });
+});
+
+describe("boss evidence", () => {
+  it.each([1, 2, 3, 4, 5, 6])("world %i's boss shows the learner evidence to judge", (n) => {
+    const dir = readdirSync("content/worlds").find((d) => d.startsWith(`world-0${n}`))!;
+    const boss = JSON.parse(readFileSync(`content/worlds/${dir}/boss.json`, "utf8")) as Level;
+    const rows = parsePipelineState(boss).flatMap((s) => s.rows);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((r) => r.value.length > 0 && r.value !== "—")).toBe(true);
   });
 });

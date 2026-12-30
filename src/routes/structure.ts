@@ -154,8 +154,10 @@ export type NextObjective =
  * What the expedition does next, in the first unlocked territory whose
  * Gatekeeper still stands: face it once the gate is attemptable (an
  * unchosen fork branch never outranks the boss), otherwise the first
- * reachable, unfinished waypoint, spine before fork. "complete" means
- * no Gatekeeper is left standing.
+ * reachable, unfinished waypoint, spine before fork. A waypoint whose
+ * challenge is passed but whose lab was never worked is unfinished: it
+ * still holds the gate shut.
+ * "complete" means no Gatekeeper is left standing.
  */
 export function nextObjective(progress: ProgressV1, structure: QuestStructure): NextObjective {
   for (const entry of structure) {
@@ -164,10 +166,9 @@ export function nextObjective(progress: ProgressV1, structure: QuestStructure): 
     if (!isWorldUnlocked(progress, structure, worldId)) continue;
     if (isBossAttemptable(progress, structure, worldId)) return { kind: "gate", worldId };
     const partition = worldPartition(entry);
-    const levelId = [...partition.spine, ...partition.fork].find((id) => {
-      const status = deriveLevelStatus(progress, structure, worldId, id);
-      return status === "available" || status === "in-progress";
-    });
+    const status = (id: string) => deriveLevelStatus(progress, structure, worldId, id);
+    const unfinished = (id: string) => status(id) === "available" || status(id) === "in-progress";
+    const levelId = partition.spine.find(unfinished) ?? partition.fork.find(unfinished);
     return levelId ? { kind: "level", worldId, levelId } : { kind: "gate", worldId };
   }
   return { kind: "complete" };

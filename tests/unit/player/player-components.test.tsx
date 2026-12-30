@@ -237,7 +237,18 @@ describe("ChallengePanel", () => {
 describe("BossArtefact (Cinematic F3 cold open, as-found state)", () => {
   const boss = {
     id: "w1-boss",
-    challenge: { prompt: "Name every fault planted in this machine." },
+    challenge: {
+      prompt: "Name every fault planted in this machine.",
+      grader: {
+        kind: "set-match",
+        expected: ["fault-temperature-too-high", "fault-context-overflow"],
+        labels: {
+          "fault-temperature-too-high": "Sampling temperature too high",
+          "fault-context-overflow": "Context window overflow",
+          "not-temperature-too-low": "Sampling temperature too low",
+        },
+      },
+    },
     lab: {
       labType: "tokenizer",
       title: "Gatekeeper Survey — Inspect the Broken Chatbot",
@@ -286,6 +297,9 @@ describe("BossArtefact (Cinematic F3 cold open, as-found state)", () => {
     expect(html).toContain("9,640 / 8,192 tokens");
     expect(html).toContain("Sampling temperature too high");
     expect(html).toContain("Fault report");
+    // Wrong options sit in the same list, so ticking everything fails.
+    expect(html).toContain("Sampling temperature too low");
+    expect(html.match(/type="checkbox"/g)).toHaveLength(3);
     expect(html).not.toContain("Temperature is set to 1.8 for factual policy answers.");
   });
 

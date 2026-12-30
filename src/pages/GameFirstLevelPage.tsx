@@ -53,6 +53,7 @@ import {
 } from "../engine";
 import type { GradeResult } from "../graders/types";
 import { LazyLab } from "../labs/registry";
+import { MachineUseContext } from "../labs/shared/machine-use";
 import { labStatesEqual, serialiseLabState } from "../labs/shared/emit-guard";
 import { parsePrediction } from "../labs/shared/prediction";
 import { playFaultAnnotated, playWaypointCharted } from "../sound/sound";
@@ -130,24 +131,26 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
   }, [worldId, attempt]);
 
   /* The lab-state seam — identical discipline to the shipped player
-     (stable callback, equality-guarded store, first emission charts
-     the lab exactly once per mount). */
-  const handleLabState = useCallback(
-    (next: unknown) => {
-      setLabState((prev: unknown) => (labStatesEqual(prev, next) ? prev : next));
-      if (labRecordedRef.current) return;
-      labRecordedRef.current = true;
-      if (!levelId) return;
-      const lvl = getLevel(levelId);
-      if (!lvl) return;
-      const today = localToday();
-      let nextProgress = completeLab(progressRef.current, lvl.id, lvl.contentVersion).progress;
-      nextProgress = applyActivityToStreak(nextProgress, today, "lab-attempt");
-      progressRef.current = nextProgress;
-      update(() => nextProgress);
-    },
-    [levelId, update],
-  );
+     (stable callback, equality-guarded store; emissions never chart
+     the lab). */
+  const handleLabState = useCallback((next: unknown) => {
+    setLabState((prev: unknown) => (labStatesEqual(prev, next) ? prev : next));
+  }, []);
+
+  /* Charts the lab on the first real use of the machine (see
+     labs/shared/machine-use.ts), once per mount. Opening the page
+     emits idle state but earns nothing. */
+  const handleMachineUsed = useCallback(() => {
+    if (labRecordedRef.current || !levelId) return;
+    const lvl = getLevel(levelId);
+    if (!lvl) return;
+    labRecordedRef.current = true;
+    const today = localToday();
+    let nextProgress = completeLab(progressRef.current, lvl.id, lvl.contentVersion).progress;
+    nextProgress = applyActivityToStreak(nextProgress, today, "lab-attempt");
+    progressRef.current = nextProgress;
+    update(() => nextProgress);
+  }, [levelId, update]);
 
   const handlePredictionCommit = useCallback(
     (answer: number, predictionPassed: boolean) => {
@@ -235,7 +238,7 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
   // was played, called, and proved — its orders read complete and its
   // notes stay earned, exactly as the shipped player restores the
   // gate and the challenge instead of resetting them.
-  const goals: MicroGoalState = passed
+  const goals: MicroGoalState = passed && state.labCompleted
     ? { fed: true, broken: true, called: true }
     : state.labCompleted
       ? { fed: true, broken: true, called: playedGoals.called }
@@ -353,20 +356,22 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
           {/* Reserve the machine's footprint so the lazy lab chunk
               landing never shoves the panels and footer below it. */}
           <div className="min-h-[34rem]">
-            <LazyLab
-              lab={level.lab}
-              onStateChange={handleLabState}
-              savedPrediction={state.prediction ?? null}
-              charted={passed}
-              onPredictionCommit={handlePredictionCommit}
-            />
+            <MachineUseContext.Provider value={handleMachineUsed}>
+              <LazyLab
+                lab={level.lab}
+                onStateChange={handleLabState}
+                savedPrediction={state.prediction ?? null}
+                charted={passed && state.labCompleted}
+                onPredictionCommit={handlePredictionCommit}
+              />
+            </MachineUseContext.Provider>
           </div>
         </PlateFrame>
-        {state.labCompleted && (
-          <p className="mt-2 font-mono text-[0.75rem] uppercase text-inkmuted">
-            Lab charted ✓ — the machine's state feeds the final test below.
-          </p>
-        )}
+        <p className="mt-2 font-mono text-[0.75rem] uppercase text-inkmuted">
+          {state.labCompleted
+            ? "Lab charted ✓ — the machine's state feeds the final test below."
+            : "Lab not charted yet — commit your call, then work the machine to chart it."}
+        </p>
       </section>
 
       {/* Field notes — the teaching text, earned by the play above. The

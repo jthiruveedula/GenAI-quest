@@ -655,6 +655,19 @@ export function validateContentSet(input, options = {}) {
       }
     });
 
+    /* The picker offers every labelled id, so a set-match with no wrong
+     * option is passed by ticking everything. */
+    if (lv.challenge?.grader?.kind === "set-match") {
+      const { expected = [], labels = {} } = lv.challenge.grader;
+      const unlabelled = expected.filter((id) => !labels[id]);
+      if (unlabelled.length > 0) {
+        errors.push(err(file, "challenge.grader.labels", "set-match-label", `expected items need a label: ${unlabelled.join(", ")}`));
+      }
+      if (Object.keys(labels).every((id) => expected.includes(id))) {
+        errors.push(err(file, "challenge.grader.labels", "set-match-wrong-option", "every option offered is correct, so ticking everything passes; label at least one wrong option"));
+      }
+    }
+
     /* Boss faults (§5.3): 3–5 planted faults, each taught in-world. */
     if (lv.type === "boss") {
       const faults = lv.lab?.config?.faults;

@@ -185,7 +185,11 @@ export function isBossAttemptable(
   return world.levelIds.every((id) => getLevelState(p, id).labCompleted);
 }
 
-/** Derived display status for a level (stored state wins once earned). */
+/**
+ * Derived display status for a level (stored state wins once earned).
+ * A passed challenge whose lab was never worked reads as in progress:
+ * the boss gate still counts that lab as missing, so the map must too.
+ */
 export function deriveLevelStatus(
   p: ProgressV1,
   structure: QuestStructure,
@@ -194,7 +198,8 @@ export function deriveLevelStatus(
 ): "locked" | "available" | "in-progress" | "completed" {
   const stored = p.levels[levelId];
   if (stored) {
-    if (stored.status === "completed" || stored.status === "in-progress") return stored.status;
+    if (stored.status === "completed") return stored.labCompleted ? "completed" : "in-progress";
+    if (stored.status === "in-progress") return "in-progress";
     if (stored.status === "available") return "available";
   }
   return isLevelUnlocked(p, structure, worldId, levelId) ? "available" : "locked";

@@ -26,7 +26,7 @@
  * restores the gate's completed state instead of resetting it.
  */
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useState, type ReactNode, type SyntheticEvent } from "react";
 import type { Lab } from "../../content/types";
 import { grade } from "../../graders/grade";
 import type { GradeResult } from "../../graders/types";
@@ -37,6 +37,7 @@ import {
   type PredictionReadoutEntry,
   type SavedPrediction,
 } from "./prediction";
+import { MachineUseContext } from "./machine-use";
 import { probeCapabilities, resolveTier } from "./probe";
 import type { TierInfo } from "./types";
 /* Range-thumb sizing for every lab (Accessibility M-5) — imported here
@@ -52,6 +53,11 @@ export interface LabShellProps {
   realEngaged?: boolean;
   /** Set when a real-path load was attempted and failed (→ Tier C + reason). */
   loadFailed?: boolean;
+  /**
+   * The machine is a fixed readout with no controls. Committing the call
+   * is then the only thing to do, so the commit counts as using the lab.
+   */
+  readingBench?: boolean;
   /** Label for the real path, e.g. "Real tokenizer · GPT-2 BPE (bundled)". */
   realLabel?: string;
   /** World accent colour for the panel's lit part (design-system §4.2). */
@@ -319,6 +325,7 @@ export function LabShell({
   hasRealPath,
   realEngaged = false,
   loadFailed = false,
+  readingBench = false,
   realLabel,
   accent,
   savedPrediction = null,
@@ -327,6 +334,7 @@ export function LabShell({
   children,
 }: LabShellProps) {
   const prediction = parsePrediction(lab);
+  const onMachineUsed = useContext(MachineUseContext);
   const [tier, setTier] = useState<TierInfo | null>(null);
 
   useEffect(() => {
@@ -348,6 +356,20 @@ export function LabShell({
       cancelled = true;
     };
   }, [hasRealPath, realEngaged, loadFailed, lab, realLabel]);
+
+  // Delegated here so all labs share one rule: pressing a button or
+  // changing a control counts as use; reading, focusing and scrolling do
+  // not. The gate's fieldset disables the controls until a call is
+  // committed, so a locked machine cannot raise either event.
+  const reportPress = (event: SyntheticEvent) => {
+    const target = event.target as Element;
+    if (target.closest("button:not(:disabled), [role='button']")) onMachineUsed?.();
+  };
+  const machine = (
+    <div onClick={reportPress} onChange={() => onMachineUsed?.()}>
+      {children}
+    </div>
+  );
 
   return (
     <section
@@ -371,12 +393,15 @@ export function LabShell({
           prediction={prediction}
           saved={savedPrediction}
           charted={charted}
-          onCommit={onPredictionCommit}
+          onCommit={(answer, passed) => {
+            onPredictionCommit?.(answer, passed);
+            if (readingBench) onMachineUsed?.();
+          }}
         >
-          {children}
+          {machine}
         </PredictionGate>
       ) : (
-        children
+        machine
       )}
     </section>
   );

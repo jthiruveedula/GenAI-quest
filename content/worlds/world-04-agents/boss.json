@@ -12,6 +12,9 @@
       ],
       "kind": "set-match",
       "labels": {
+        "not-archive-wrong-time": "Archive returned the wrong departure time",
+        "not-search-cost-dominates": "Paid searches made up most of the bill",
+        "not-step-cap-too-low": "Step cap set too low for the job",
         "fault-meter-meltdown": "Meter meltdown: uncapped loop \u00d7 unvalidated calls",
         "fault-no-step-cap": "No brakes on the loop",
         "fault-poisoned-memory": "Unverified claim written to long-term memory",
@@ -47,7 +50,7 @@
     "memory-integrity",
     "approval-gates"
   ],
-  "contentVersion": 1,
+  "contentVersion": 2,
   "departureLine": "The Toolworks Highlands are charted \u2014 every wheel braked, every gate manned. The road levels out onto the Observatory Plateau.",
   "difficulty": "advanced",
   "epilogue": "The bureau's Runner, one week later. It runs with a 25-step cap and a spend watchdog; its searches are deduplicated before a single paid call is made; its notes enter the vault only with the observation that earned them; and its emails wait at the Gatehouse for a human signature. It is not a slower machine. It is the same machine, finished. The bureau master has framed the $1.12 invoice above the bench \u2014 the cheapest lesson the Highlands ever sold.",

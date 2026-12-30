@@ -67,6 +67,13 @@ describe("unlock: levels", () => {
     p = passChallenge(p, "w1-l1", 50, 1, 1, NOW).progress;
     expect(deriveLevelStatus(p, STRUCTURE, "world-01", "w1-l1")).toBe("completed");
   });
+
+  it("does not call a passed waypoint completed until its lab is worked", () => {
+    let p = passChallenge(fresh(), "w1-l1", 50, 1, 1, NOW).progress;
+    expect(deriveLevelStatus(p, STRUCTURE, "world-01", "w1-l1")).toBe("in-progress");
+    p = completeLab(p, "w1-l1", 1).progress;
+    expect(deriveLevelStatus(p, STRUCTURE, "world-01", "w1-l1")).toBe("completed");
+  });
 });
 
 describe("unlock: boss attempt gate", () => {

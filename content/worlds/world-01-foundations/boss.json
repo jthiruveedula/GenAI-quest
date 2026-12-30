@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "worldId": "world-01",
   "status": "published",
-  "contentVersion": 5,
+  "contentVersion": 6,
   "factCheck": {
     "status": "signed-off",
     "reviewer": "Fact-check review (independent reviewer agent)",
@@ -177,6 +177,9 @@
       "allowExtras": false,
       "minRecall": 0.8,
       "labels": {
+        "not-temperature-too-low": "Sampling temperature too low",
+        "not-ticket-surge": "Ticket surge driving the bill",
+        "not-retries-disabled": "Retries disabled after a failed answer",
         "fault-temperature-too-high": "Sampling temperature too high",
         "fault-context-overflow": "Context window overflow",
         "fault-char-pricing": "Usage priced in characters, not tokens",

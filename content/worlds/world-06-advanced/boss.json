@@ -12,6 +12,9 @@
       ],
       "kind": "set-match",
       "labels": {
+        "not-lora-understated": "Adapter parameter count understated",
+        "not-int4-underbudgeted": "INT4 serving budgeted below its real weight size",
+        "not-rank-exceeds-matrix": "LoRA rank set higher than the matrix dimension",
         "fault-delimiter-defence": "Injection recorded as mitigated on delimiters alone",
         "fault-finetune-facts": "Fine-tune-to-teach-facts programme, costed on the two wrong numbers",
         "fault-flash-approximate": "FlashAttention mischaracterised as approximate",
@@ -47,7 +50,7 @@
     "method-selection",
     "defence-honesty"
   ],
-  "contentVersion": 1,
+  "contentVersion": 2,
   "departureLine": "The Deep Latent is charted, and the Atlas with it \u2014 every territory surveyed, every Gatekeeper answered. The bureau is yours now, surveyor.",
   "difficulty": "expert",
   "epilogue": "The review board reconvenes a week later over the corrected document. The adapter is costed at its true 131,072 parameters per matrix; the serving budget holds 35 GB of INT4 weights with the KV cache billed separately and honestly; FlashAttention is described as what it is \u2014 exact, and fast because it moves less data; the handbook programme is a retrieval project with a fine-tune reserved for the answer format; and the security page no longer says 'mitigated' \u2014 it lists the gate, the allow-list, and the test results. The document is shorter than the original. Correct documents usually are.",
