@@ -4,6 +4,7 @@ import { loadLevelsAsync, loadLevels, loadWorlds } from "../content/loader";
 import { exportProgress } from "../storage/progress";
 import { ContentLoadError } from "../components/ErrorBoundary";
 import { useProgress } from "../components/progress-context";
+import { PageHead } from "../components/atlas/PageHead";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
 import {
   buildChartModel,
@@ -19,6 +20,7 @@ import {
   downloadChartPng,
   CHART_SVG_ID,
 } from "../features/card/chart-actions";
+import "../styles/records.css";
 
 /**
  * The Chart (route `/card`) — M1-T10: the one SVG master
@@ -115,17 +117,14 @@ export default function CardPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[720px] px-4 py-6 sm:px-6">
-      <h1 className="font-display text-[2rem] font-bold leading-[1.1]">
-        Your Chart of Latent Space
-      </h1>
-      <p className="mt-2 max-w-[65ch] text-inkmuted">
-        One chart, drawn from your own survey: the route inked to your real
-        progress, the coastline generated from your token split and your
-        sampling wheel, your Gatekeeper recall in mono. What you share is
-        this picture — your save file never leaves the browser unless you
-        export it yourself.
-      </p>
+    <div className="gq-page rec-page px-4 sm:px-6">
+      <PageHead eyebrow="The Latent Atlas · Survey chart" title="Your Chart of Latent Space">
+        <p>
+          One chart, drawn from your own survey: the route inked to your real
+          progress, the coastline generated from your token split and your
+          sampling wheel, your Gatekeeper recall in mono.
+        </p>
+      </PageHead>
 
       {isShared && (
         <p
@@ -158,32 +157,33 @@ export default function CardPage() {
           }}
         />
       ) : !levelsLoaded && !isShared ? (
-        <p role="status" className="mt-6 font-mono text-sm text-inkmuted">
+        <p role="status" className="rec-mono rec-status">
           Inking the chart…
         </p>
       ) : model ? (
-        <>
-          <ChartErrorBoundary
-            fallback={
-              <p
-                role="status"
-                className="mt-6 rounded-[var(--radius-card)] border border-dashed border-[var(--border)] p-3 text-sm text-inkmuted"
-              >
-                This chart could not be drawn — the snapshot was damaged in
-                a way the reader could not repair. Nothing was changed.{" "}
-                <ViewTransitionLink to="/card" className="text-[var(--brand)] underline">
-                  See your own chart
-                </ViewTransitionLink>
-              </p>
-            }
-          >
-            <section
-              aria-label="Your chart"
-              className="mt-6 overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] shadow-sheet"
+        <div className="rec-card">
+          <div className="rec-main">
+            <ChartErrorBoundary
+              fallback={
+                <p
+                  role="status"
+                  className="rounded-[var(--radius-card)] border border-dashed border-[var(--border)] p-3 text-sm text-inkmuted"
+                >
+                  This chart could not be drawn — the snapshot was damaged in
+                  a way the reader could not repair. Nothing was changed.{" "}
+                  <ViewTransitionLink to="/card" className="text-[var(--brand)] underline">
+                    See your own chart
+                  </ViewTransitionLink>
+                </p>
+              }
             >
-              <ChartSvg model={model} elementId={CHART_SVG_ID} />
-            </section>
-          </ChartErrorBoundary>
+              <section aria-label="Your chart" className="gq-sheet rec-card__sheet">
+                <div className="rec-card__chart">
+                  <ChartSvg model={model} elementId={CHART_SVG_ID} />
+                </div>
+              </section>
+            </ChartErrorBoundary>
+          </div>
 
           {/* The chart in text (a11y M-2): every datum the SVG draws,
               as a visually-hidden summary for non-visual readers. */}
@@ -196,42 +196,42 @@ export default function CardPage() {
             </ul>
           </section>
 
-          {!isShared && (
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={doDownload}
-                className="min-h-11 rounded-[var(--radius-card)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-brand)] disabled:opacity-40"
-              >
-                Download PNG
-              </button>
-              <button
-                type="button"
-                onClick={doCopyLink}
-                className="min-h-11 rounded-[var(--radius-card)] border border-[var(--border)] px-4 text-sm"
-              >
-                Copy chart link
-              </button>
-              <button
-                type="button"
-                onClick={doCopyJson}
-                className="min-h-11 rounded-[var(--radius-card)] border border-[var(--border)] px-4 text-sm"
-              >
-                Copy progress JSON
-              </button>
+          <div className="rec-rail">
+            {!isShared && (
+              <div className="rec-btns">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={doDownload}
+                  className="rec-btn rec-btn--primary"
+                >
+                  Download PNG
+                </button>
+                <button type="button" onClick={doCopyLink} className="rec-btn">
+                  Copy chart link
+                </button>
+                <button type="button" onClick={doCopyJson} className="rec-btn">
+                  Copy progress JSON
+                </button>
+              </div>
+            )}
+            {note && (
+              <p role="status" className="text-sm">
+                {note}
+              </p>
+            )}
+            <div className="rec-rows">
+              <p className="rec-note">
+                What you share is this picture — your save file never leaves the
+                browser unless you export it yourself.
+              </p>
+              <p className="rec-note">
+                This release shares a still chart: the PNG above is the one to
+                save and send.
+              </p>
             </div>
-          )}
-          {note && (
-            <p role="status" className="mt-3 text-sm">
-              {note}
-            </p>
-          )}
-          <p className="mt-3 text-sm text-inkmuted">
-            This release shares a still chart: the PNG above is the one to
-            save and send.
-          </p>
-        </>
+          </div>
+        </div>
       ) : null}
     </div>
   );
