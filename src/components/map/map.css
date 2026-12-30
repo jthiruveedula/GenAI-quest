@@ -39,9 +39,23 @@
 /* Holds the space a returning visitor's status + CTA will occupy. */
 .gq-hero__reserve { min-height: 9.5rem; }
 .gq-route-section { min-height: 60svh; }
-/* Level 0 sits above the route: reserve its height (about 64rem at its
-   shortest) so the lazy chunk never shifts the route below. */
-.gq-level0-slot { min-height: 64rem; }
+/* Level 0 sits above the route: reserve its loaded height so the lazy
+   chunk never pushes the route down. The station grows as it narrows, so
+   each step covers the tallest layout from its width up to the next one
+   (measured on the production build, plus about 3rem for other fonts).
+   tests/e2e/map-next-objective.spec.ts fails if the content outgrows it. */
+.gq-level0-slot { min-height: 117rem; }
+@media (min-width: 344px) { .gq-level0-slot { min-height: 110rem; } }
+@media (min-width: 360px) { .gq-level0-slot { min-height: 108rem; } }
+@media (min-width: 384px) { .gq-level0-slot { min-height: 103rem; } }
+@media (min-width: 424px) { .gq-level0-slot { min-height: 95rem; } }
+@media (min-width: 480px) { .gq-level0-slot { min-height: 92rem; } }
+@media (min-width: 560px) { .gq-level0-slot { min-height: 87rem; } }
+@media (min-width: 640px) { .gq-level0-slot { min-height: 76rem; } }
+@media (min-width: 760px) { .gq-level0-slot { min-height: 74rem; } }
+@media (min-width: 920px) { .gq-level0-slot { min-height: 72rem; } }
+@media (min-width: 1024px) { .gq-level0-slot { min-height: 69rem; } }
+@media (min-width: 1048px) { .gq-level0-slot { min-height: 68rem; } }
 /* Level 0 field station: night-chart panel, same border as the chart. */
 .gq-station { padding: clamp(1rem, 4vw, 2rem); }
 .gq-hero__status { margin-top: var(--space-4); max-width: 38ch; color: var(--ink-muted); }

@@ -52,3 +52,34 @@ test("a first-time visitor meets Level 0 above the territory route", async ({ pa
   const routeBox = await route.boundingBox();
   expect(zeroBox!.y).toBeLessThan(routeBox!.y);
 });
+
+// The route sits under Level 0, so the reserved slot must be at least as
+// tall as the loaded station, or a reader of the route gets pushed down.
+test.describe("Level 0 reserves its height", () => {
+  // The service worker would serve the chunk past page.route.
+  test.use({ serviceWorkers: "block" });
+
+  for (const width of [320, 360, 390, 430, 640, 768, 1024, 1440]) {
+    test(`the route does not move when Level 0 arrives at ${width}px`, async ({ page }) => {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(/\/LevelZero-[^/]*\.js$/, async (r) => {
+        await held;
+        await r.continue();
+      });
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("");
+
+      const route = page.locator('section[aria-label="The route"]:not([aria-busy])');
+      await expect(page.getByText("Winding up the Sorting Machine")).toBeVisible();
+      await expect(route).toBeAttached();
+      const before = (await route.boundingBox())!.y;
+
+      release();
+      await expect(page.getByText(/characters → [1-9]\d* tokens/)).toBeVisible();
+      expect((await route.boundingBox())!.y).toBe(before);
+    });
+  }
+});
