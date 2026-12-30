@@ -12,7 +12,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseRegisteredLabs, validateAll } from "./lib/content-core.mjs";
+import { parseRegisteredFigures, parseRegisteredLabs, validateAll } from "./lib/content-core.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CONTENT = join(ROOT, "content");
@@ -58,6 +58,17 @@ function loadRegisteredLabs() {
   return parseRegisteredLabs(readFileSync(p, "utf8"));
 }
 
+/**
+ * The figureIds registered in src/components/figures/registry.ts, or
+ * null when the file is missing (figure blocks then warn
+ * figure-registry-unavailable and their figureIds are not checked).
+ */
+function loadRegisteredFigures() {
+  const p = join(ROOT, "src", "components", "figures", "registry.ts");
+  if (!existsSync(p)) return null;
+  return parseRegisteredFigures(readFileSync(p, "utf8"));
+}
+
 let result;
 try {
   const levels = loadLevels();
@@ -68,7 +79,7 @@ try {
       placement: loadOptional("placement.json"),
       levels,
     },
-    { release, registeredLabs: loadRegisteredLabs() },
+    { release, registeredLabs: loadRegisteredLabs(), knownFigures: loadRegisteredFigures() },
   );
   result.levelCount = levels.length;
 } catch (e) {

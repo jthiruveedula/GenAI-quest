@@ -28,6 +28,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { ContentLoadError } from "../components/ErrorBoundary";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
+import { FigurePlate } from "../components/figures/FigurePlate";
 import { useProgress } from "../components/progress-context";
 import {
   getLevel,
@@ -35,7 +36,7 @@ import {
   levelsForWorld,
   loadWorldLevelsAsync,
 } from "../content/loader";
-import type { Level, WorldInfo } from "../content/types";
+import type { ConceptBlock, Level, WorldInfo } from "../content/types";
 import {
   applyActivityToStreak,
   completeLab,
@@ -89,7 +90,8 @@ export default function GameFirstLevelPage() {
 
 function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: string }) {
   const { progress, update, reducedMotion } = useProgress();
-  const [loaded, setLoaded] = useState(false);
+  /* An already-cached world renders at once (no loading flash on revisit). */
+  const [loaded, setLoaded] = useState(() => worldId !== undefined && levelsForWorld(worldId).length > 0);
   const [labState, setLabState] = useState<unknown>(undefined);
   const [sessionPass, setSessionPass] = useState<{ xpAwarded: number } | null>(null);
   const [factsTrail, setFactsTrail] = useState<LabFacts[]>([]);
@@ -247,6 +249,9 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
     formulaBlock && "latex" in formulaBlock && typeof formulaBlock.latex === "string"
       ? formulaBlock.latex
       : undefined;
+  const figureBlocks = level.concept.blocks.filter(
+    (b): b is Extract<ConceptBlock, { kind: "figure" }> => b.kind === "figure",
+  );
 
   /* ---------------------------- handlers ---------------------------- */
 
@@ -351,8 +356,19 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
         )}
       </section>
 
-      {/* Field notes — the teaching text, earned by the play above */}
-      <FieldNotes goals={goals} finalTestAttempted={finalTestAttempted} formulaLatex={formulaLatex} />
+      {/* Field notes — the teaching text, earned by the play above. The
+          concept figures arrive with the dial note, so the dial never
+          hints at the prediction before the call. */}
+      <FieldNotes
+        goals={goals}
+        finalTestAttempted={finalTestAttempted}
+        formulaLatex={formulaLatex}
+        dialFigures={figureBlocks.map((block, i) => (
+          <div key={`${block.figureId}-${i}`} className="mt-3">
+            <FigurePlate block={block} />
+          </div>
+        ))}
+      />
 
       {/* The final test — the same graded challenge, mission-framed */}
       <section aria-labelledby="challenge-title" className="mt-8">

@@ -43,9 +43,9 @@ describe("contrastRatio (WCAG 2.1 relative luminance)", () => {
 });
 
 describe("token pair matrix (M1-3)", () => {
-  it("enumerates the full permitted matrix (both themes + world fills + night-chart scene)", () => {
+  it("enumerates the full permitted matrix (both themes + world fills + night-chart scene + figure plates)", () => {
     expect(pairs.length).toBeGreaterThanOrEqual(60);
-    expect(new Set(pairs.map((p) => p.theme))).toEqual(new Set(["light", "dark", "fills", "scene"]));
+    expect(new Set(pairs.map((p) => p.theme))).toEqual(new Set(["light", "dark", "fills", "scene", "figure plate"]));
     /* The scene is the game-first art direction: its ink, muted, lamp and
      * state colours must be enumerated against both scene surfaces. */
     expect(pairs.filter((p) => p.theme === "scene").length).toBeGreaterThanOrEqual(16);
