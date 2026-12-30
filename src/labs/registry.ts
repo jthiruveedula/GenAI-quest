@@ -136,7 +136,7 @@ export function LazyLab(props: LabProps) {
       fallback: createElement(
         "p",
         { role: "status" },
-        `Loading the ${props.lab.title} lab…`,
+        `Loading the ${props.lab.title.replace(/^The /, "")} lab…`,
       ),
     },
     createElement(Comp as LabComponent, props),

@@ -4,7 +4,9 @@ import {
   resolveTier,
   type CapabilityProbe,
 } from "../../../src/labs/shared/probe";
-import { hasLab, REGISTERED_LAB_TYPES } from "../../../src/labs/registry";
+import { createElement, type ComponentProps } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { hasLab, LazyLab, REGISTERED_LAB_TYPES } from "../../../src/labs/registry";
 
 const gpuProbe: CapabilityProbe = { webgpu: true, wasm: true, online: true };
 const wasmProbe: CapabilityProbe = { webgpu: false, wasm: true, online: true };
@@ -89,5 +91,11 @@ describe("registry", () => {
       const mod = await reg!.load();
       expect(typeof mod.default).toBe("function");
     }
+  });
+
+  it("loading text does not double the article of a \"The ...\" lab title", () => {
+    const props = { lab: { labType: "tokenizer", title: "The Token Bench" } } as ComponentProps<typeof LazyLab>;
+    const html = renderToStaticMarkup(createElement(LazyLab, props));
+    expect(html).toContain("Loading the Token Bench lab…");
   });
 });

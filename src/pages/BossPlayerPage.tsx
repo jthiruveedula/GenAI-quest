@@ -310,7 +310,7 @@ function BossSession({ worldId }: { worldId?: string }) {
 
   const handleOpenerAnswer = (correct: boolean): number => {
     if (!opener) return 0;
-    const tag = openerConceptTag(progressRef.current, levelsForWorld(world.id), opener.sourceLevel);
+    const tag = openerConceptTag(progressRef.current, levelsForWorld(world.id), opener);
     if (tag === null) return 0;
     const outcome = recordOpenerOutcome(progressRef.current, tag, correct, localToday());
     applyNext(outcome.progress);

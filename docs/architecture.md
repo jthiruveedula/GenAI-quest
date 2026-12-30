@@ -244,7 +244,7 @@ Top-level fields (★ = required):
 | `multiple-choice` | `options`, `correctIndex`, `explanation` | Placement + warm-ups only; XP capped by schema (≤ 15) |
 | `structured-output` | `jsonSchema` (embedded), `semanticChecks: {path, op, value}[]` | World 2 schema challenges: output must parse, validate, and satisfy semantic checks |
 
-**Bosses** use `challenge.grader.kind = "state-predicate"` and/or `"set-match"` over a `pipeline-debug` lab with 3–5 planted faults listed in `config.faults[]` (each: `id`, `description` shown only after pass, `sourceLevel` — the level in the same world that taught it; validated: every fault's `sourceLevel` ∈ same world).
+**Bosses** use `challenge.grader.kind = "state-predicate"` and/or `"set-match"` over a `pipeline-debug` lab with 3–5 planted faults listed in `config.faults[]` (each: `id`, `description` shown only after pass, `sourceLevel` — the level in the same world that taught it; validated: every fault's `sourceLevel` ∈ same world). A boss fault report also offers wrong options: ids labelled in the `set-match` grader's `labels` but absent from `expected`. The picker lists every labelled id, validation requires at least one wrong option, and with `allowExtras: false` selecting one fails the report.
 
 **`hints[]`** — `{ tier: 1|2|3, costXp: integer, text }`. Tier 1 = nudge, 2 = worked similar example, 3 = reveal the step (R2 §4). Costs fixed by §7.4, validated.
 

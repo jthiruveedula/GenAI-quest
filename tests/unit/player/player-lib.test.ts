@@ -1,3 +1,4 @@
+import { recordOpenerOutcome } from "../../../src/engine/leitner";
 /**
  * Player pure-logic tests (M1-T8) — the fork-aware structure builder,
  * the lab-config readers, answer-surface helpers, and the forward
@@ -23,6 +24,7 @@ import {
   nextAfterBoss,
   nextAfterLevel,
   openerConceptTag,
+  localToday,
   parseBossFaults,
   parseMastery,
   parseOpener,
@@ -153,13 +155,22 @@ describe("answer-surface helpers", () => {
 describe("openerConceptTag", () => {
   it("is null until the source level's concepts are tracked, then picks a tracked tag", () => {
     const fresh = createFreshProgress(new Date());
-    expect(openerConceptTag(fresh, levels, "w1-l2")).toBeNull();
+    expect(openerConceptTag(fresh, levels, { sourceLevel: "w1-l2" })).toBeNull();
     const seeded = seedLeitnerConcepts(fresh, level("w1-l2").concepts, "2026-12-06");
     // One of the source level's tracked tags, deterministically.
-    const tag = openerConceptTag(seeded, levels, "w1-l2");
+    const tag = openerConceptTag(seeded, levels, { sourceLevel: "w1-l2" });
     expect(level("w1-l2").concepts).toContain(tag);
-    expect(openerConceptTag(seeded, levels, "w1-l2")).toBe(tag);
-    expect(openerConceptTag(seeded, levels, "w1-l5")).toBeNull(); // L5 concepts untracked
+    expect(openerConceptTag(seeded, levels, { sourceLevel: "w1-l2" })).toBe(tag);
+    expect(openerConceptTag(seeded, levels, { sourceLevel: "w1-l5" })).toBeNull(); // L5 concepts untracked
+  });
+
+  it("records against the opener's authored conceptTag, even when a sibling tag is due", () => {
+    const opener = parseOpener(level("w1-l3"))!;
+    const seeded = seedLeitnerConcepts(createFreshProgress(new Date()), level("w1-l2").concepts, "2026-12-06");
+    // `tokens` was just reviewed; its siblings stay overdue.
+    const reviewed = recordOpenerOutcome(seeded, "tokens", true, localToday()).progress;
+    expect(openerConceptTag(reviewed, levels, opener)).toBe("tokens");
+    expect(recordOpenerOutcome(reviewed, "tokens", true, localToday()).xpAwarded).toBe(0);
   });
 });
 

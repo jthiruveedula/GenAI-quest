@@ -265,19 +265,19 @@ export function parsePipelineState(level: Level): PipelineSection[] {
 
 /**
  * Which concept tag an opener outcome records against. One question
- * moves ONE box: among the source level's concept tags, prefer a due
- * one (most overdue first, the engine's own ordering); otherwise the
- * first tracked tag; otherwise null (the engine no-ops untracked
- * concepts, and the player must not invent state). Content authors no
- * per-opener tag, so this deterministic pick is the player's contract
- * — flagged in the T8 report.
+ * moves ONE box: the opener's authored `conceptTag` wins (the engine
+ * no-ops it while untracked). Untagged openers fall back to the source
+ * level's concepts: a due one first (most overdue first, the engine's
+ * own ordering), else the first tracked one, else null (the player
+ * must not invent state).
  */
 export function openerConceptTag(
   p: ProgressV1,
   levels: readonly Level[],
-  sourceLevelId: string,
+  opener: Pick<OpenerConfig, "sourceLevel" | "conceptTag">,
 ): string | null {
-  const source = levels.find((l) => l.id === sourceLevelId);
+  if (opener.conceptTag) return opener.conceptTag;
+  const source = levels.find((l) => l.id === opener.sourceLevel);
   if (!source) return null;
   const tags = source.concepts;
   if (tags.length === 0) return null;
