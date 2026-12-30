@@ -287,3 +287,8 @@
     font-size: 1.6rem;
   }
 }
+
+/* Readouts can carry unbroken machine text (a JSON tool call): let it wrap. */
+.lab-shell :is(.lab-mono-line, .lab-note) {
+  overflow-wrap: anywhere;
+}

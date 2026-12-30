@@ -303,8 +303,15 @@ a.gq-steps-link:hover .gq-steps-node {
   min-height: 44px;
 }
 
+/* The boss page's retrieval opener sits outside the report and the challenge. */
+.gq-boss :is(input:not([type="radio"], [type="checkbox"], [type="range"]), select, button),
+.gq-boss fieldset label {
+  min-height: 44px;
+}
+
 .gq-desk-main button,
-.gq-challenge button {
+.gq-challenge button,
+.gq-boss button {
   min-width: 44px;
 }
 
@@ -337,8 +344,22 @@ a.gq-steps-link:hover .gq-steps-node {
 
 .gq-sources li {
   border-top: 1px solid var(--border);
-  padding: 12px 0;
+  padding-bottom: 4px;
   overflow-wrap: anywhere;
+}
+
+/* The link itself is the target, not just its line of text. */
+.gq-sources a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  vertical-align: middle;
+}
+
+/* The attribution wraps as one piece, not after its dash. */
+.gq-sources li > span {
+  display: inline-block;
 }
 
 /* -------------------------------------------------------------- plate */
@@ -585,6 +606,11 @@ a.gq-steps-link:hover .gq-steps-node {
   mask-image: radial-gradient(ellipse 50% 46% at 50% 50%, #000 68%, transparent 100%);
 }
 
+/* A slow world's motion scale must not stretch the band past a scene. */
+.gq-completion-band .gq-fig-draw {
+  animation-duration: var(--dur-scene);
+}
+
 .gq-completion-body > p {
   text-wrap: balance;
 }
@@ -648,6 +674,7 @@ a.gq-steps-link:hover .gq-steps-node {
 
 .gq-completion-rank p {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 12px;
   margin-top: 4px;

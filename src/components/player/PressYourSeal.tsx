@@ -276,8 +276,10 @@ export function PressYourSeal({
       <p className="font-display text-base font-bold" aria-live="polite">
         {isSet ? "Seal set — this survey is charted." : "Press your seal."}
       </p>
-      {!isSet && (
-        <>
+      {/* The hint keeps its room once the seal sets, so the way onward
+          does not jump up under the learner's pointer. */}
+      {(!isSet || !alreadySet) && (
+        <div className={`flex flex-col items-center gap-2${isSet ? " invisible" : ""}`}>
           <p id={hintId} className="max-w-[420px] text-sm text-inkmuted">
             Press and hold to stamp the survey onto your chart. Your progress is already saved;
             the stamp is yours to make.
@@ -285,7 +287,7 @@ export function PressYourSeal({
           <p className="max-w-[420px] text-xs text-inkmuted">
             A tap works too — it lands as a shorter press.
           </p>
-        </>
+        </div>
       )}
     </div>
   );

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { RANKS } from "../../src/engine/ranks";
 import { PROGRESS_KEY, completeLevelOne } from "./helpers";
 
 /**
@@ -14,17 +15,22 @@ function range(world: number, to: number): Record<string, unknown> {
   return Object.fromEntries(Array.from({ length: to }, (_, i) => [`w${world}-l${i + 1}`, done]));
 }
 
-async function seed(page: Page, bossesPassed: string[], levels: Record<string, unknown>): Promise<void> {
+async function seed(
+  page: Page,
+  bossesPassed: string[],
+  levels: Record<string, unknown>,
+  { lifetimeXp = 0, streak = 0 } = {},
+): Promise<void> {
   const save = JSON.stringify({
     version: 1,
     createdAt: "2026-12-07T00:00:00.000Z",
     updatedAt: "2026-12-07T00:00:00.000Z",
-    xp: 0,
-    lifetimeXp: 0,
+    xp: lifetimeXp,
+    lifetimeXp,
     levels,
     bossesPassed,
     placement: null,
-    streak: { lastActivityDate: "", current: 0, longest: 0, freezesBanked: 0, freezesUsed: [] },
+    streak: { lastActivityDate: streak ? new Date().toLocaleDateString("sv") : "", current: streak, longest: streak, freezesBanked: 0, freezesUsed: [] },
     badges: {},
     hintsUsed: {},
     leitner: {},
@@ -142,4 +148,87 @@ test("answer controls are full touch targets", async ({ page }) => {
   await page.goto("world/world-01/level/w1-l2");
   const answer = page.locator("#survey-challenge").getByRole("spinbutton");
   expect((await answer.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});
+
+test("source links and the boss opener are full touch targets", async ({ page }) => {
+  await seed(page, [], { ...range(1, 8) });
+  await page.goto("world/world-01/level/w1-l2");
+  const links = page.locator(".gq-sources a");
+  await expect(links.first()).toBeVisible();
+  for (const link of await links.all()) {
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await page.goto("world/world-01/boss");
+  const answer = page.locator(".gq-boss-prose").getByRole("spinbutton");
+  expect((await answer.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});
+
+/** The levels with the longest titles, lab readouts or route labels. */
+const CROWDED = [
+  "world/world-01/level/w1-l2",
+  "world/world-02/level/w2-l3",
+  "world/world-04/level/w4-l2",
+  "world/world-06/level/w6-l1",
+];
+
+for (const theme of ["light", "dark"] as const) {
+  test(`nothing scrolls sideways from 320 to 1440 wide: ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    const all = Object.assign({}, ...[1, 2, 3, 4, 5, 6].map((w) => range(w, 9)));
+    await seed(page, ["world-01", "world-02", "world-03", "world-04", "world-05"], all);
+    for (const url of CROWDED) {
+      await page.goto(url);
+      await expect(page.locator(".lab-shell")).toBeVisible();
+      for (const width of [320, 390, 768, 1024, 1200, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect.poll(() => sidewaysScroll(page), { message: `${url} at ${width}` }).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+}
+
+/** Plays waypoint 1 from the seeded record through to the completion plate. */
+async function passFirstWaypoint(page: Page): Promise<void> {
+  await page.goto("world/world-01/level/w1-l1");
+  const gate = page.locator('section[aria-label="Predict before you play"]');
+  await gate.locator('input[type="radio"]').first().check();
+  await gate.getByRole("button", { name: "Commit your call" }).click();
+  await page.locator("#tok-text").fill("The cat sat down.");
+  await expect(page.getByText("Lab charted ✓")).toBeVisible();
+  await page.getByLabel("Answer in probability").fill("0.1");
+  await page.getByRole("button", { name: "Submit survey" }).click();
+  await expect(page.locator("#survey-charted")).toBeVisible();
+}
+
+RANKS.forEach((rank, i) => {
+  test(`the completion plate fits a phone at rank ${rank.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.emulateMedia({ colorScheme: i % 2 ? "dark" : "light" });
+    await seed(page, [], {}, { lifetimeXp: rank.minLifetimeXp, streak: 9999 });
+    await passFirstWaypoint(page);
+    const next = RANKS[i + 1];
+    await expect(page.locator(".gq-completion-rank")).toContainText(next ? `to ${next.name}` : "top rank");
+    expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);
+  });
+});
+
+test("setting the seal moves nothing and the band settles within a scene", async ({ page }) => {
+  await seed(page, [], {});
+  await passFirstWaypoint(page);
+  const longest = await page.evaluate(() =>
+    Math.max(
+      0,
+      ...document
+        .querySelector(".gq-completion")!
+        .getAnimations({ subtree: true })
+        .map((a) => Number(a.effect!.getComputedTiming().endTime)),
+    ),
+  );
+  expect(longest).toBeLessThanOrEqual(560);
+  const onward = page.locator(".gq-completion-actions .gq-button-primary");
+  const position = () => onward.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  const before = await position();
+  await page.getByRole("button", { name: "Press your seal" }).press("Enter");
+  await expect(page.locator('[data-seal-state="set"]')).toBeVisible();
+  expect(await position()).toBeCloseTo(before, 0);
 });
