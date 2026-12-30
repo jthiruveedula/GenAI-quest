@@ -112,7 +112,7 @@ npm run check:all       # lint + typecheck + validate + test + build + size
 
 ## Contributing
 
-Contributions are welcome — especially content corrections with a primary source attached. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for the gate list and the content rules CI enforces, and [`docs/authoring-guide.md`](docs/authoring-guide.md) if you want to write a level.
+Contributions are welcome — especially content corrections with a primary source attached. Read [`CONTRIBUTING.md`](.github/CONTRIBUTING.md) for the gate list and the content rules CI enforces, and [`docs/authoring-guide.md`](docs/authoring-guide.md) if you want to write a level.
 
 ## License
 

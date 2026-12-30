@@ -17,7 +17,7 @@ import { defineConfig, devices } from "@playwright/test";
  * - the golden path uses real interactions end to end.
  */
 export default defineConfig({
-  testDir: "./tests/e2e",
+  testDir: "./e2e",
   timeout: 90_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
