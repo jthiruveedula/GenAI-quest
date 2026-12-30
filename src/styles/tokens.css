@@ -207,6 +207,8 @@
 
 html {
   scroll-behavior: smooth;
+  /* Anchors and focus scrolls stop below the sticky masthead. */
+  scroll-padding-top: var(--header-h);
 }
 
 body {
@@ -245,7 +247,7 @@ body {
  * in the UPPER THIRD of the frame, clear of the sticky header. The
  * offset lives here, in CSS — no JS measures or eases scroll. */
 .gq-map-anchor {
-  scroll-margin-top: 30vh;
+  scroll-margin-top: calc(30vh - var(--header-h));
 }
 
 /* ------------------------------------------------------------------ */

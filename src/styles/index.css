@@ -173,6 +173,9 @@
   white-space: nowrap;
   color: var(--ink-muted);
 }
+/* The row is the link's height, so an outer ring would leave the viewport:
+ * the ring is drawn inside the box. */
+.gq-mast__nav a:focus-visible { outline-offset: -2px; box-shadow: inset 0 0 0 2px var(--focus); }
 .gq-mast__nav a:hover { color: var(--ink); border-bottom-color: var(--border-strong); }
 .gq-mast__nav a[aria-current="page"] {
   color: var(--ink);
@@ -273,8 +276,7 @@
  * and the log drops the words its aria-label still says. */
 @media (max-width: 699.98px) {
   .gq-mast__wordrank,
-  .gq-mast__logword,
-  .gq-mast__days { display: none; }
+  .gq-mast__logword { display: none; }
 }
 @media (max-width: 359.98px) {
   .gq-mast__grand { display: none; }

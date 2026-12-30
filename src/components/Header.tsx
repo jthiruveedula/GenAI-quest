@@ -164,8 +164,7 @@ export function Header() {
           </span>
           {streak.freezesBanked > 0 && (
             <span title="Weather days (streak freezes) banked — earned, never sold">
-              {streak.freezesBanked} weather
-              <span className="gq-mast__days"> day{streak.freezesBanked === 1 ? "" : "s"}</span>
+              {streak.freezesBanked} weather day{streak.freezesBanked === 1 ? "" : "s"}
             </span>
           )}
         </div>
