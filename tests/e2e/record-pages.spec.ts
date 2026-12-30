@@ -144,3 +144,72 @@ test("the not-found sheet leads back to the Atlas", async ({ page }) => {
   await page.getByRole("link", { name: "Return to the Atlas" }).click();
   await expect(page).toHaveURL(/\/GenAI-quest\/$/);
 });
+
+for (const width of [320, 390, 1440]) {
+  for (const route of ["placement", "profile"]) {
+    test(`${route} loads without layout shift at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.addInitScript(() => {
+        const w = window as unknown as { cls: number };
+        w.cls = 0;
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            const shift = entry as unknown as { value: number; hadRecentInput: boolean };
+            if (!shift.hadRecentInput) w.cls += shift.value;
+          }
+        }).observe({ type: "layout-shift", buffered: true });
+      });
+      await page.goto(route);
+      await expect(page.locator("main .gq-section").first()).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      const cls = await page.evaluate(() => (window as unknown as { cls: number }).cls);
+      expect(cls).toBeLessThan(0.1);
+    });
+  }
+}
+
+test("survey seals stay inside their plots at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await seedFirstTerritory(page);
+  await page.goto("profile");
+  await expect(page.locator(".rec-pair").first()).toBeVisible();
+  const spilled = await page.locator(".rec-pair").evaluateAll((pairs) =>
+    pairs.filter((pair) => {
+      const bounds = pair.getBoundingClientRect();
+      const boxes = [...pair.querySelectorAll(".rec-stamp, .rec-mono")].map((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return el.matches(".rec-mono") ? range.getBoundingClientRect() : el.getBoundingClientRect();
+      });
+      const outside = boxes.some((b) => b.left < bounds.left - 0.5 || b.right > bounds.right + 0.5);
+      const overlap = boxes.some((a, i) =>
+        boxes.slice(i + 1).some(
+          (b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom,
+        ),
+      );
+      return outside || overlap;
+    }).length,
+  );
+  expect(spilled).toBe(0);
+});
+
+test("an exported save file imports back after a reset", async ({ page }, testInfo) => {
+  await seedFirstTerritory(page);
+  await page.goto("profile");
+  const lifetime = () =>
+    page.evaluate(
+      (key) => JSON.parse(localStorage.getItem(key) ?? "{}").lifetimeXp as number,
+      PROGRESS_KEY,
+    );
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export progress file" }).click();
+  const file = testInfo.outputPath("progress.json");
+  await (await download).saveAs(file);
+
+  await page.getByRole("button", { name: "Reset progress…" }).click();
+  await page.locator(".rec-btn--confirm").click();
+  await expect.poll(lifetime).toBe(0);
+
+  await page.getByLabel("Choose a progress file to import").setInputFiles(file);
+  await expect.poll(lifetime).toBe(640);
+});

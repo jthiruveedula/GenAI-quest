@@ -65,7 +65,8 @@ export default function PlacementPage() {
           Five Gatekeeper trials plus a short screen of questions — about 8
           minutes. Placement is performance, never pure recall: you will work
           the tokenizer, set a decoding station, pick the chunks that answer a
-          question, order an agent's trace, and price a feature.
+          question, order an agent's trace, and price a feature. You can stop anytime;
+          partial results place you at the last boundary you proved.
         </p>
       </PageHead>
 
@@ -142,10 +143,6 @@ export default function PlacementPage() {
             <h2 id="placement-itinerary" className="rec-h2">
               The itinerary
             </h2>
-            <p className="rec-note">
-              You can stop anytime; partial results place you at the last
-              boundary you proved.
-            </p>
           </div>
           <div className="rec-main">
             {available ? (
@@ -211,17 +208,21 @@ export default function PlacementPage() {
         </section>
       )}
 
-      <div className="gq-section border-t border-[var(--border)]">
-        <div />
-        <div className="rec-main">
-          <p className="rec-prose text-inkmuted">
-            The skip is not final until the boss falls: placed worlds show as
-            "Placed — Gatekeeper unchallenged" until you pass their boss cold,
-            which stamps the territory fully charted. Failing costs nothing —
-            the world simply opens for normal play.
-          </p>
+      {/* Only once the chart is in: rendered above a loading line it would be
+          pushed down by whatever loads (layout shift). */}
+      {levelsLoaded && (
+        <div className="gq-section border-t border-[var(--border)]">
+          <div />
+          <div className="rec-main">
+            <p className="rec-prose text-inkmuted">
+              The skip is not final until the boss falls: placed worlds show as
+              "Placed — Gatekeeper unchallenged" until you pass their boss cold,
+              which stamps the territory fully charted. Failing costs nothing —
+              the world simply opens for normal play.
+            </p>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

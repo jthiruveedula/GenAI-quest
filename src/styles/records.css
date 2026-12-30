@@ -184,6 +184,7 @@
     border-block: 1px solid var(--border-strong);
   }
   .rec-plot {
+    container-type: inline-size;
     padding: 1.125rem 0.25rem;
     outline: 1px solid var(--border);
   }
@@ -197,6 +198,10 @@
     text-wrap: balance;
   }
   .rec-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: 0.25rem; }
+  /* Too narrow for two stamps and their dates side by side (320px phones). */
+  @container (max-width: 9.5rem) {
+    .rec-pair { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  }
   .rec-seal {
     display: flex;
     flex-direction: column;

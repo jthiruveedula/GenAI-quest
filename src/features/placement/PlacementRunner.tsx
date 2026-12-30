@@ -208,7 +208,7 @@ export function PlacementRunner({
                 <ViewTransitionLink
                   to={`/world/${verdict.challengeWorld}/boss`}
                   onClick={applyResult}
-                  className="inline-flex min-h-11 items-center rounded-[var(--radius-card)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-brand)]"
+                  className="rec-btn rec-btn--primary"
                 >
                   Challenge the{" "}
                   {worldTitle(verdict.challengeWorld).replace(/^the\s+/i, "")} Gatekeeper
@@ -218,7 +218,7 @@ export function PlacementRunner({
                 <ViewTransitionLink
                   to={`/world/${verdict.recommendedWorld}`}
                   onClick={applyResult}
-                  className="inline-flex min-h-11 items-center rounded-[var(--radius-card)] border border-[var(--border)] px-4 text-sm"
+                  className="rec-btn"
                 >
                   Start at {worldTitle(verdict.recommendedWorld)}
                 </ViewTransitionLink>
@@ -226,7 +226,7 @@ export function PlacementRunner({
               <button
                 type="button"
                 onClick={onRestart}
-                className="min-h-11 rounded-[var(--radius-card)] border border-[var(--border)] px-4 text-sm"
+                className="rec-btn"
               >
                 Retake the survey
               </button>
@@ -242,7 +242,7 @@ export function PlacementRunner({
           <button
             type="button"
             onClick={onRestart}
-            className="mt-4 min-h-11 rounded-[var(--radius-card)] border border-[var(--border)] px-4 text-sm"
+            className="rec-btn mt-4"
           >
             Start the survey
           </button>
@@ -318,14 +318,14 @@ export function PlacementRunner({
             type="button"
             disabled={!isFiled}
             onClick={advance}
-            className="min-h-11 rounded-[var(--radius-card)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-brand)] disabled:opacity-40"
+            className="rec-btn rec-btn--primary"
           >
             {isLast ? "File the survey" : "Next"}
           </button>
           <button
             type="button"
             onClick={() => setPhase("done")}
-            className="min-h-11 rounded-[var(--radius-card)] border border-[var(--border)] px-4 text-sm"
+            className="rec-btn"
           >
             Stop the survey here
           </button>
