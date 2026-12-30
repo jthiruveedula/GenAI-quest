@@ -32,6 +32,13 @@ describe("recordPrediction", () => {
     const p0 = createInitialProgress(NOW);
     expect(recordPrediction(p0, "w1-l1", Number.NaN, true)).toBe(p0);
   });
+
+  it("never writes a key that could reach an object prototype", () => {
+    const p0 = createInitialProgress(NOW);
+    for (const id of ["__proto__", "constructor", "prototype"]) {
+      expect(recordPrediction(p0, id, 0, true)).toBe(p0);
+    }
+  });
 });
 
 describe("normalizeProgress — prediction fill/repair (§6.4)", () => {

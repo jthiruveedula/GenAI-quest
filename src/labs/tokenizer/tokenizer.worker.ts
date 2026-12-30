@@ -4,22 +4,23 @@
  * Keeps all of it off the main thread so typing in the lab never janks.
  */
 import type { Tokenizer } from "@huggingface/tokenizers";
+import { tokenizerFileFor, type RealTokenizerKind } from "./tokenizerFiles";
 import type { WorkerRequest, WorkerResponse } from "./worker-protocol";
 
-const loaded = new Map<string, Promise<Tokenizer>>();
+const loaded = new Map<RealTokenizerKind, Promise<Tokenizer>>();
 
-function load(url: string): Promise<Tokenizer> {
-  let p = loaded.get(url);
+function load(kind: RealTokenizerKind): Promise<Tokenizer> {
+  let p = loaded.get(kind);
   if (!p) {
     p = (async () => {
-      const res = await fetch(url);
+      const res = await fetch(tokenizerFileFor(kind));
       if (!res.ok) throw new Error(`tokenizer file fetch failed: ${res.status}`);
       const json = (await res.json()) as object;
       const { Tokenizer: TokenizerCtor } = await import("@huggingface/tokenizers");
       return new TokenizerCtor(json, {});
     })();
-    p.catch(() => loaded.delete(url));
-    loaded.set(url, p);
+    p.catch(() => loaded.delete(kind));
+    loaded.set(kind, p);
   }
   return p;
 }
@@ -30,10 +31,12 @@ const scope = self as unknown as {
 };
 
 scope.onmessage = (e) => {
-  const { id, op, url, text } = e.data;
+  // Messages from the page that owns this worker carry an empty origin.
+  if (e.origin !== "" && e.origin !== self.location.origin) return;
+  const { id, op, kind, text } = e.data;
   void (async () => {
     try {
-      const tokenizer = await load(url);
+      const tokenizer = await load(kind);
       if (op === "load") {
         scope.postMessage({ id, ok: true });
         return;

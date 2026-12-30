@@ -1,10 +1,11 @@
 /** Message protocol between tokenizerEngine (main thread) and tokenizer.worker.ts. */
+import type { RealTokenizerKind } from "./tokenizerFiles";
 
 export interface WorkerRequest {
   id: number;
   op: "load" | "encode";
-  /** Absolute tokenizer JSON url (resolved against BASE_URL on the main thread). */
-  url: string;
+  /** Which shipped tokenizer to use; the worker maps the name to its file. */
+  kind: RealTokenizerKind;
   /** Required for "encode". */
   text?: string;
 }

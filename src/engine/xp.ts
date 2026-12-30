@@ -17,7 +17,7 @@
  * All functions are pure: inputs are never mutated.
  */
 
-import { MAX_XP } from "../storage/progress";
+import { MAX_XP, isSlugKey } from "../storage/progress";
 import type { LevelId, LevelState, ProgressV1, WorldId } from "../storage/progress";
 import type { GradeResult } from "../graders/types";
 import { earnFreeze } from "./streak";
@@ -78,6 +78,8 @@ export function recordPrediction(
 }
 
 function withLevel(p: ProgressV1, levelId: LevelId, state: LevelState): ProgressV1 {
+  // Same slug allowlist the save loader applies to keys.
+  if (!isSlugKey(levelId)) return p;
   return { ...p, levels: { ...p.levels, [levelId]: state } };
 }
 

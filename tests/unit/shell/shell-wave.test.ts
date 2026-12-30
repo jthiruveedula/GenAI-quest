@@ -239,11 +239,11 @@ describe("tokenizer delivery (T9 follow-up; perf Finding 1 policy)", () => {
     expect(config).toContain("tokenizer\\/.+\\.json");
   });
 
-  it("the engine resolves them against the app base path", () => {
-    const engine = read("src/labs/tokenizer/tokenizerEngine.ts");
-    expect(engine).toContain("import.meta.env.BASE_URL");
-    expect(engine).toContain("tokenizer/gpt2-tokenizer.json");
-    expect(engine).not.toContain("./assets/");
+  it("they are resolved against the app base path", () => {
+    const files = read("src/labs/tokenizer/tokenizerFiles.ts");
+    expect(files).toContain("import.meta.env.BASE_URL");
+    expect(files).toContain("tokenizer/gpt2-tokenizer.json");
+    expect(files).not.toContain("./assets/");
   });
 });
 
