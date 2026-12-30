@@ -18,9 +18,9 @@ describe('repo hygiene', () => {
     // A cold ESLint config load can exceed the 5s default on a busy runner.
   }, 30_000);
 
-  it('REBUILD.md points at the archived, clearly historical brief', () => {
+  it('the rebuild checklist points at the archived, clearly historical brief', () => {
     const path = 'docs/history/rebuild-brief-mac-claude.md';
-    expect(readFileSync('REBUILD.md', 'utf8')).toContain(path);
+    expect(readFileSync('docs/history/rebuild-checklist.md', 'utf8')).toContain(path);
     expect(existsSync(path)).toBe(true);
     expect(readFileSync(path, 'utf8').split('\n')[0]).toContain('Historical, not instructions');
   });

@@ -90,7 +90,7 @@ jobs:
 
   e2e:
     name: Playwright smoke (${{ matrix.project }})
-    # Playwright builds and serves the site itself (playwright.config.ts), so
+    # Playwright builds and serves the site itself (tests/playwright.config.ts), so
     # this does not wait for the build job. Deploy still needs both.
     runs-on: ${{ (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')) && vars.RUNNER_WEB || 'ubuntu-latest' }}
     strategy:
@@ -106,7 +106,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       # Playwright runs against `vite preview` of the built artifact
-      # (§12): playwright.config.ts's webServer builds and previews
+      # (§12): tests/playwright.config.ts's webServer builds and previews
       # itself, so no separate build step is needed here.
       - run: npm run test:e2e -- --project=${{ matrix.project }}
 

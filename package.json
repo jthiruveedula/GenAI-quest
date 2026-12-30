@@ -42,7 +42,7 @@
     "size": "size-limit",
     "test": "vitest run --passWithNoTests",
     "test:unit": "vitest run --passWithNoTests",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --config tests/playwright.config.ts",
     "typecheck": "tsc -b",
     "validate": "node scripts/validate-content.mjs",
     "check-contrast": "node scripts/check-contrast.mjs",
@@ -50,6 +50,29 @@
   },
   "type": "module",
   "version": "1.5.1",
+  "size-limit": [
+    {
+      "name": "Entry JS + vendor chunks (gz, total)",
+      "path": [
+        "dist/assets/index-*.js",
+        "dist/assets/vendor-*.js"
+      ],
+      "limit": "200 KB",
+      "gzip": true
+    },
+    {
+      "name": "Entry CSS (gz) — architecture §9.3",
+      "path": "dist/assets/index-*.css",
+      "limit": "30 KB",
+      "gzip": true
+    },
+    {
+      "name": "Lazy chunks JS (gz, aggregate)",
+      "path": "dist/assets/!(index|vendor-)*.js",
+      "limit": "400 KB",
+      "gzip": true
+    }
+  ],
   "overrides": {
     "@babel/plugin-transform-runtime": "^7.29.0"
   }

@@ -163,9 +163,9 @@ GenAI-quest/
 │  └─ …
 ├─ index.html                     # decode script (§3) + root div
 ├─ vite.config.ts                 # base, PWA plugin, manualChunks (§9)
-├─ .size-limit.json               # performance budget (§9)
-├─ package.json  tsconfig.json  eslint.config.*  vitest.config.ts  playwright.config.ts
-├─ README.md  CONTRIBUTING.md  LICENSE (MIT)
+├─ package.json                   # scripts, dependencies, performance budget (§9)
+├─ tsconfig*.json  eslint.config.js  sonar-project.properties
+├─ README.md  LICENSE (MIT)        # CONTRIBUTING.md is in .github/
 ```
 
 Ownership rule that makes the layout worktree-safe: **a directory is owned by exactly one task at a time** (§16). Shared seams (`graders/types.ts`, `labs/registry.ts`, `content/loader.ts`, `engine/index.ts`) are frozen by their owning task before dependent tasks start; dependents import, never edit.
