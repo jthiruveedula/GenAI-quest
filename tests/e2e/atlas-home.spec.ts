@@ -9,8 +9,8 @@ import { PROGRESS_KEY } from "./helpers";
  * returning visitor's reload does not move the page under them.
  */
 
-async function seed(page: Page): Promise<void> {
-  const ids = [..."12345678"].map((n) => `w1-l${n}`);
+async function seed(page: Page, labs = 8): Promise<void> {
+  const ids = [..."12345678"].slice(0, labs).map((n) => `w1-l${n}`);
   const save = ids.reduce(
     (p, id) => completeLab(p, id, 1).progress,
     createFreshProgress(new Date("2026-12-07T00:00:00.000Z")),
@@ -18,7 +18,7 @@ async function seed(page: Page): Promise<void> {
   for (const id of ids) {
     save.levels[id] = { ...save.levels[id], challengePassed: true, status: "completed" };
   }
-  save.bossesPassed = ["world-01"];
+  if (labs === 8) save.bossesPassed = ["world-01"];
   await page.addInitScript(
     ([key, value]) => window.localStorage.setItem(key, value),
     [PROGRESS_KEY, JSON.stringify(save)],
@@ -97,6 +97,41 @@ test("nothing on the plate moves under reduced motion", async ({ page }) => {
   const first = await plate.screenshot();
   await page.waitForTimeout(1000);
   expect((await plate.screenshot()).equals(first)).toBe(true);
+});
+
+// Heights of the previous home page (a chart over one route list) at 390 wide,
+// measured with the same saves. The gazetteer must not make a phone scroll more.
+for (const [name, labs, ceiling] of [
+  ["a fresh save", 0, 5050],
+  ["one lab", 1, 3402],
+  ["an open gate", 7, 3316],
+  ["World 1 passed", 8, 3642],
+] as const) {
+  test(`the phone page is no taller than before with ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    if (labs > 0) await seed(page, labs);
+    await page.goto("");
+    await expect(page.getByRole("link", { name: /^Waypoint 1: / }).first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    expect(height).toBeLessThanOrEqual(ceiling);
+  });
+}
+
+test("the learner's territory is drawn larger than the others", async ({ page }) => {
+  await seed(page);
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("");
+    const art = (state: string) =>
+      page.locator(`.gq-gz__row[data-state="${state}"] .gq-gz__art svg`).first();
+    const current = (await art("current").boundingBox())!.height;
+    for (const state of ["charted", "locked"]) {
+      expect(current, `${width}px over ${state}`).toBeGreaterThan(
+        (await art(state).boundingBox())!.height,
+      );
+    }
+  }
 });
 
 test("the home page never scrolls sideways", async ({ page }) => {

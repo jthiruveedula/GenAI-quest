@@ -114,8 +114,9 @@
 
   .gq-atlas__cart .gq-cta {
     margin-top: 1.2cqw;
-    padding: 0.5rem 0.9rem;
-    font-size: min(0.9rem, 1.4cqw);
+    padding: 0.5rem 0.75rem;
+    /* The main button keeps body text size however narrow the plate is. */
+    font-size: 1rem;
     line-height: 1.35;
   }
 
@@ -288,7 +289,8 @@
   color: var(--accent);
 }
 
-[data-pending] {
+.gq-gz [data-pending],
+.gq-atlas-placement[data-pending] {
   visibility: hidden;
 }
 
@@ -610,5 +612,107 @@ a.gq-gz__disc:hover::before { border-color: var(--ink); }
   }
 
   .gq-gz__row .gq-gz__art svg { height: 13rem; }
+  /* The territory the learner is in is drawn largest. */
+  .gq-gz__row[data-state="current"] .gq-gz__art svg { height: 14.5rem; }
   .gq-gz__row[data-state="locked"] .gq-gz__art svg { height: 10rem; }
+}
+
+/* ---------- Phones ---------- */
+
+/* Every territory lists its waypoints, so the rows are set tight: the page
+   stays no taller than the route list it replaced. */
+@media (max-width: 43.99rem) {
+  .gq-atlas__cart {
+    padding-top: var(--space-4);
+  }
+
+  .gq-atlas__cart .gq-hero__status,
+  .gq-atlas__cart .gq-cta {
+    margin-top: var(--space-3);
+  }
+
+  .gq-atlas__here {
+    padding-block: 0 var(--space-3);
+  }
+
+  .gq-atlas__here svg {
+    height: 5.5rem;
+  }
+
+  .gq-brief {
+    gap: var(--space-1);
+    padding-block: var(--space-4) var(--space-3);
+  }
+
+  .gq-atlas-placement {
+    margin-top: var(--space-3);
+  }
+
+  .gq-gz__row {
+    padding-block: 0.375rem;
+  }
+
+  .gq-gz__art {
+    width: 4.5rem;
+    padding-block: 2px;
+  }
+
+  .gq-gz__art svg {
+    height: 3rem;
+  }
+
+  /* The learner's territory gets the larger drawing, between inked rules. */
+  .gq-gz__row[data-state="current"] .gq-gz__art {
+    width: 6rem;
+    border-block: 2px solid var(--gz-ink);
+  }
+
+  .gq-gz__row[data-state="current"] .gq-gz__art svg {
+    height: 3.75rem;
+  }
+
+  .gq-gz__state {
+    display: inline;
+  }
+
+  .gq-gz__state::before {
+    content: "· ";
+  }
+
+  .gq-gz__name {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+
+  .gq-gz__question {
+    line-height: 1.25;
+  }
+
+  .gq-gz__body .gq-gz__subtitle {
+    margin-top: 0;
+    line-height: 1.4;
+  }
+
+  .gq-gz__ways {
+    margin-top: 0.125rem;
+  }
+
+  .gq-gz__body .gq-gz__next {
+    margin-top: 0;
+  }
+
+  .gq-gz__body .gq-gz__note {
+    margin-top: var(--space-1);
+    line-height: 1.35;
+  }
+
+  .gq-gz__gate {
+    margin-top: 0;
+    padding-block: 0.125rem 0;
+    line-height: 1.3;
+  }
+
+  .gq-gz__body .gq-gz__gate-line {
+    line-height: 1.4;
+  }
 }
