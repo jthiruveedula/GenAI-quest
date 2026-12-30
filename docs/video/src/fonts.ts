@@ -2,7 +2,7 @@ import {useEffect, useState} from 'react';
 import {continueRender, delayRender, staticFile} from 'remotion';
 
 /**
- * Loads the local Space Grotesk Variable font (video/public/fonts — copied
+ * Loads the local Space Grotesk Variable font (docs/video/public/fonts — copied
  * from the app's @fontsource-variable package; no network at render time,
  * per remotion-plan §5 determinism). Falls back to the system stack if the
  * face fails to load, and never blocks a render indefinitely.

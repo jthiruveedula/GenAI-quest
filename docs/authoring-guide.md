@@ -1,6 +1,6 @@
 # Authoring Guide — writing a GenAI Quest level
 
-A level is **one JSON file**. No code changes, no build-step edits: if the file validates, the game can serve it. This guide walks the schema (`schemas/level.schema.json`), the house rules the validator enforces, and a minimal worked example you can copy.
+A level is **one JSON file**. No code changes, no build-step edits: if the file validates, the game can serve it. This guide walks the schema (`content/schemas/level.schema.json`), the house rules the validator enforces, and a minimal worked example you can copy.
 
 ## Where files live
 

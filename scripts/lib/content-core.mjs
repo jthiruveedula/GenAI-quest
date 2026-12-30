@@ -3,7 +3,7 @@
  *
  * Two layers, shared by the CLI (scripts/validate-content.mjs) and the
  * Vitest content-invariant suite (tests/unit/content/):
- *   1. AJV against schemas/*.schema.json (draft-07 subset — see the note
+ *   1. AJV against content/schemas/*.schema.json (draft-07 subset — see the note
  *      in level.schema.json on why not 2020-12).
  *   2. Custom cross-file rules from §5.4, each with a stable rule id.
  *
@@ -30,7 +30,7 @@ try {
   Ajv = null;
 }
 
-const SCHEMA_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "schemas");
+const SCHEMA_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "content", "schemas");
 
 export const WORLD_IDS = ["world-01", "world-02", "world-03", "world-04", "world-05", "world-06"];
 /**

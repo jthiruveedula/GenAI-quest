@@ -104,6 +104,7 @@ GenAI-quest/
 ├─ content/                       # ★ data, not code — adding a level = adding a file here
 │  ├─ worlds.json                 # world index: ids, titles, order, boss ids
 │  ├─ placement.json              # placement quiz items + scoring bands
+│  ├─ schemas/                    # JSON Schema files — §5
 │  ├─ prices.json                 # cost-lab price table, every row has verifiedOn
 │  └─ worlds/
 │     ├─ world-01-foundations/    # 01-what-a-language-model-is.json … 08-*.json, boss.json
@@ -112,8 +113,6 @@ GenAI-quest/
 │     ├─ world-04-agents/
 │     ├─ world-05-production/
 │     └─ world-06-advanced/
-├─ schemas/
-│  └─ level.schema.json           # JSON Schema (draft 2020-12) — §5
 ├─ scripts/
 │  ├─ validate-content.mjs        # schema + cross-file rules — §5.4
 │  └─ check-links.mjs             # goDeeper + prices link/date check (CI)
@@ -164,7 +163,7 @@ GenAI-quest/
 ├─ index.html                     # decode script (§3) + root div
 ├─ vite.config.ts                 # base, PWA plugin, manualChunks (§9)
 ├─ package.json                   # scripts, dependencies, performance budget (§9)
-├─ tsconfig*.json  eslint.config.js  sonar-project.properties
+├─ tsconfig*.json  eslint.config.js
 ├─ README.md  LICENSE (MIT)        # CONTRIBUTING.md is in .github/
 ```
 
@@ -254,7 +253,7 @@ Top-level fields (★ = required):
 
 Two layers, both run in `npm run validate` and CI, and as a prebuild hook:
 
-1. **AJV** against `schemas/level.schema.json` (+ `worlds.json`, `placement.json`, `prices.json` schemas).
+1. **AJV** against `content/schemas/level.schema.json` (+ `worlds.json`, `placement.json`, `prices.json` schemas).
 2. **Custom cross-file rules:** unique ids/slugs; folder ↔ `worldId`; prerequisite graph acyclic and same-or-earlier-world only (except boss-skip, which is an engine rule, not a content edge); boss is max `order` per world; every boss fault's `sourceLevel` in-world; `difficulty` non-decreasing per world; XP totals per §7; `goDeeper` status/date rules above; `factCheck.status` gate for release builds; every `labType` has a registered lab component (checked against `src/labs/registry.ts` export list); every `figureId` exists. Failures print `file → field → rule` and exit non-zero.
 
 Vitest also runs a content-invariant suite over the real content (same rules, as tests) so `npm test` alone catches content breakage.
@@ -590,7 +589,7 @@ World 1 = 8 levels + boss from R3 (`w1-l1`…`w1-l8`, `w1-boss`), all `status:"p
 | M1-T2 Storage module | Builder B (core) | `src/storage/**`, `tests/unit/storage/**` | T1 (tooling) | API of §6.3 implemented; migration registry + v0→v1 fixture test; corrupt-save quarantine + backup fallback tested; ESLint rule proves no other file touches `localStorage`; quota/private-mode failure returns `SaveResult`, never throws |
 | M1-T3 Game engine | Builder B (core) | `src/engine/**`, `tests/unit/engine/**` | T2 (save shape) | XP/ranks/unlock/streak-freeze/hints/badges per §7, all pure + unit-tested incl. boss-skip, freeze boundary dates, hint XP-waiver; rank derived from `lifetimeXp` only |
 | M1-T4 Graders | Builder C (core) | `src/graders/**`, `tests/unit/graders/**` | — (spec §5.3) | All 6 `GraderSpec` kinds implemented as pure functions; pass/fail/tolerance/boundary tests per kind; seeded-RNG only; no network/model imports (lint-enforced) |
-| M1-T5 Content schema & validation | Builder C (content infra) | `schemas/**`, `scripts/**`, `src/content/**`, `content/worlds.json`, `content/prices.json` (seed), `tests/unit/content/**` | T4 (grader kinds frozen) | `npm run validate` passes valid fixtures and fails each §5.4 rule with a targeted negative fixture; loader returns levels sorted by world/order; `unconfirmed` goDeeper in a published level fails validation |
+| M1-T5 Content schema & validation | Builder C (content infra) | `content/schemas/**`, `scripts/**`, `src/content/**`, `content/worlds.json`, `content/prices.json` (seed), `tests/unit/content/**` | T4 (grader kinds frozen) | `npm run validate` passes valid fixtures and fails each §5.4 rule with a targeted negative fixture; loader returns levels sorted by world/order; `unconfirmed` goDeeper in a published level fails validation |
 | M1-T6 World 1 content | Content builder W1 | `content/worlds/world-01-foundations/**`, `content/placement.json` | T5 (schema frozen) | 8 levels + boss, all `published`, objectives/claims from R3 World 1; lab-first structure (a `tryIt` block in the first 3 blocks of every level); boss = "The Broken Chatbot Budget", 3 planted faults each mapped to a `sourceLevel` in-world; validation green; `factCheck.status` honestly `pending` until R-Fact signs off |
 | M1-T7 App shell, routing, theme, PWA UI | Builder A (shell) | `src/main.tsx`, `src/App.tsx`, `src/routes/**`, `src/styles/**`, `src/components/**` | T1, T3 | All §3 routes render (level routes may stub to T8's player); light/dark/system themes via CSS vars; SW update **prompt** (not auto) wired; install-prompt card (§8.3.1) present; reduced-motion honoured from OS + setting; entry chunk ≤ 200 KB gz |
 | M1-T8 Level player & map | Builder D (features) | `src/features/level/**`, `src/features/map/**` | T3, T5, T7 (shell seams) | Map renders 6 worlds (2–6 locked with boss-unlock explanation), skill-tree edges from `prerequisites`; player renders all concept block kinds, hint purchase flow (§7.4), challenge submit → grader → engine → storage end-to-end for a fixture level; keyboard-navigable, focus visible |

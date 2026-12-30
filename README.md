@@ -83,7 +83,7 @@ Worlds end with a **Gatekeeper boss**: a realistic broken system (a chatbot whos
 
 ## Architecture in one paragraph
 
-Content is data, not code: every level is a JSON file under `content/worlds/`, validated at build time against the schemas in `schemas/` plus cross-file rules (prerequisite graph, fork structure, XP supply vs. rank thresholds, fact-check gate). The game engine (`src/engine/`) is pure functions — XP, ranks, unlocking, streaks, Leitner scheduling, mastery grades. Graders (`src/graders/`) are six deterministic kinds — `numeric`, `multiple-choice`, `sequence-match`, `set-match`, `state-predicate`, `structured-output` — behind one `grade(spec, submission)` entry point. Progress is read and written by exactly one storage module (`src/storage/`). Adding a level never requires a code change. Full detail: [`docs/architecture.md`](docs/architecture.md) and [`docs/design/`](docs/design/).
+Content is data, not code: every level is a JSON file under `content/worlds/`, validated at build time against the schemas in `content/schemas/` plus cross-file rules (prerequisite graph, fork structure, XP supply vs. rank thresholds, fact-check gate). The game engine (`src/engine/`) is pure functions — XP, ranks, unlocking, streaks, Leitner scheduling, mastery grades. Graders (`src/graders/`) are six deterministic kinds — `numeric`, `multiple-choice`, `sequence-match`, `set-match`, `state-predicate`, `structured-output` — behind one `grade(spec, submission)` entry point. Progress is read and written by exactly one storage module (`src/storage/`). Adding a level never requires a code change. Full detail: [`docs/architecture.md`](docs/architecture.md) and [`docs/design/`](docs/design/).
 
 ## Local development
 

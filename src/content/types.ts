@@ -1,7 +1,7 @@
 /**
  * Content types — GenAI Quest M1-T5.
  *
- * These interfaces MIRROR schemas/level.schema.json (architecture §5.2/§5.3),
+ * These interfaces MIRROR content/schemas/level.schema.json (architecture §5.2/§5.3),
  * which is the source of truth: content files are AJV-validated against the
  * schema at build time (scripts/validate-content.mjs), so the loader may
  * trust the shape after its light runtime guard (see loader.ts).

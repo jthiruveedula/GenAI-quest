@@ -2,7 +2,7 @@
 
 Build-time/CI rendering only. This project is **never imported by the Vite
 app** and contributes 0 bytes to the site bundle. Full plan, storyboards,
-budgets, and trade-offs: [`docs/design/remotion-plan.md`](../docs/design/remotion-plan.md).
+budgets, and trade-offs: [`docs/design/remotion-plan.md`](../design/remotion-plan.md).
 
 **License flag:** Remotion is source-available, free only for organisations
 of ≤3 people. Re-check before further renders if the team grows past 3.
