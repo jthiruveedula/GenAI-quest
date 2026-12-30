@@ -1,123 +1,131 @@
-import { useRef } from "react";
+/**
+ * The gazetteer: one entry per territory, in route order, on themed paper.
+ * Its landform, survey question, waypoints and Gatekeeper.
+ *
+ * `pending` is the first frame, before lesson content has loaded: the same
+ * entries at the same size, with unlinked waypoint blanks, so nothing moves
+ * when the content arrives (including under a restored scroll position).
+ */
+import { TerritoryVignette } from "../atlas/territory-art";
 import { ViewTransitionLink } from "../ViewTransitionLink";
-import "./map.css";
-import { railScene } from "./rail-scene";
 import { STATUS_LABEL, type DiscModel, type StopModel } from "./types";
-import { useChartScene } from "./useChartScene";
+import "./atlas-home.css";
 
-function Disc({ d }: { d: DiscModel }) {
+function Disc({ d, pending }: { d: DiscModel; pending: boolean }) {
   return (
     <li
       id={d.current ? "current-waypoint" : undefined}
       className={d.current ? "gq-map-anchor" : undefined}
     >
-      <ViewTransitionLink
-        to={d.href}
-        className="gq-disc"
-        data-state={d.status}
-        data-current={d.current ? "true" : undefined}
-        title={d.title}
-        aria-label={`${d.fork ? "Side survey waypoint" : "Waypoint"} ${d.order}: ${d.title} — ${STATUS_LABEL[d.status]}`}
-      >
-        <span aria-hidden="true">{d.status === "completed" ? "✓" : d.order}</span>
-      </ViewTransitionLink>
+      {pending ? (
+        <span className="gq-gz__disc" data-state="locked" aria-hidden="true">
+          {d.order}
+        </span>
+      ) : (
+        <ViewTransitionLink
+          to={d.href}
+          className="gq-gz__disc"
+          data-state={d.status}
+          data-current={d.current || undefined}
+          title={`${d.title} — ${STATUS_LABEL[d.status]}`}
+          aria-label={`${d.fork ? "Side survey waypoint" : "Waypoint"} ${d.order}: ${d.title} — ${STATUS_LABEL[d.status]}`}
+        >
+          <span aria-hidden="true">{d.status === "completed" ? "✓" : d.order}</span>
+        </ViewTransitionLink>
+      )}
     </li>
   );
 }
 
-/**
- * The six territories as stops along ONE route — the 10k-px scroll of
- * cards compressed to a chart you travel down. Each stop carries its
- * waypoints as a strip of discs (links, in DOM order) instead of a row
- * each; the brass rail between stops is the learner's travelled distance.
- */
 export function RouteStops({
   stops,
   forkHeading,
+  pending = false,
 }: {
   stops: readonly StopModel[];
   forkHeading: string;
+  pending?: boolean;
 }) {
-  const ref = useRef<HTMLOListElement>(null);
-  const armed = useChartScene(ref, railScene);
-
   return (
-    <ol ref={ref} className="gq-route" aria-label="Territories along the route">
+    <ol className="gq-gz" aria-label="Territories along the route">
       {stops.map((s, i) => (
         <li
           key={s.id}
-          className="gq-stop"
+          className="gq-gz__row"
           data-state={s.state}
           data-world={s.id}
           aria-labelledby={`map-${s.id}`}
         >
-          <span className="gq-stop__marker" aria-hidden="true">
-            {s.state === "current" && <span aria-hidden="true" />}
-            {s.state === "charted" ? "✓" : s.order}
-          </span>
+          <div className="gq-gz__art">
+            <TerritoryVignette worldId={s.id} fogged={s.state === "locked"} />
+          </div>
+          <div className="gq-gz__body">
+            <p className="gq-eyebrow">
+              World {s.order} · {s.syllabusTitle} <span className="gq-gz__state">{s.stateText}</span>
+            </p>
+            <h2 id={`map-${s.id}`} className="gq-gz__name">
+              <ViewTransitionLink to={s.href}>{s.name}</ViewTransitionLink>
+            </h2>
+            {s.question && <p className="gq-gz__question">{s.question}</p>}
+            <p className="gq-gz__subtitle">{s.subtitle}</p>
+
+            {s.spine.length > 0 ? (
+              <div className="gq-gz__ways">
+                <ol className="gq-gz__discs gq-gz__discs--spine" aria-label={`World ${s.order} waypoints`}>
+                  {s.spine.map((d) => (
+                    <Disc key={d.id} d={d} pending={pending} />
+                  ))}
+                </ol>
+                {s.fork.length > 0 && (
+                  <>
+                    <span className="gq-gz__sep" aria-hidden="true" />
+                    <ol className="gq-gz__discs gq-gz__discs--fork" aria-label={`World ${s.order} side surveys`}>
+                      {s.fork.map((d) => (
+                        <Disc key={d.id} d={d} pending={pending} />
+                      ))}
+                    </ol>
+                  </>
+                )}
+              </div>
+            ) : (
+              <p className="gq-gz__subtitle">Waypoints for this territory are being surveyed.</p>
+            )}
+
+            {s.next && (
+              <p className="gq-gz__next" data-pending={pending || undefined}>
+                <strong>{s.next.title}</strong>
+                {s.next.meta}
+              </p>
+            )}
+            {s.forkNote && s.state !== "locked" && (
+              <p className="gq-gz__note">
+                <strong>{forkHeading}.</strong> {s.forkNote}
+              </p>
+            )}
+
+            <ViewTransitionLink to={s.gate.href} className="gq-gz__gate">
+              <span className="gq-gz__gate-glyph" aria-hidden="true">
+                ◆
+              </span>
+              <span className="gq-gz__gate-title">
+                Boss — Gatekeeper of {s.name}: {s.gate.title}
+              </span>
+              <span className="gq-gz__gate-state">{s.gate.stateText}</span>
+            </ViewTransitionLink>
+            {s.gate.line && (
+              <p className="gq-gz__gate-line" data-pending={pending || undefined}>
+                {s.gate.line}
+              </p>
+            )}
+          </div>
           {i < stops.length - 1 && (
-            <span className="gq-stop__seg" aria-hidden="true">
-              <span
-                className="gq-stop__fill"
-                data-fill={s.fill}
-                style={{ transform: `scaleY(${armed ? 0 : s.fill})` }}
-              />
-            </span>
+            <span
+              className="gq-stop__fill"
+              aria-hidden="true"
+              data-fill={s.fill}
+              style={{ transform: `scaleX(${s.fill})` }}
+            />
           )}
-          <p className="gq-eyebrow">
-            World {s.order} · {s.syllabusTitle}
-          </p>
-          <h2 id={`map-${s.id}`} className="gq-stop__name">
-            <ViewTransitionLink to={s.href}>{s.name}</ViewTransitionLink>
-          </h2>
-          {s.question && <p className="gq-stop__q">{s.question}</p>}
-          <p className="gq-stop__meta">
-            {s.subtitle} · {s.stateText}
-          </p>
-
-          {s.spine.length > 0 || s.fork.length > 0 ? (
-            <>
-              <ol className="gq-discs" aria-label={`World ${s.order} waypoints`}>
-                {s.spine.map((d) => (
-                  <Disc key={d.id} d={d} />
-                ))}
-              </ol>
-              {s.next && (
-                <p className="gq-stop__meta">
-                  <strong className="gq-stop__title">{s.next.title}</strong>
-                  <br />
-                  {s.next.meta}
-                </p>
-              )}
-              {s.fork.length > 0 && s.forkNote && (
-                <>
-                  <p className="gq-fork-note">
-                    <strong>{forkHeading}</strong>
-                    <br />
-                    {s.forkNote}
-                  </p>
-                  <ol className="gq-discs" aria-label={`World ${s.order} side surveys`}>
-                    {s.fork.map((d) => (
-                      <Disc key={d.id} d={d} />
-                    ))}
-                  </ol>
-                </>
-              )}
-            </>
-          ) : (
-            <p className="gq-stop__meta">Waypoints for this territory are being surveyed.</p>
-          )}
-
-          <ViewTransitionLink to={s.gate.href} className="gq-gate">
-            <span className="gq-gate__glyph" aria-hidden="true">
-              ◆
-            </span>
-            <span className="gq-gate__title">
-              Boss — Gatekeeper of {s.name}: {s.gate.title}
-            </span>
-            <span className="gq-gate__state">{s.gate.stateText}</span>
-          </ViewTransitionLink>
-          {s.gate.line && <p className="gq-stop__meta">{s.gate.line}</p>}
         </li>
       ))}
     </ol>
