@@ -11,7 +11,7 @@ import { ContentLoadError } from "../components/ErrorBoundary";
 import { lazyWithRecovery } from "../components/lazy-recovery";
 import { useProgress } from "../components/progress-context";
 import { ViewTransitionLink } from "../components/ViewTransitionLink";
-import { bossGateState, buildStructure } from "./structure";
+import { bossGateState, buildStructure, nextObjective } from "./structure";
 import {
   CHART_H,
   CHART_LABELS,
@@ -146,6 +146,15 @@ export default function MapHome() {
     progress.bossesPassed.length === 0 &&
     !Object.values(progress.levels).some((l) => l.status !== "locked");
 
+  // Level 0's slot sits above the route list. It is in the tree from the
+  // first frame with its height reserved (.gq-level0-slot), so neither the
+  // content load nor the lazy chunk pushes the route down under a reader.
+  const levelZeroFallback = (
+    <p role="status" className="mt-6 font-mono text-sm text-inkmuted">
+      Winding up the Sorting Machine…
+    </p>
+  );
+
   if (!loaded) {
     const early = loadWorlds();
     const brief0 = early.find((w) => w.expeditionBrief)?.expeditionBrief;
@@ -188,6 +197,7 @@ export default function MapHome() {
             }))}
           />,
         )}
+        {fresh && <div className="gq-level0-slot">{levelZeroFallback}</div>}
         <section data-scene="" aria-label="The route" aria-busy="true" className="gq-chart gq-route-section mt-6">
           {brief0 && (
             <div className="mb-8 max-w-[65ch] text-inkmuted">
@@ -205,24 +215,12 @@ export default function MapHome() {
 
   const worlds = loadWorlds();
   const structure = buildStructure();
-  // The current waypoint (F4): the first reachable, unfinished level in
-  // route order across unlocked territories — where the expedition
-  // actually stands. Its disc carries the anchor id + scroll-margin
-  // class the establishing shot targets.
-  let currentLevelId: string | null = null;
-  let currentWorldId: string | null = null;
-  search: for (const entry of structure) {
-    if (!isWorldUnlocked(progress, structure, entry.worldId)) continue;
-    const partition = worldPartition(entry);
-    for (const id of [...partition.spine, ...partition.fork]) {
-      const status = deriveLevelStatus(progress, structure, entry.worldId, id);
-      if (status === "available" || status === "in-progress") {
-        currentLevelId = id;
-        currentWorldId = entry.worldId;
-        break search;
-      }
-    }
-  }
+  // Where the expedition stands: the next waypoint, or a waiting
+  // Gatekeeper. A current waypoint's disc carries the anchor id +
+  // scroll-margin class the establishing shot (F4) targets.
+  const objective = nextObjective(progress, structure);
+  const currentLevelId = objective.kind === "level" ? objective.levelId : null;
+  const currentWorldId = objective.kind === "complete" ? null : objective.worldId;
   const placed = progress.placement !== null;
   // Level 0 (M1-5) is for first-time visitors only: a fresh chart —
   // no XP, nothing charted, no boss faced. Once the expedition has
@@ -341,9 +339,11 @@ export default function MapHome() {
     </p>
   ) : (
     <p className="gq-hero__status">
-      {currentIdx >= 0
-        ? `The lamp is at ${arrivedModel.name}. ${chartedWorlds} of ${models.length} territories charted.`
-        : `All ${models.length} territories charted.`}
+      {objective.kind === "gate"
+        ? `${chartedWorlds} of ${models.length} territories charted. The Gatekeeper is waiting.`
+        : objective.kind === "level"
+          ? `The lamp is at ${arrivedModel.name}. ${chartedWorlds} of ${models.length} territories charted.`
+          : `All ${models.length} territories charted.`}
     </p>
   );
   const cta = fresh ? (
@@ -354,6 +354,10 @@ export default function MapHome() {
     <ViewTransitionLink to={currentLevelModel.href} className="gq-cta">
       Resume at Waypoint {currentLevelModel.order} — {currentLevelModel.title}{" "}
       <span aria-hidden="true">→</span>
+    </ViewTransitionLink>
+  ) : objective.kind === "gate" ? (
+    <ViewTransitionLink to={`/world/${objective.worldId}/boss`} className="gq-cta">
+      Face the Gatekeeper <span aria-hidden="true">→</span>
     </ViewTransitionLink>
   ) : null;
 
@@ -380,6 +384,16 @@ export default function MapHome() {
             label: m.name,
           }))}
         />,
+      )}
+
+      {/* Field station: the Level 0 playground, for a fresh chart only. It
+          follows the hero, so the hero text stays the LCP. */}
+      {fresh && (
+        <div className="gq-level0-slot">
+          <Suspense fallback={levelZeroFallback}>
+            <LevelZero firstLevelPath={firstLevelPath} />
+          </Suspense>
+        </div>
       )}
 
       <section data-scene="" aria-label="The route" className="gq-chart gq-route-section mt-6">
@@ -417,20 +431,6 @@ export default function MapHome() {
         <RouteStops stops={models} forkHeading="Side surveys — fork branches" />
       </section>
 
-      {/* Field station: the Level 0 playground sits at the foot of the
-          chart, off the first screen, so the hero text stays the LCP and
-          its lazy chunk never shifts what the visitor is reading. */}
-      {fresh && (
-        <Suspense
-          fallback={
-            <p role="status" className="mt-6 font-mono text-sm text-inkmuted">
-              Winding up the Sorting Machine…
-            </p>
-          }
-        >
-          <LevelZero firstLevelPath={firstLevelPath} />
-        </Suspense>
-      )}
     </div>
   );
 }

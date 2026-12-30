@@ -23,7 +23,13 @@
 
 import { levelsForWorld, loadWorlds } from "../content/loader";
 import type { Level, WorldInfo } from "../content/types";
-import { getLevelState, isBossAttemptable, worldPartition } from "../engine";
+import {
+  deriveLevelStatus,
+  getLevelState,
+  isBossAttemptable,
+  isWorldUnlocked,
+  worldPartition,
+} from "../engine";
 import type { QuestStructure, WorldStructure } from "../engine";
 import type { ProgressV1 } from "../storage/progress";
 
@@ -133,4 +139,36 @@ export function bossGateState(
     forkTotal: partition.fork.length,
     forkRequired: partition.forkRequired,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Next objective (map hero, lamp, route fill)                         */
+/* ------------------------------------------------------------------ */
+
+export type NextObjective =
+  | { kind: "gate"; worldId: string }
+  | { kind: "level"; worldId: string; levelId: string }
+  | { kind: "complete" };
+
+/**
+ * What the expedition does next, in the first unlocked territory whose
+ * Gatekeeper still stands: face it once the gate is attemptable (an
+ * unchosen fork branch never outranks the boss), otherwise the first
+ * reachable, unfinished waypoint, spine before fork. "complete" means
+ * no Gatekeeper is left standing.
+ */
+export function nextObjective(progress: ProgressV1, structure: QuestStructure): NextObjective {
+  for (const entry of structure) {
+    const { worldId } = entry;
+    if (progress.bossesPassed.includes(worldId)) continue;
+    if (!isWorldUnlocked(progress, structure, worldId)) continue;
+    if (isBossAttemptable(progress, structure, worldId)) return { kind: "gate", worldId };
+    const partition = worldPartition(entry);
+    const levelId = [...partition.spine, ...partition.fork].find((id) => {
+      const status = deriveLevelStatus(progress, structure, worldId, id);
+      return status === "available" || status === "in-progress";
+    });
+    return levelId ? { kind: "level", worldId, levelId } : { kind: "gate", worldId };
+  }
+  return { kind: "complete" };
 }
