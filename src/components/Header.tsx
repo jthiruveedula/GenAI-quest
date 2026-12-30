@@ -1,7 +1,8 @@
 import { LazyMotion, domAnimation, m } from "motion/react";
+import { useSyncExternalStore } from "react";
 import { NavLink } from "react-router-dom";
 import { loadWorlds } from "../content/loader";
-import { rankForProgress, rankForXp, xpToNextRank } from "../engine";
+import { rankForProgress, rankForXp, TOP_RANK, xpToNextRank } from "../engine";
 import { PRESS_SPRING } from "../labs/motion";
 import { useProgress } from "./progress-context";
 import { ViewTransitionLink } from "./ViewTransitionLink";
@@ -21,6 +22,29 @@ const THEME_LABEL: Record<string, string> = {
   light: "Theme: light",
   dark: "Theme: dark",
 };
+
+/** Phones put the ring and theme above the tabs; the DOM follows (WCAG 2.4.3). */
+const PHONE_QUERY = "(max-width: 699.98px)";
+
+function usePhone() {
+  return useSyncExternalStore(
+    (notify) => {
+      const query = window.matchMedia?.(PHONE_QUERY);
+      query?.addEventListener("change", notify);
+      return () => query?.removeEventListener("change", notify);
+    },
+    () => window.matchMedia?.(PHONE_QUERY).matches ?? false,
+  );
+}
+
+/** The one rank name too long for the status line; assistive tech gets it whole. */
+function TopRankShort() {
+  return (
+    <>
+      <span className="gq-mast__grand">Grand </span>Cartographer
+    </>
+  );
+}
 
 /**
  * Masthead (design-system §8.1): compass brand, primary tabs, rank ring,
@@ -56,12 +80,111 @@ export function Header() {
   const streak = progress.streak;
   const xp = progress.lifetimeXp;
   const { next } = xpMeta(xp);
+  const phone = usePhone();
   // Top rank is also gated on every boss, so a held save shows its XP alone.
   const rankMeta = next
     ? `${xpToNextRank(xp)} XP to ${next.name}`
     : rank.name === rankForXp(xp).name
       ? `${xp} XP — top rank`
       : `${xp} XP`;
+  const shownMeta =
+    next?.name === TOP_RANK.name ? (
+      <>
+        {`${xpToNextRank(xp)} XP to `}
+        <TopRankShort />
+      </>
+    ) : (
+      rankMeta
+    );
+
+  const tabs = (
+    <nav key="nav" aria-label="Primary" className="gq-mast__nav">
+      <ul>
+        {NAV.map((item) => (
+          <li key={item.to}>
+            <NavLink to={item.to} end={item.end}>
+              {item.label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+  const tools = (
+    <div key="tools" className="gq-mast__tools">
+      <ViewTransitionLink
+        to="/profile"
+        className="gq-mast__rank"
+        aria-label={`${rank.name}, ${rankMeta}, open profile`}
+      >
+        <XpBar>
+          <LazyMotion features={domAnimation} strict>
+            <m.span
+              key={rank.name}
+              initial={{ scale: 1.6, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{
+                type: "spring",
+                stiffness: PRESS_SPRING.stiffness,
+                damping: PRESS_SPRING.damping,
+                mass: PRESS_SPRING.mass,
+              }}
+              className="gq-ring__seal"
+              aria-hidden="true"
+              data-initials={rank.name[0]}
+            />
+          </LazyMotion>
+        </XpBar>
+        <span className="gq-mast__ranktext">
+          <strong>{rank.name}</strong>
+          <span>{shownMeta}</span>
+        </span>
+      </ViewTransitionLink>
+
+      {/* Below 1120px the words leave the ring link for this line (the
+          link keeps them for assistive tech, so the copy is hidden). */}
+      <div className="gq-mast__status">
+        <span className="gq-mast__words" aria-hidden="true">
+          <span className="gq-mast__wordrank">
+            {rank.name === TOP_RANK.name ? <TopRankShort /> : rank.name}
+            {" · "}
+          </span>
+          {shownMeta}
+        </span>
+        <div
+          className="gq-mast__log"
+          role="img"
+          aria-label={`Streak: ${streak.current} ${streak.current === 1 ? "day" : "days"}, longest ${streak.longest}, ${streak.freezesBanked} freezes banked`}
+        >
+          <span className="gq-mast__logword" aria-hidden="true">
+            Log
+          </span>
+          <span>
+            {streak.current} day{streak.current === 1 ? "" : "s"}
+          </span>
+          {streak.freezesBanked > 0 && (
+            <span title="Weather days (streak freezes) banked — earned, never sold">
+              {streak.freezesBanked} weather
+              <span className="gq-mast__days"> day{streak.freezesBanked === 1 ? "" : "s"}</span>
+            </span>
+          )}
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          const cur = THEME_CYCLE.indexOf(progress.settings.theme);
+          setTheme(THEME_CYCLE[(cur + 1) % THEME_CYCLE.length]);
+        }}
+        className="gq-mast__theme"
+        aria-label={`${THEME_LABEL[progress.settings.theme]}${progress.settings.theme === "system" ? `, now ${resolvedTheme}` : ""}`}
+        title={THEME_LABEL[progress.settings.theme]}
+      >
+        <ThemeIcon theme={progress.settings.theme} resolved={resolvedTheme} />
+      </button>
+    </div>
+  );
 
   return (
     <header className="gq-shell-header gq-mast">
@@ -80,85 +203,7 @@ export function Header() {
           </span>
         </ViewTransitionLink>
 
-        <nav aria-label="Primary" className="gq-mast__nav">
-          <ul>
-            {NAV.map((item) => (
-              <li key={item.to}>
-                <NavLink to={item.to} end={item.end}>
-                  {item.label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="gq-mast__tools">
-          <ViewTransitionLink
-            to="/profile"
-            className="gq-mast__rank"
-            aria-label={`${rank.name}, ${rankMeta}, open profile`}
-          >
-            <XpBar>
-              <LazyMotion features={domAnimation} strict>
-                <m.span
-                  key={rank.name}
-                  initial={{ scale: 1.6, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{
-                    type: "spring",
-                    stiffness: PRESS_SPRING.stiffness,
-                    damping: PRESS_SPRING.damping,
-                    mass: PRESS_SPRING.mass,
-                  }}
-                  className="gq-ring__seal"
-                  aria-hidden="true"
-                  data-initials={rank.name[0]}
-                />
-              </LazyMotion>
-            </XpBar>
-            <span className="gq-mast__ranktext">
-              <strong>{rank.name}</strong>
-              <span>{rankMeta}</span>
-            </span>
-          </ViewTransitionLink>
-
-          {/* Below 1120px the words leave the ring link for this line (the
-              link keeps them for assistive tech, so the copy is hidden). */}
-          <div className="gq-mast__status">
-            <span className="gq-mast__words" aria-hidden="true">
-              <span className="gq-mast__wordrank">{rank.name} · </span>
-              {rankMeta}
-            </span>
-            <div
-              className="gq-mast__log"
-              role="img"
-              aria-label={`Streak: ${streak.current} ${streak.current === 1 ? "day" : "days"}, longest ${streak.longest}, ${streak.freezesBanked} freezes banked`}
-            >
-              <span aria-hidden="true">Log</span>
-              <span>
-                {streak.current} day{streak.current === 1 ? "" : "s"}
-              </span>
-              {streak.freezesBanked > 0 && (
-                <span title="Weather days (streak freezes) banked — earned, never sold">
-                  {streak.freezesBanked} weather day{streak.freezesBanked === 1 ? "" : "s"}
-                </span>
-              )}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              const cur = THEME_CYCLE.indexOf(progress.settings.theme);
-              setTheme(THEME_CYCLE[(cur + 1) % THEME_CYCLE.length]);
-            }}
-            className="gq-mast__theme"
-            aria-label={`${THEME_LABEL[progress.settings.theme]}${progress.settings.theme === "system" ? `, now ${resolvedTheme}` : ""}`}
-            title={THEME_LABEL[progress.settings.theme]}
-          >
-            <ThemeIcon theme={progress.settings.theme} resolved={resolvedTheme} />
-          </button>
-        </div>
+        {phone ? [tools, tabs] : [tabs, tools]}
       </div>
       <div className="gq-neat" aria-hidden="true" />
     </header>

@@ -201,12 +201,12 @@
   border-radius: 999px;
 }
 .gq-mast__ranktext {
-  max-width: 12rem;
+  max-width: 14.5rem;
   font-size: 0.875rem;
   line-height: 1.25;
 }
 .gq-mast__ranktext strong { display: block; }
-.gq-mast__ranktext span {
+.gq-mast__ranktext > span {
   display: block;
   font-family: var(--font-mono);
   font-size: var(--text-micro);
@@ -269,8 +269,15 @@
     line-height: inherit;
   }
 }
+/* Phones keep the status to one line: the rank is in the ring and its link,
+ * and the log drops the words its aria-label still says. */
 @media (max-width: 699.98px) {
-  .gq-mast__wordrank { display: none; }
+  .gq-mast__wordrank,
+  .gq-mast__logword,
+  .gq-mast__days { display: none; }
+}
+@media (max-width: 359.98px) {
+  .gq-mast__grand { display: none; }
 }
 @media (min-width: 700px) {
   .gq-mast { position: sticky; top: 0; }
@@ -345,6 +352,13 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 1rem;
 }
+@media (max-width: 359.98px) {
+  .gq-gazetteer { grid-template-columns: minmax(0, 1fr); }
+}
+/* Territory inks. Dark uses the scene inks: there --accent-wN is pinned to the
+ * lamp, which is reserved for progress. */
+.gq-gazetteer__mark { color: var(--mark-paper); }
+[data-theme="dark"] .gq-gazetteer__mark { color: var(--mark-night); }
 .gq-gazetteer li { display: grid; border-top: 1px solid var(--border); }
 .gq-gazetteer a {
   display: flex;

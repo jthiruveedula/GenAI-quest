@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { loadWorlds } from "../../content/loader";
 import { ViewTransitionLink } from "../ViewTransitionLink";
 import { TerritoryEmblem } from "./emblems";
@@ -25,13 +26,21 @@ export function Footer() {
             {loadWorlds().map((world) => (
               <li key={world.id}>
                 <ViewTransitionLink to={`/world/${world.id}`}>
-                  <span style={{ color: `var(--accent-w${world.order})` }}>
+                  <span
+                    className="gq-gazetteer__mark"
+                    style={
+                      {
+                        "--mark-paper": `var(--accent-w${world.order})`,
+                        "--mark-night": `var(--scene-w${world.order})`,
+                      } as CSSProperties
+                    }
+                  >
                     <TerritoryEmblem worldId={world.id} size={28} />
                   </span>
                   <span>
                     <span className="gq-gazetteer__name">{world.territoryName ?? world.title}</span>
                     <span className="gq-gazetteer__meta">
-                      {`${world.order}\u00a0· ${world.title}`}
+                      {`${world.order}\u00a0·\u00a0${world.title}`}
                     </span>
                   </span>
                 </ViewTransitionLink>

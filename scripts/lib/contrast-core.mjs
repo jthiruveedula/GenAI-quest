@@ -179,6 +179,11 @@ export function enumeratePairs({ light, dark }) {
     }
     push("scene", "--scene-line", light.get("--scene-line"), bgName, bg, 3, "large-ui");
   }
+  /* The colophon's emblems sit on the dark theme's muted band. */
+  for (const n of [1, 2, 3, 4, 5, 6]) {
+    const fg = `--scene-w${n}`;
+    push("scene", fg, light.get(fg), "--scene-panel-muted", light.get("--scene-panel-muted"), 3, "large-ui");
+  }
   push("scene", "--on-lamp", light.get("--on-lamp"), "--scene-lamp", light.get("--scene-lamp"), 4.5, "text");
   push("scene", "#191A24 (scene --on-brand)", "#191a24", "--scene-brand", light.get("--scene-brand"), 4.5, "text");
   /* Figure plates (figures.css) are always night, so the --fig-* inks sit

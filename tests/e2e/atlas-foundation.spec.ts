@@ -53,7 +53,7 @@ for (const width of WIDTHS) {
     // One row from 1120px; one status line under it from 700px.
     if (width >= 700) {
       const header = (await page.locator("header").boundingBox())!;
-      expect(header.height).toBeLessThanOrEqual(width >= 1120 ? 84 : 132);
+      expect(header.height).toBeLessThanOrEqual(width >= 1120 ? 84 : 108);
     }
 
     for (const target of await page.locator("header, footer").locator("a, button").all()) {
@@ -76,4 +76,90 @@ test("phone masthead stays within 120px for a new learner", async ({ page }, inf
   const brand = (await page.locator(".gq-mast__brand").boundingBox())!;
   const theme = (await page.locator(".gq-mast__theme").boundingBox())!;
   expect(Math.abs(brand.y - theme.y)).toBeLessThan(4);
+});
+
+/** Every rank, plus the save held at Atlas Keeper by an unpassed boss. */
+const BOSSES = TOP_SAVE.bossesPassed;
+const RANK_SAVES = [
+  { rank: "Novice Mapper", xp: 0, bosses: [] },
+  { rank: "Wayfinder", xp: 290, bosses: [] },
+  { rank: "Surveyor", xp: 780, bosses: [] },
+  { rank: "Chartwright", xp: 1500, bosses: [] },
+  { rank: "Atlas Keeper", xp: 2300, bosses: [] },
+  { rank: "Atlas Keeper", xp: 3200, bosses: [] },
+  { rank: "Grand Cartographer of the Latent Atlas", xp: 3200, bosses: BOSSES },
+];
+const seed = (xp: number, bossesPassed: string[], theme: string) =>
+  JSON.stringify({
+    ...TOP_SAVE,
+    xp,
+    lifetimeXp: xp,
+    bossesPassed,
+    streak: { current: 1000, longest: 1000, freezesBanked: 2, lastActiveDate: null },
+    settings: { ...TOP_SAVE.settings, theme },
+  });
+
+for (const theme of ["light", "dark"]) {
+  for (const { rank, xp, bosses } of RANK_SAVES) {
+    test(`masthead holds ${rank} at ${xp} XP, long streak, ${theme}`, async ({ page }, info) => {
+      test.skip(info.project.name !== "desktop", "sets its own viewport");
+      await page.addInitScript(
+        ([key, save]) => window.localStorage.setItem(key, save),
+        [PROGRESS_KEY, seed(xp, bosses, theme)],
+      );
+      await page.goto("./");
+      const link = page.locator(".gq-mast__rank");
+      await expect(link).toHaveAccessibleName(new RegExp(`^${rank}, ${xp}|^${rank}, \\d+ XP to`));
+
+      for (const width of [320, 375, 390, 430, 699, 700, 1023, 1119, 1120, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        const at = `${width}px`;
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+          at,
+        ).toBeLessThanOrEqual(0);
+        const header = (await page.locator("header").boundingBox())!;
+        const limit = width >= 1120 ? 84 : width >= 700 ? 108 : 120;
+        expect(header.height, at).toBeLessThanOrEqual(limit);
+        if (width >= 1120) {
+          // Name and progress sentence take three lines at most.
+          const caption = (await page.locator(".gq-mast__ranktext").boundingBox())!;
+          expect(caption.height, at).toBeLessThanOrEqual(52);
+        }
+      }
+    });
+  }
+}
+
+for (const width of [320, 390, 699, 700, 1440]) {
+  test(`keyboard order follows the masthead at ${width}px`, async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "sets its own viewport");
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("./");
+    const controls = page.locator("header").locator("a, button");
+    await expect(controls).toHaveCount(7);
+    const seen: { x: number; y: number }[] = [];
+    await controls.first().focus();
+    for (let i = 0; i < 7; i++) {
+      const box = await page.evaluate(() => {
+        const r = document.activeElement!.getBoundingClientRect();
+        return { x: r.x, y: r.y + r.height / 2, header: !!document.activeElement!.closest("header") };
+      });
+      expect(box.header).toBe(true);
+      seen.push(box);
+      await page.keyboard.press("Tab");
+    }
+    // Reading order: down the rows, then left to right along one.
+    const reading = [...seen].sort((a, b) => (Math.abs(a.y - b.y) > 24 ? a.y - b.y : a.x - b.x));
+    expect(seen).toEqual(reading);
+  });
+}
+
+test("footer emblems keep six territory colours in dark theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("./");
+  const marks = page.locator(".gq-gazetteer__mark");
+  await expect(marks).toHaveCount(6);
+  const colours = await marks.evaluateAll((all) => all.map((mark) => getComputedStyle(mark).color));
+  expect(new Set(colours).size).toBe(6);
 });

@@ -112,6 +112,12 @@
 | scene | --scene-w5 `#84ccf5` | --scene-panel `#171b2e` | 9.68:1 | 4.5:1 | ✅ AA |
 | scene | --scene-w6 `#ff8fc7` | --scene-panel `#171b2e` | 8.12:1 | 4.5:1 | ✅ AA |
 | scene | --scene-line `#6b7194` | --scene-panel `#171b2e` | 3.58:1 | 3:1 | ✅ AA |
+| scene | --scene-w1 `#ffb35c` | --scene-panel-muted `#1e2340` | 8.66:1 | 3:1 | ✅ AA |
+| scene | --scene-w2 `#a3b1ff` | --scene-panel-muted `#1e2340` | 7.51:1 | 3:1 | ✅ AA |
+| scene | --scene-w3 `#4fe0c3` | --scene-panel-muted `#1e2340` | 9.33:1 | 3:1 | ✅ AA |
+| scene | --scene-w4 `#cda6ff` | --scene-panel-muted `#1e2340` | 7.66:1 | 3:1 | ✅ AA |
+| scene | --scene-w5 `#84ccf5` | --scene-panel-muted `#1e2340` | 8.72:1 | 3:1 | ✅ AA |
+| scene | --scene-w6 `#ff8fc7` | --scene-panel-muted `#1e2340` | 7.31:1 | 3:1 | ✅ AA |
 | scene | --on-lamp `#0f1220` | --scene-lamp `#f2b25c` | 10.02:1 | 4.5:1 | ✅ AA |
 | scene | #191A24 (scene --on-brand) `#191a24` | --scene-brand `#b7a6ff` | 8.16:1 | 4.5:1 | ✅ AA |
 | figure plate | --fig-mist `#ddd6fe` | --bg (night) `#0f1220` | 13.41:1 | 4.5:1 | ✅ AA |
