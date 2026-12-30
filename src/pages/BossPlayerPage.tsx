@@ -53,6 +53,7 @@ import { BossArtefact } from "../components/player/BossArtefact";
 import { ConceptBlocks } from "../components/player/ConceptBlocks";
 import { HintSheet } from "../components/player/HintSheet";
 import { OpenerSlot } from "../components/player/OpenerSlot";
+import { CompletionRitual, CompletionXp } from "../components/player/CompletionRitual";
 import { PlateFrame } from "../components/player/PlateFrame";
 import { PressYourSeal } from "../components/player/PressYourSeal";
 import { FirstBossSavePrompt } from "../features/profile/FirstBossSavePrompt";
@@ -344,11 +345,15 @@ function BossSession({ worldId }: { worldId?: string }) {
   /* ----------------------------- render ----------------------------- */
 
   return (
-    <div data-world={world.id} className="mx-auto max-w-[720px] px-4 py-6 sm:px-6">
+    <div data-world={world.id} className="gq-boss">
+      <ViewTransitionLink to={`/world/${world.id}`} className="gq-desk-back">
+        <span aria-hidden="true">← </span>
+        {world.territoryName ?? world.title}
+      </ViewTransitionLink>
       <p className="font-mono text-[0.75rem] uppercase tracking-[0.04em] text-[var(--accent)]">
         World {world.order} — {world.territoryName ?? world.title} · Boss — Gatekeeper
       </p>
-      <h1 className="mt-1 font-display text-[1.6rem] font-bold leading-[1.15]">{boss.title}</h1>
+      <h1 className="mt-1 font-display text-[1.75rem] font-bold leading-[1.12] sm:text-[2rem]">{boss.title}</h1>
       <p className="mt-2 text-inkmuted">{boss.subtitle}</p>
       {bossGrade && (
         <p className="mt-3 inline-block rounded-full border border-[var(--border)] px-3 py-1 font-mono text-[0.72rem] uppercase">
@@ -378,46 +383,13 @@ function BossSession({ worldId }: { worldId?: string }) {
             revealed={passed}
             interactive={showBrief}
             onColdOpenDone={() => setBriefShown(true)}
-          />
-        </PlateFrame>
-      </section>
-
-      {showBrief && (
-        <>
-          <section aria-labelledby="boss-brief-title" className="mt-8">
-            <h2 id="boss-brief-title" className="font-display text-[1.3rem] font-bold">
-              The brief — what the crew reported
-            </h2>
-            <div className="mt-3">
-              <ConceptBlocks blocks={boss.concept.blocks} />
-            </div>
-          </section>
-
-          {opener && shouldPresentOpener(progress, opener) && (
-            <div className="mt-8">
-              <OpenerSlot
-                key={opener.id}
-                opener={opener}
-                sourceTitle={getLevel(opener.sourceLevel)?.title}
-                onAnswer={handleOpenerAnswer}
-              />
-            </div>
-          )}
-
-          <section aria-labelledby="boss-challenge-title" className="mt-8">
-            <h2 id="boss-challenge-title" className="font-display text-[1.3rem] font-bold">
-              Challenge — file the fault report
-            </h2>
-            <p className="mt-2 leading-relaxed">{boss.challenge.prompt}</p>
-            <p className="mt-1 font-mono text-[0.75rem] uppercase tracking-[0.04em] text-inkmuted">
-              Artefact: {boss.challenge.artefactLabel} · Reward {boss.challenge.passXp} XP · No
-              attempt cap
-            </p>
+            footer={
+              <>
             <button
               type="button"
               onClick={submitReport}
               disabled={selected.length === 0}
-              className="mt-4 rounded-[var(--radius-instrument)] bg-[var(--brand)] px-5 py-2.5 font-display font-bold text-[var(--on-brand)] disabled:opacity-50"
+              className="gq-button-primary mt-4 w-full"
             >
               Submit fault report
             </button>
@@ -453,8 +425,44 @@ function BossSession({ worldId }: { worldId?: string }) {
                 )}
               </div>
             )}
+              </>
+            }
+          />
+        </PlateFrame>
+      </section>
 
-            <div className="mt-5">
+      {showBrief && (
+        <>
+          <section aria-labelledby="boss-brief-title" className="gq-sec gq-boss-prose">
+            <h2 id="boss-brief-title" className="font-display text-[1.3rem] font-bold">
+              The brief — what the crew reported
+            </h2>
+            <div className="mt-3">
+              <ConceptBlocks blocks={boss.concept.blocks} />
+            </div>
+          </section>
+
+          {opener && shouldPresentOpener(progress, opener) && (
+            <div className="gq-boss-prose mt-8">
+              <OpenerSlot
+                key={opener.id}
+                opener={opener}
+                sourceTitle={getLevel(opener.sourceLevel)?.title}
+                onAnswer={handleOpenerAnswer}
+              />
+            </div>
+          )}
+
+          <section aria-labelledby="boss-challenge-title" className="gq-sec gq-boss-prose gq-challenge">
+            <h2 id="boss-challenge-title" className="font-display text-[1.3rem] font-bold">
+              Challenge — file the fault report
+            </h2>
+            <p className="mt-2 leading-relaxed">{boss.challenge.prompt}</p>
+            <p className="mt-1 font-mono text-[0.75rem] uppercase tracking-[0.04em] text-inkmuted">
+              Artefact: {boss.challenge.artefactLabel} · Reward {boss.challenge.passXp} XP · No
+              attempt cap
+            </p>
+            <div className="gq-ledger mt-5">
               <HintSheet
                 levelId={boss.id}
                 hints={boss.hints}
@@ -468,21 +476,26 @@ function BossSession({ worldId }: { worldId?: string }) {
       )}
 
       {passed && (
-        <section
-          aria-labelledby="boss-passed-title"
-          className="mt-10 rounded-[var(--radius-card)] border-2 border-double border-[var(--accent)] bg-[var(--surface)] p-4"
+        <CompletionRitual
+          worldId={world.id}
+          titleId="boss-passed-title"
+          title={`${world.territoryName ?? world.title} — Gatekeeper passed`}
+          summary={
+            <>
+              {/* A fresh award is stated once, beside the rank bar. */}
+              {[
+                sessionPass === null
+                  ? "Passed on an earlier expedition"
+                  : sessionPass.xpAwarded > 0
+                    ? null
+                    : "Replay pass — XP and freeze were already banked; the grade can still rise",
+                bossGrade ? `Survey grade ${bossGrade}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </>
+          }
         >
-          <h2 id="boss-passed-title" className="text-center font-display text-[1.3rem] font-bold">
-            {world.territoryName ?? world.title} — Gatekeeper passed
-          </h2>
-          <p className="mt-1 text-center font-mono text-[0.8rem] text-inkmuted">
-            {sessionPass !== null
-              ? sessionPass.xpAwarded > 0
-                ? `+${sessionPass.xpAwarded} XP banked · a streak freeze is banked with it`
-                : "Replay pass — XP and freeze were already banked; the grade can still rise"
-              : "Passed on an earlier expedition"}
-            {bossGrade ? ` · Survey grade ${bossGrade}` : ""}
-          </p>
           {showRankPull && upcomingRank && (
             <p className="mt-2 text-center font-mono text-[0.8rem]">
               {upcomingRank.name}: {progress.lifetimeXp} / {upcomingRank.minLifetimeXp} —{" "}
@@ -498,6 +511,7 @@ function BossSession({ worldId }: { worldId?: string }) {
           <PressYourSeal
             worldOrder={world.order}
             face={`W${world.order}`}
+            territory={world.territoryName ?? world.title}
             alreadySet={sessionPass === null}
             reducedMotion={reducedMotion}
           />
@@ -519,18 +533,22 @@ function BossSession({ worldId }: { worldId?: string }) {
               {boss.nextWorldTeaser}
             </p>
           )}
-          <div className="mt-4 flex flex-col items-center gap-2">
-            <ViewTransitionLink
-              to={hook.to}
-              className="rounded-[var(--radius-instrument)] bg-[var(--brand)] px-5 py-2.5 font-display font-bold text-[var(--on-brand)]"
-            >
+          {sessionPass !== null && (
+            <CompletionXp
+              xp={sessionPass.xpAwarded}
+              note="banked · a streak freeze is banked with it"
+              lifetimeXp={progress.lifetimeXp}
+            />
+          )}
+          <div className="gq-completion-actions">
+            <ViewTransitionLink to={hook.to} className="gq-button-primary">
               {hook.label} →
             </ViewTransitionLink>
-            <ViewTransitionLink to="/" className="text-sm text-[var(--brand)] underline">
+            <ViewTransitionLink to="/" className="gq-plate-back">
               Back to the Atlas
             </ViewTransitionLink>
           </div>
-        </section>
+        </CompletionRitual>
       )}
     </div>
   );

@@ -302,7 +302,7 @@ export default function TokenizerLab({
         ))}
       </fieldset>
 
-      <p aria-live="polite" style={{ fontFamily: "var(--font-mono)" }}>
+      <p aria-live="polite" className="lab-count">
         {result
           ? `${result.count} token${result.count === 1 ? "" : "s"} · produced by: ${result.label}` +
             (result.kind === "bert" ? " · special tokens [CLS]/[SEP] are off in this lab" : "")
@@ -311,22 +311,12 @@ export default function TokenizerLab({
 
       {result && (
         <>
-          <ol
-            aria-label="Tokens"
-            style={{ display: "flex", flexWrap: "wrap", gap: 8, listStyle: "none", padding: 0 }}
-          >
+          <ol aria-label="Tokens" className="lab-tray">
             {result.tokens.map((t, i) => (
-              <li
-                key={i}
-                style={{
-                  border: "1px solid var(--ink-muted)",
-                  borderRadius: "var(--radius-instrument)",
-                  padding: "2px 8px",
-                  fontFamily: "var(--font-mono)",
-                  background: i % 2 ? "var(--surface)" : "var(--bg)",
-                }}
-              >
-                {displayToken(t.text)} <small>#{t.id}</small>
+              <li key={i} className="lab-token">
+                <span className="lab-token-tile">{displayToken(t.text)}</span>{" "}
+                <span aria-hidden="true" className="lab-token-bracket" />
+                <small>#{t.id}</small>
               </li>
             ))}
           </ol>

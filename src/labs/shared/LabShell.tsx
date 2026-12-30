@@ -74,15 +74,7 @@ export function TierBanner({ tier }: { tier: TierInfo }) {
     <p
       role="status"
       data-tier={tier.tier}
-      style={{
-        margin: "0 0 12px",
-        padding: "8px 12px",
-        border: "1px solid var(--ink-muted)",
-        borderRadius: "var(--radius-instrument)",
-        fontFamily: "var(--font-mono)",
-        fontSize: "0.75rem",
-        lineHeight: 1.5,
-      }}
+      className="lab-tier"
     >
       Tier {tier.tier} · {tier.label}
     </p>
@@ -235,12 +227,7 @@ export function PredictionGate({
     <>
       <section
         aria-label="Predict before you play"
-        style={{
-          border: "1px dashed var(--ink-muted)",
-          borderRadius: "var(--radius-instrument)",
-          padding: "12px 12px",
-          margin: "0 0 12px",
-        }}
+        className="lab-call"
       >
         <h4 style={{ margin: "0 0 8px" }}>Predict, then play</h4>
         <p style={{ margin: "0 0 8px" }}>{prediction.prompt}</p>
@@ -365,24 +352,20 @@ export function LabShell({
   return (
     <section
       aria-label={lab.title}
-      style={{
-        border: "1px solid var(--ink)",
-        borderTop: `4px solid ${accent ?? "var(--brand)"}`,
-        borderRadius: "var(--radius-instrument)",
-        padding: 16,
-        background: "var(--surface)",
-        color: "var(--ink)",
-      }}
+      className="lab-shell"
+      style={{ borderTopColor: accent ?? "var(--brand)" }}
     >
-      <h3 style={{ margin: "0 0 4px" }}>{lab.title}</h3>
-      <p style={{ margin: "0 0 12px" }}>{lab.instructions}</p>
-      {tier ? (
-        <TierBanner tier={tier} />
-      ) : (
-        <p role="status" style={{ fontSize: "0.75rem", margin: "0 0 12px" }}>
-          Checking this device’s capabilities…
-        </p>
-      )}
+      <div className="lab-title-row">
+        <h3>{lab.title}</h3>
+        {tier ? (
+          <TierBanner tier={tier} />
+        ) : (
+          <p role="status" className="lab-tier">
+            Checking this device’s capabilities…
+          </p>
+        )}
+      </div>
+      <p className="lab-instructions">{lab.instructions}</p>
       {prediction ? (
         <PredictionGate
           prediction={prediction}

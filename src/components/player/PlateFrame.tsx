@@ -1,9 +1,8 @@
 /**
  * Atlas Plate Frame — the signature framing component (panel M1-12).
  *
- * Double-rule border inset 8–12 px, mono coordinate ticks advancing
- * per world, a compass mark, and the world number STAMPED in the
- * corner. Applied to the lab and the boss artefact in the player (the
+ * One frame: a mono coordinate line, a compass mark, the world number
+ * STAMPED in the corner and faint contour lines behind it. Applied to the lab and the boss artefact in the player (the
  * map header, The Chart and the Remotion compositions are other
  * owners' surfaces). The one sanctioned frame-break — a route line
  * crossing the frame edge on territory unlock — is a map concern and
@@ -18,7 +17,8 @@
  * reduced-motion form is the same frame (Still Ink by construction).
  */
 
-import type { ReactNode } from "react";
+import { type ReactNode } from "react";
+import "./desk.css";
 
 export interface PlateFrameProps {
   /** World order 1–6 — drives the tick count and the corner stamp. */
@@ -50,50 +50,20 @@ function CompassMark() {
 }
 
 export function PlateFrame({ worldOrder, coordinate, stamp, caption, children }: PlateFrameProps) {
-  // Coordinate ticks advance per world: W1 is a sparse chart, W6 dense.
-  const tickCount = 10 + (worldOrder ?? 1) * 3;
   const stampText = stamp ?? (worldOrder !== undefined ? `W${worldOrder}` : "PLATE");
   return (
-    <div className="relative rounded-[var(--radius-card)] border-2 border-[var(--ink)] bg-[var(--surface)]">
-      {/* the inner rule of the double-rule border */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-2 rounded-[calc(var(--radius-card)-4px)] border border-[var(--ink)] opacity-60"
-      />
-      <div className="relative px-4 pb-4 pt-3 sm:px-5">
-        <div className="mb-3 flex items-start gap-2">
-          <CompassMark />
-          <div className="min-w-0 flex-1">
-            {/* coordinate ticks: a mono rule of marks above the plate */}
-            <div aria-hidden="true" className="flex justify-between overflow-hidden">
-              {Array.from({ length: tickCount }, (_, i) => (
-                <span
-                  key={i}
-                  className="inline-block w-px bg-[var(--ink)] opacity-50"
-                  style={{ height: i % 5 === 0 ? 8 : 5 }}
-                />
-              ))}
-            </div>
-            {coordinate && (
-              <p className="mt-1 truncate font-mono text-[0.65rem] uppercase tracking-[0.08em] text-inkmuted">
-                {coordinate}
-              </p>
-            )}
-          </div>
-          <span
-            aria-hidden="true"
-            className="inline-block -rotate-6 rounded-[var(--radius-instrument)] border-2 border-double border-[var(--accent)] px-1.5 py-0.5 font-display text-[0.7rem] font-bold uppercase tracking-wide text-[var(--accent)]"
-          >
-            {stampText}
-          </span>
-        </div>
-        {children}
-        {caption && (
-          <div className="mt-3 border-t border-[var(--border)] pt-2 font-mono text-[0.8rem]">
-            {caption}
-          </div>
-        )}
+    <div className="gq-plate">
+      <div className="gq-plate-head">
+        <CompassMark />
+        <p className="gq-plate-coordinate">{coordinate}</p>
+        <span aria-hidden="true" className="gq-plate-stamp">
+          {stampText}
+        </span>
       </div>
+      <div className="gq-plate-body">
+        {children}
+      </div>
+      {caption && <div className="gq-plate-caption">{caption}</div>}
     </div>
   );
 }

@@ -10,6 +10,7 @@
  * never rendered early (the note IS the reward for the experience).
  */
 
+import "./desk.css";
 import type { ReactNode } from "react";
 import type { FieldNote, MicroGoalState } from "./game-first";
 import { FIELD_NOTES, FIELD_ORDERS, microGoalsDone, noteUnlocked } from "./game-first";
@@ -35,7 +36,7 @@ export function MissionBrief({
   return (
     <section
       aria-labelledby="mission-title"
-      className="mt-4 rounded-[var(--radius-card)] border-2 border-[var(--accent)] bg-[var(--surface)] p-4"
+      className="gq-mission"
     >
       <h2 id="mission-title" className="font-display text-[1.15rem] font-bold">
         Mission — nobody has checked how it reads
@@ -66,15 +67,13 @@ export function FieldOrders({ goals }: { goals: MicroGoalState }) {
       <h2 id="orders-title" className="font-display text-[1.15rem] font-bold">
         Field orders
       </h2>
-      <ul className="mt-2 space-y-2">
+      <ul className="gq-rows">
         {FIELD_ORDERS.map((order, i) => {
           const done = goals[order.id];
           return (
             <li
               key={order.id}
-              className={`rounded-[var(--radius-instrument)] border px-4 py-3 ${
-                done ? "border-[var(--accent)]" : "border-[var(--border)]"
-              }`}
+              data-done={done || undefined}
             >
               <p className="font-display font-bold">
                 {i + 1}. {order.title} {done ? "✓" : ""}
@@ -108,14 +107,14 @@ export function FieldNotes({
       <h2 id="notes-title" className="font-display text-[1.3rem] font-bold">
         Field notes — earned by playing
       </h2>
-      <div className="mt-3 space-y-3">
+      <div className="gq-rows">
         {FIELD_NOTES.map((note: FieldNote, i) => {
           const earned = noteUnlocked(note, goals, finalTestAttempted);
           if (!earned) {
             return (
               <p
                 key={note.id}
-                className="rounded-[var(--radius-instrument)] border border-dashed border-[var(--border)] px-4 py-3 font-mono text-[0.8rem] uppercase tracking-[0.04em] text-inkmuted"
+                className="font-mono text-[0.8rem] uppercase tracking-[0.04em] text-inkmuted"
               >
                 Field note {i + 1} — not yet earned · {note.earnsFrom}
               </p>
@@ -124,7 +123,7 @@ export function FieldNotes({
           return (
             <article
               key={note.id}
-              className="rounded-[var(--radius-instrument)] border border-[var(--accent)] bg-[var(--surface)] px-4 py-3"
+              data-done
             >
               <h3 className="font-display font-bold">
                 Field note {i + 1} — {note.title}

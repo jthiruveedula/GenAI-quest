@@ -60,7 +60,9 @@ import type { ProgressV1 } from "../storage/progress";
 import { ChallengePanel } from "../components/player/ChallengePanel";
 import { HintSheet } from "../components/player/HintSheet";
 import { PlateFrame } from "../components/player/PlateFrame";
-import { CompletionRitual } from "../components/player/CompletionRitual";
+import { CompletionRitual, CompletionRoute, CompletionXp } from "../components/player/CompletionRitual";
+import { SurveyDesk } from "../components/player/SurveyDesk";
+import type { SurveyStep } from "../components/player/SurveyRoute";
 import { PressYourSeal } from "../components/player/PressYourSeal";
 import {
   deriveMicroGoals,
@@ -302,24 +304,35 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
     );
   }
 
+  const steps: SurveyStep[] = [
+    { label: "Lesson", done: true, target: "survey-lesson" },
+    { label: "Lab", done: state.labCompleted, target: "survey-lab" },
+    { label: "Challenge", done: passed, target: "survey-challenge" },
+    { label: "Charted", done: passed, target: passed ? "survey-charted" : undefined },
+  ];
+
   return (
-    <div data-world={world.id} className="mx-auto max-w-[720px] px-4 py-6 sm:px-6">
-      <p className="font-mono text-[0.75rem] uppercase tracking-[0.04em] text-[var(--accent)]">
-        World {world.order} — {world.territoryName ?? world.title} · Waypoint {level.order}
-      </p>
-      <h1 className="mt-1 font-display text-[1.6rem] font-bold leading-[1.15]">{level.title}</h1>
-      <p className="mt-2 text-inkmuted">{level.subtitle}</p>
-
-      {grade && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <p className="rounded-full border border-[var(--border)] px-3 py-1 font-mono text-[0.72rem] uppercase">
-            Survey grade {grade}
-          </p>
+    <SurveyDesk
+      world={world}
+      level={level}
+      total={levelsForWorld(world.id).length}
+      steps={steps}
+      labDone={state.labCompleted}
+      passed={passed}
+      pills={
+        <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
+          {grade && (
+            <p className="rounded-full border border-[var(--border)] px-3 py-1 font-mono text-[0.72rem] uppercase">
+              Survey grade {grade}
+            </p>
+          )}
         </div>
-      )}
-
+      }
+    >
       {/* Mission brief — the whole framing, before any teaching text */}
+      <div id="survey-lesson">
       <MissionBrief goals={goals} finalTest={finalTest} />
+      </div>
 
       {/* Field orders — the micro-goals, beside the machine they govern */}
       <FieldOrders goals={goals} />
@@ -371,8 +384,8 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
       />
 
       {/* The final test — the same graded challenge, mission-framed */}
-      <section aria-labelledby="challenge-title" className="mt-8">
-        <h2 id="challenge-title" className="font-display text-[1.3rem] font-bold">
+      <section id="survey-challenge" aria-labelledby="challenge-title" className="gq-sec gq-challenge">
+        <h2 id="challenge-title" className="gq-h2">
           Challenge
         </h2>
         <p className="mt-1 leading-relaxed">
@@ -398,7 +411,7 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
             }
           />
         </div>
-        <div className="mt-5">
+        <div className="gq-ledger mt-5">
           <HintSheet
             levelId={level.id}
             hints={level.hints}
@@ -409,63 +422,72 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
         </div>
       </section>
 
-      {/* Pass: seal ceremony (state already saved), departure, forward hook */}
+      {/* Pass: the completion plate (state already saved). */}
       {passed && (
-        <section
-          aria-labelledby="charted-title"
-          className="mt-10 rounded-[var(--radius-card)] border-2 border-double border-[var(--accent)] bg-[var(--surface)] p-4"
+        <CompletionRitual
+          worldId={world.id}
+          titleId="charted-title"
+          title={`Waypoint ${level.order} charted`}
+          summary={
+            <>
+              {/* A fresh award is stated once, beside the rank bar. */}
+              {[
+                sessionPass === null
+                  ? "Charted on an earlier expedition"
+                  : sessionPass.xpAwarded > 0
+                    ? null
+                    : "Replay pass — XP was already banked; the grade can still rise",
+                grade ? `Survey grade ${grade}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </>
+          }
         >
-          <h2 id="charted-title" className="text-center font-display text-[1.3rem] font-bold">
-            Waypoint {level.order} charted
-          </h2>
-          <p className="mt-1 text-center font-mono text-[0.8rem] text-inkmuted">
-            {sessionPass !== null
-              ? sessionPass.xpAwarded > 0
-                ? `+${sessionPass.xpAwarded} XP banked for this pass`
-                : "Replay pass — XP was already banked; the grade can still rise"
-              : "Charted on an earlier expedition"}
-            {grade ? ` · Survey grade ${grade}` : ""}
-          </p>
-          {sessionPass !== null && (
-            <CompletionRitual
-              total={levelsForWorld(world.id).length}
-              current={level.order}
-              xp={sessionPass.xpAwarded}
-              reducedMotion={reducedMotion}
-            />
-          )}
           <PressYourSeal
             worldOrder={world.order}
             face={`W${world.order}·${level.order}`}
+            territory={world.territoryName ?? world.title}
             alreadySet={sessionPass === null}
             reducedMotion={reducedMotion}
           />
           {level.departureLine && (
-            <p className="mx-auto mt-2 max-w-[520px] text-center italic leading-relaxed">
+            <p className="mx-auto mt-2 max-w-[520px] font-display italic leading-relaxed">
               {level.departureLine}
             </p>
           )}
-          <div className="mt-4 flex flex-col items-center gap-2">
-            <ViewTransitionLink
-              to={hook.to}
-              className="rounded-[var(--radius-instrument)] bg-[var(--brand)] px-5 py-2.5 font-display font-bold text-[var(--on-brand)]"
-            >
+          {sessionPass !== null && (
+            <>
+              <CompletionRoute
+                total={levelsForWorld(world.id).length}
+                current={level.order}
+                reducedMotion={reducedMotion}
+              />
+              <CompletionXp
+                xp={sessionPass.xpAwarded}
+                note="banked for this pass"
+                lifetimeXp={progress.lifetimeXp}
+              />
+            </>
+          )}
+          <div className="gq-completion-actions">
+            <ViewTransitionLink to={hook.to} className="gq-button-primary">
               {hook.label} →
             </ViewTransitionLink>
-            <ViewTransitionLink to={`/world/${world.id}`} className="text-sm text-[var(--brand)] underline">
+            <ViewTransitionLink to={`/world/${world.id}`} className="gq-plate-back">
               Back to {world.territoryName ?? world.title}
             </ViewTransitionLink>
           </div>
-        </section>
+        </CompletionRitual>
       )}
 
       {/* Go deeper */}
       {level.goDeeper.length > 0 && (
-        <section aria-labelledby="deeper-title" className="mt-8">
-          <h2 id="deeper-title" className="font-display text-[1.3rem] font-bold">
+        <section aria-labelledby="deeper-title" className="gq-sec">
+          <h2 id="deeper-title" className="gq-h2">
             Go deeper — primary sources
           </h2>
-          <ul className="mt-2 space-y-2 text-sm">
+          <ul className="gq-sources">
             {level.goDeeper.map((s) => (
               <li key={s.url}>
                 <a href={s.url} target="_blank" rel="noreferrer" className="text-[var(--brand)] underline">
@@ -479,6 +501,6 @@ function GameFirstSession({ worldId, levelId }: { worldId?: string; levelId?: st
           </ul>
         </section>
       )}
-    </div>
+    </SurveyDesk>
   );
 }

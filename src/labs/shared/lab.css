@@ -87,3 +87,208 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-instrument);
 }
+
+/* -------------------------------------------------------------- shell */
+/*
+ * The base rules are the machine on its own (Level 0 reserves a height for
+ * exactly this). The `.gq-plate` rules dress it for the survey desk.
+ */
+.lab-shell {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--ink);
+  border-top-width: 4px;
+  border-radius: var(--radius-instrument);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.lab-title-row h3 {
+  margin: 0 0 4px;
+}
+
+.lab-instructions {
+  margin: 0 0 12px;
+}
+
+.lab-tier {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--ink-muted);
+  border-radius: var(--radius-instrument);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.lab-call {
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 1px dashed var(--ink-muted);
+  border-radius: var(--radius-instrument);
+}
+
+.lab-count {
+  font-family: var(--font-mono);
+}
+
+.lab-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.lab-token {
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid var(--ink-muted);
+  border-radius: var(--radius-instrument);
+  background: var(--bg);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.lab-token:nth-child(even) {
+  background: var(--surface);
+}
+
+.lab-token-bracket {
+  display: none;
+}
+
+.lab-token small {
+  margin-left: 4px;
+}
+
+/* A long option must never widen the page: selects shrink to their column. */
+.lab-shell select {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Inside a plate the plate is the frame; the machine draws no second one. */
+.gq-plate .lab-shell {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.gq-plate .lab-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-bottom: 6px;
+}
+
+.gq-plate .lab-title-row h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+
+.gq-plate .lab-tier {
+  margin: 0;
+  padding: 3px 10px;
+  border-color: var(--border);
+  border-radius: 12px;
+  color: var(--ink-muted);
+}
+
+.gq-plate .lab-instructions {
+  max-width: 70ch;
+}
+
+.gq-plate .lab-call {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 0;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-instrument) var(--radius-instrument) 0;
+  background: var(--surface-muted);
+}
+
+.gq-plate .lab-call h4 {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.gq-plate .lab-shell input[type="number"] {
+  max-width: 9rem;
+}
+
+/* ---------------------------------------------------------- token tray */
+.gq-plate .lab-tray {
+  gap: 12px 6px;
+  margin: 0 0 8px;
+  padding: 14px 10px 10px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-instrument);
+  background: var(--bg);
+}
+
+.gq-plate .lab-token {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.gq-plate .lab-token-tile {
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: var(--radius-instrument);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  font-size: 1.25rem;
+  font-weight: 500;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.gq-plate .lab-token:nth-child(even) .lab-token-tile {
+  background: color-mix(in srgb, var(--brand) 16%, transparent);
+}
+
+.gq-plate .lab-token-bracket {
+  display: block;
+  align-self: stretch;
+  height: 8px;
+  margin: 3px 3px 2px;
+  border: 1.5px solid var(--border-strong);
+  border-top: 0;
+}
+
+.gq-plate .lab-token small {
+  margin: 0;
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+}
+
+.gq-plate .lab-count {
+  margin: 12px 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .gq-plate .lab-token-tile {
+    font-size: 1.6rem;
+  }
+}
+
+/* Readouts can carry unbroken machine text (a JSON tool call): let it wrap. */
+.lab-shell :is(.lab-mono-line, .lab-note) {
+  overflow-wrap: anywhere;
+}

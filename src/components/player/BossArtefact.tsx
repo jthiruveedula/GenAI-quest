@@ -32,10 +32,11 @@
  * ("The fault descriptions are revealed after you pass").
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Level } from "../../content/types";
 import { SETTLE } from "../../labs/motion";
 import { parseBossFaults, parsePipelineState } from "./player-lib";
+import "./desk.css";
 
 export interface BossArtefactProps {
   level: Level;
@@ -50,6 +51,8 @@ export interface BossArtefactProps {
   /** Selection enabled (boss gate open and brief reached). */
   interactive: boolean;
   onColdOpenDone: () => void;
+  /** Sits under the checklist in its column: submit and verdict. */
+  footer?: ReactNode;
 }
 
 interface Gauges {
@@ -86,6 +89,7 @@ export function BossArtefact({
   revealed,
   interactive,
   onColdOpenDone,
+  footer,
 }: BossArtefactProps) {
   const skipCycle = reducedMotion || startOpen;
   const [phase, setPhase] = useState<"cycle" | "brief">(skipCycle ? "brief" : "cycle");
@@ -140,16 +144,17 @@ export function BossArtefact({
   const cycleRetries = gauges.maxRetries;
 
   return (
-    <div>
-      <div className="rounded-[var(--radius-instrument)] border border-[var(--border)] bg-[var(--bg)] p-3">
+    <div className="gq-boss-report">
+      <div>
+      <div>
         <p className="font-mono text-[0.7rem] uppercase tracking-[0.06em] text-inkmuted">
           {phase === "cycle" ? "The machine is running…" : "The machine, as found"}
         </p>
 
         {/* The gauges: dials you can watch misbehave. */}
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <div className="gq-evidence-gauges">
           {gauges.temperature !== undefined && (
-            <div className="rounded-[var(--radius-instrument)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
+            <div>
               <p className="font-mono text-[0.7rem] uppercase text-inkmuted">Sampling dial</p>
               <p className="font-mono text-xl font-bold" aria-live="off">
                 T = {cycleTemp?.toFixed(1)}
@@ -158,7 +163,7 @@ export function BossArtefact({
             </div>
           )}
           {benchRatio !== null && (
-            <div className="rounded-[var(--radius-instrument)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
+            <div>
               <p className="font-mono text-[0.7rem] uppercase text-inkmuted">Context bench</p>
               <div
                 aria-hidden="true"
@@ -180,7 +185,7 @@ export function BossArtefact({
             </div>
           )}
           {gauges.maxRetries !== undefined && (
-            <div className="rounded-[var(--radius-instrument)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
+            <div>
               <p className="font-mono text-[0.7rem] uppercase text-inkmuted">Retry wrapper</p>
               <p className="font-mono text-xl font-bold">{cycleRetries} retries</p>
               <p className="text-[0.75rem] text-inkmuted">each re-sends the whole bench</p>
@@ -189,12 +194,9 @@ export function BossArtefact({
         </div>
 
         {/* The full pipeline state, as mono instrument readouts. */}
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="gq-evidence-sections">
           {sections.map((section) => (
-            <div
-              key={section.key}
-              className="rounded-[var(--radius-instrument)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
-            >
+            <div key={section.key}>
               <p className="font-mono text-[0.7rem] font-bold uppercase tracking-[0.05em]">
                 {section.title}
               </p>
@@ -218,7 +220,7 @@ export function BossArtefact({
         <button
           type="button"
           onClick={finishCycle}
-          className="mt-3 rounded-[var(--radius-instrument)] border border-[var(--border)] px-3 py-1.5 font-mono text-[0.8rem]"
+          className="gq-button-quiet mt-3"
         >
           Skip the cold open →
         </button>
@@ -230,36 +232,37 @@ export function BossArtefact({
         </p>
       )}
 
-      {/* Fault selection — the challenge surface over the artefact. */}
+      </div>
+
+      {/* Fault selection — the challenge surface over the artefact. The
+          column exists from the first frame so nothing shifts sideways. */}
+      <div className="gq-boss-column">
+      <div className="gq-boss-sticky">
       {phase === "brief" && interactive && faults.length > 0 && (
-        <fieldset className="mt-5">
+        <fieldset>
           <legend className="font-display text-lg font-bold">
             Fault report{" "}
             <span className="font-mono text-[0.8rem] font-normal text-inkmuted">
-              · {selected.length} selected
+              · {selected.length} of {faults.length} marked
             </span>
             {/* The legend carries the actual challenge prompt (a11y
                 M-3): a screen-reader learner entering this group hears
                 the question it answers, not just its name. */}
             <span className="sr-only"> — {level.challenge.prompt}</span>
           </legend>
-          <div className="mt-2 space-y-2">
+          <div className="mt-2">
             {faults.map((fault) => (
-              <div
-                key={fault.id}
-                className="rounded-[var(--radius-instrument)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
-              >
-                <label className="flex cursor-pointer items-start gap-2">
+              <div key={fault.id} className="gq-fault">
+                <label>
                   <input
                     type="checkbox"
                     checked={selected.includes(fault.id)}
                     onChange={(e) => onToggle(fault.id, e.target.checked)}
-                    className="mt-1"
                   />
                   <span className="font-medium">{fault.label}</span>
                 </label>
                 {revealed && fault.description && (
-                  <p className="mt-1 pl-6 text-sm leading-relaxed text-inkmuted">
+                  <p className="pb-2 pl-9 text-sm leading-relaxed text-inkmuted">
                     {fault.description}
                   </p>
                 )}
@@ -268,6 +271,9 @@ export function BossArtefact({
           </div>
         </fieldset>
       )}
+      {phase === "brief" && interactive && footer}
+      </div>
+      </div>
     </div>
   );
 }
