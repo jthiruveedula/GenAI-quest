@@ -13,6 +13,7 @@
  */
 
 import { useRef, useState } from "react";
+import { ViewTransitionLink } from "../../components/ViewTransitionLink";
 import type { Level, WorldInfo } from "../../content/types";
 import type { QuestStructure } from "../../engine";
 import {
@@ -292,15 +293,17 @@ export function LeitnerQueue({
       {due.length > 0 ? (
         <ul className="mt-3 space-y-1.5">
           {due.map((row) => (
-            <li
-              key={row.tag}
-              className="flex items-center gap-3 rounded-[var(--radius-instrument)] border border-[var(--border)] px-3 py-2 font-mono text-sm"
-            >
-              <span className="flex-1">{row.tag}</span>
-              <span className="text-inkmuted">
-                Box {row.box} · due {row.dueOn}
-                {row.overdueBy > 0 ? ` · ${row.overdueBy} d overdue` : " · due today"}
-              </span>
+            <li key={row.tag}>
+              <ViewTransitionLink
+                to="/review"
+                className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius-instrument)] border border-[var(--border)] px-3 py-2 font-mono text-sm"
+              >
+                <span className="flex-auto text-[var(--brand)] underline">{row.tag}</span>
+                <span className="text-inkmuted">
+                  Box {row.box} · due {row.dueOn}
+                  {row.overdueBy > 0 ? ` · ${row.overdueBy} d overdue` : " · due today"}
+                </span>
+              </ViewTransitionLink>
             </li>
           ))}
         </ul>

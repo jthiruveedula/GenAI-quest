@@ -72,6 +72,8 @@ function asGraderSpec(v: unknown): GraderSpec | null {
 export interface OpenerConfig {
   id: string;
   sourceLevel: string;
+  /** The one Leitner concept this opener quizzes, when authored. */
+  conceptTag?: string;
   prompt: string;
   grader: GraderSpec;
   xpBonus: number;
@@ -88,6 +90,7 @@ export function parseOpener(level: Level): OpenerConfig | null {
   return {
     id: raw.id,
     sourceLevel: raw.sourceLevel,
+    conceptTag: typeof raw.conceptTag === "string" ? raw.conceptTag : undefined,
     prompt: raw.prompt,
     grader,
     xpBonus: typeof raw.xpBonus === "number" ? raw.xpBonus : 5,
@@ -260,6 +263,53 @@ export function openerConceptTag(
     if (p.leitner[tag] !== undefined) return tag;
   }
   return null;
+}
+
+/* ------------------------------------------------------------------ */
+/* The /review queue                                                   */
+/* ------------------------------------------------------------------ */
+
+export const REVIEW_QUEUE_LIMIT = 5;
+
+export interface ReviewItem {
+  tag: string;
+  /** A passed level that teaches the concept, if this build has one. */
+  teacher: Level | null;
+  opener: OpenerConfig | null;
+}
+
+/**
+ * The most overdue concepts, each with a waypoint to revisit and, where
+ * one is authored over passed material, an opener to answer. A declared
+ * conceptTag is authoritative; untagged openers match on their source
+ * level's concepts. One opener is never asked twice in a queue.
+ */
+export function reviewQueue(
+  p: ProgressV1,
+  levels: readonly Level[],
+  today: string,
+): ReviewItem[] {
+  const passed = levels.filter((l) => p.levels[l.id]?.challengePassed);
+  const openers = levels.flatMap((level) => {
+    const opener = parseOpener(level);
+    const source = passed.find((l) => l.id === opener?.sourceLevel);
+    return opener && source ? [{ opener, source }] : [];
+  });
+  const used = new Set<OpenerConfig>();
+  return dueConcepts(p, today)
+    .slice(0, REVIEW_QUEUE_LIMIT)
+    .map((tag) => {
+      const free = openers.filter((o) => !used.has(o.opener));
+      const match =
+        free.find((o) => o.opener.conceptTag === tag) ??
+        free.find((o) => !o.opener.conceptTag && o.source.concepts.includes(tag));
+      if (match) used.add(match.opener);
+      return {
+        tag,
+        teacher: match?.source ?? passed.find((l) => l.concepts.includes(tag)) ?? null,
+        opener: match?.opener ?? null,
+      };
+    });
 }
 
 /** Local YYYY-MM-DD (learner's timezone) — same rule as storage §6.2. */
