@@ -155,6 +155,19 @@ for (const width of [320, 390, 699, 700, 1440]) {
   });
 }
 
+test("keyboard focus in the sticky masthead does not move the page", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "the masthead is sticky from 700px");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" }));
+  await page.locator("header a").first().focus();
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press("Tab");
+    await page.waitForTimeout(100);
+    expect(await page.evaluate(() => window.scrollY), `after tab ${i + 1}`).toBe(600);
+  }
+});
+
 test("footer emblems keep six territory colours in dark theme", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("./");

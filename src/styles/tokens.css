@@ -207,7 +207,10 @@
 
 html {
   scroll-behavior: smooth;
-  /* Anchors and focus scrolls stop below the sticky masthead. */
+}
+/* Anchors and focus scrolls stop below the sticky masthead. Not while focus is
+ * inside it: the browser would scroll the page to clear the header itself. */
+html:not(:has(.gq-mast:focus-within)) {
   scroll-padding-top: var(--header-h);
 }
 

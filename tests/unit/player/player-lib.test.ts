@@ -1,4 +1,3 @@
-import { recordOpenerOutcome } from "../../../src/engine/leitner";
 /**
  * Player pure-logic tests (M1-T8) — the fork-aware structure builder,
  * the lab-config readers, answer-surface helpers, and the forward
@@ -15,6 +14,7 @@ import {
   isBossAttemptable,
   seedLeitnerConcepts,
 } from "../../../src/engine";
+import { recordOpenerOutcome } from "../../../src/engine/leitner";
 import { createFreshProgress, type ProgressV1 } from "../../../src/storage/progress";
 import {
   HINT_FRAME,

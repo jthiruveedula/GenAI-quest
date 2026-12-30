@@ -281,6 +281,11 @@
 @media (max-width: 359.98px) {
   .gq-mast__grand { display: none; }
 }
+/* A long streak and the banked weather days do not fit one line here; the
+ * log's aria-label and the profile still give them. */
+@media (max-width: 411.98px) {
+  .gq-mast__weather { display: none; }
+}
 @media (min-width: 700px) {
   .gq-mast { position: sticky; top: 0; }
   .gq-mast__row {
