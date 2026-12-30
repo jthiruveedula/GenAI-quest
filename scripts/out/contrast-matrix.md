@@ -92,6 +92,12 @@
 | scene | --scene-brand `#b7a6ff` | --scene-bg `#0f1220` | 8.79:1 | 4.5:1 | ✅ AA |
 | scene | --scene-success `#6fe08c` | --scene-bg `#0f1220` | 11.28:1 | 4.5:1 | ✅ AA |
 | scene | --scene-danger `#ff9d94` | --scene-bg `#0f1220` | 9.31:1 | 4.5:1 | ✅ AA |
+| scene | --scene-w1 `#ffb35c` | --scene-bg `#0f1220` | 10.51:1 | 4.5:1 | ✅ AA |
+| scene | --scene-w2 `#a3b1ff` | --scene-bg `#0f1220` | 9.12:1 | 4.5:1 | ✅ AA |
+| scene | --scene-w3 `#4fe0c3` | --scene-bg `#0f1220` | 11.34:1 | 4.5:1 | ✅ AA |
+| scene | --scene-w4 `#cda6ff` | --scene-bg `#0f1220` | 9.31:1 | 4.5:1 | ✅ AA |
+| scene | --scene-w5 `#84ccf5` | --scene-bg `#0f1220` | 10.59:1 | 4.5:1 | ✅ AA |
+| scene | --scene-w6 `#ff8fc7` | --scene-bg `#0f1220` | 8.87:1 | 4.5:1 | ✅ AA |
 | scene | --scene-line `#6b7194` | --scene-bg `#0f1220` | 3.91:1 | 3:1 | ✅ AA |
 | scene | --scene-ink `#ece6d6` | --scene-panel `#171b2e` | 13.67:1 | 4.5:1 | ✅ AA |
 | scene | --scene-muted `#b4ae9f` | --scene-panel `#171b2e` | 7.70:1 | 4.5:1 | ✅ AA |
@@ -99,7 +105,19 @@
 | scene | --scene-brand `#b7a6ff` | --scene-panel `#171b2e` | 8.04:1 | 4.5:1 | ✅ AA |
 | scene | --scene-success `#6fe08c` | --scene-panel `#171b2e` | 10.32:1 | 4.5:1 | ✅ AA |
 | scene | --scene-danger `#ff9d94` | --scene-panel `#171b2e` | 8.52:1 | 4.5:1 | ✅ AA |
+| scene | --scene-w1 `#ffb35c` | --scene-panel `#171b2e` | 9.62:1 | 4.5:1 | ✅ AA |
+| scene | --scene-w2 `#a3b1ff` | --scene-panel `#171b2e` | 8.35:1 | 4.5:1 | ✅ AA |
+| scene | --scene-w3 `#4fe0c3` | --scene-panel `#171b2e` | 10.37:1 | 4.5:1 | ✅ AA |
+| scene | --scene-w4 `#cda6ff` | --scene-panel `#171b2e` | 8.51:1 | 4.5:1 | ✅ AA |
+| scene | --scene-w5 `#84ccf5` | --scene-panel `#171b2e` | 9.68:1 | 4.5:1 | ✅ AA |
+| scene | --scene-w6 `#ff8fc7` | --scene-panel `#171b2e` | 8.12:1 | 4.5:1 | ✅ AA |
 | scene | --scene-line `#6b7194` | --scene-panel `#171b2e` | 3.58:1 | 3:1 | ✅ AA |
+| scene | --scene-w1 `#ffb35c` | --scene-panel-muted `#1e2340` | 8.66:1 | 3:1 | ✅ AA |
+| scene | --scene-w2 `#a3b1ff` | --scene-panel-muted `#1e2340` | 7.51:1 | 3:1 | ✅ AA |
+| scene | --scene-w3 `#4fe0c3` | --scene-panel-muted `#1e2340` | 9.33:1 | 3:1 | ✅ AA |
+| scene | --scene-w4 `#cda6ff` | --scene-panel-muted `#1e2340` | 7.66:1 | 3:1 | ✅ AA |
+| scene | --scene-w5 `#84ccf5` | --scene-panel-muted `#1e2340` | 8.72:1 | 3:1 | ✅ AA |
+| scene | --scene-w6 `#ff8fc7` | --scene-panel-muted `#1e2340` | 7.31:1 | 3:1 | ✅ AA |
 | scene | --on-lamp `#0f1220` | --scene-lamp `#f2b25c` | 10.02:1 | 4.5:1 | ✅ AA |
 | scene | #191A24 (scene --on-brand) `#191a24` | --scene-brand `#b7a6ff` | 8.16:1 | 4.5:1 | ✅ AA |
 | figure plate | --fig-mist `#ddd6fe` | --bg (night) `#0f1220` | 13.41:1 | 4.5:1 | ✅ AA |

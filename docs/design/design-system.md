@@ -86,16 +86,16 @@ One shared system (same type, spacing, contour texture, node grammar) + one acce
 
 | # | World | Territory name (flavour) | Terrain character | Motif (drawn, SVG) | Accent (see §4) |
 |---|---|---|---|---|---|
-| 1 | Foundations | **The Token Coast** | Gentle coastline, wide empty chart, sparse contours | Token tiles washing ashore; a compass rose whose needle is a cursor | Ember |
-| 2 | Prompting | **The Script Terraces** | Terraced fields — structure made visible as steps | Speech-scroll / structured blocks stacked like terrace walls; margin annotations | Indigo ink |
-| 3 | Embeddings & RAG | **The Vector Archipelago** | Islands in a gridded sea; distance = meaning | Islands clustered by similarity; dotted retrieval routes between them; a lighthouse (the reranker) | Teal |
-| 4 | Agents & Tools | **The Toolworks Highlands** | Survey routes that branch, loop, and return | Route-loops with tool-stations; signal flags at decision points | Violet |
-| 5 | Production | **The Observatory Plateau** | Instrument country — dials, sight-lines, weather | Telescope/signal-tower; gauge dials; trace lines like sight-lines across the chart | Steel blue |
-| 6 | Advanced | **The Deep Latent** | Dense, dark, high-contour deep territory; the chart's edge ("here be dragons" is earned here) | Layered strata (LoRA/quantization), folded maps (distillation), twin charts (multimodal) | Magenta-plum |
+| 1 | Foundations | **The Token Coast** | Gentle coastline, wide empty chart, sparse contours | Broken shoreline with token tiles washing ashore; a compass rose around a text cursor | Ember |
+| 2 | Prompting | **The Script Terraces** | Terraced fields — structure made visible as steps | Ruled terraces joined by a stair, with a flag at the top | Indigo ink |
+| 3 | Embeddings & RAG | **The Vector Archipelago** | Islands in a gridded sea; distance = meaning | Islands on a dot-grid sea; a query cross with lines to 3 neighbours; a lighthouse (the reranker) | Teal |
+| 4 | Agents & Tools | **The Toolworks Highlands** | Survey routes that branch, loop, and return | Hachured hills, a looping trail, tool stations and signal flags | Violet |
+| 5 | Production | **The Observatory Plateau** | Instrument country — dials, sight-lines, weather | A mesa carrying a dome and telescope, a gauge, trace spans and sight-lines | Steel blue |
+| 6 | Advanced | **The Deep Latent** | Dense, dark, high-contour deep territory; the chart's edge ("here be dragons" is earned here) | Crowded contours over layered strata, crossed by a fold line | Magenta-plum |
 
 **Difficulty is drawn, not just numbered:** contour density, route complexity, and motif density increase per world. World 1's map is 60% empty paper; World 6's is dense instrument chart. A beginner is never frightened by World 6's look because locked worlds render as *fogged* (see §8, boss gate) — visible, intriguing, clearly not yet theirs.
 
-**Trade-off named:** six accent hues + six motif sets cost design/build time and ~6 small inline SVG motif definitions (est. <6 KB total, inlined once, reused via `<use>`). Bought deliberately: per-world identity is what makes screenshots, stingers, and the completion card shareable and recognisable. What we did *not* buy: per-world fonts, per-world layouts, or photographic/illustrated backgrounds (all byte- and consistency-expensive).
+**Trade-off named:** six accent hues + six motif sets cost design/build time: one seeded drawing and one 24 px emblem per world, generated as inline SVG paths in `src/components/atlas/`. Bought deliberately: per-world identity is what makes screenshots, stingers, and the completion card shareable and recognisable. What we did *not* buy: per-world fonts, per-world layouts, or photographic/illustrated backgrounds (all byte- and consistency-expensive).
 
 ---
 
@@ -218,9 +218,9 @@ Rank is shown as a stamped seal-ring next to the learner's mark, filling with in
 
 ## 8. Component inventory (M1 must ship 1–7; 8–10 by M2/M3)
 
-1. **World map (The Atlas)** — single scrollable chart, six territories stacked as one continuous landmass (not six separate pages). Route line threads through all waypoints in order; locked territories under "fog" (contour-only, low opacity + lock labels). Sticky mini-header: rank seal, XP bar, streak log strip. Map is home, syllabus, save file.
+1. **World map (The Atlas)** — single scrollable chart, six territories stacked as one continuous landmass (not six separate pages). Route line threads through all waypoints in order; locked territories under "fog" (contour-only, low opacity + lock labels). Masthead (sticky from 700px, scrolls away on phones): rank ring, rank name with XP to the next rank, streak log. Map is home, syllabus, save file.
 2. **Waypoint (level node)** — disc ≥44 px: number in display type, state ring (charted = solid accent + ✓; current = double ring + pulse — see motion doc; locked = dashed + lock glyph + text label in the adjacent caption). Caption always present in text: level title + state. Never colour-only state.
-3. **XP bar** — gold fill, ink text showing `current / next-rank` in mono; fill is the route-ink metaphor (bar is drawn as a route segment being inked). Animates on gain (motion doc M-01).
+3. **XP ring** — 44px ring in the masthead; a gold `--xp` arc shows the fraction of the current rank band, with the rank name and XP to the next rank beside it in mono. Keeps the `progressbar` role and "Experience progress" name. Animates on gain (motion doc M-01).
 4. **Level screen scaffold** — lab-first per R2: manipulable lab is the first interactive element (within first viewport on phone, after a ≤2-line framing), then concept lesson (3–5 min), then challenge, then "Go deeper" primary sources. Progress within level shown as survey steps (Lab → Lesson → Challenge → Charted).
 5. **Lab panel** — instrument styling: 4 px radius, mono readouts, world-accent controls. Every lab ships Tier C simulated first (R4); real-model opt-in is a clearly-labelled button inside the panel, never a gate. Panels state their tier honestly ("Simulated data" / "Real model · MiniLM · 23 MB") in micro type — honesty is a design element, per R4.
 6. **Boss gate (Gatekeeper)** — a full-width "survey gate" at each territory's end: heavy double-rule border, gatekeeper motif, planted-fault scenario summary, entry requirements in plain text ("Pass to chart the next territory. XP alone does not open this gate."). Locked/unlocked/passed states all text-labelled.
