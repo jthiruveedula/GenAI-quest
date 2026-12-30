@@ -522,13 +522,10 @@ One workflow, `.github/workflows/ci.yml`, jobs in dependency order; the deploy j
 
 | Job | Runs | Gate |
 |---|---|---|
-| `lint` | ESLint (incl. storage/import restrictions §6.1, §9.3) + Prettier check | fail = red |
-| `typecheck` | `tsc --noEmit` (strict) | fail = red |
-| `content` | `validate-content` + `check-links` (goDeeper URLs reachable, World 5 `verifiedOn` freshness, no `unconfirmed` sources in published levels, `factCheck` gate for release) | fail = red |
-| `unit` | Vitest: engine, graders, storage migrations, content invariants | fail = red |
-| `build` | `vite build` with `base=/GenAI-quest/` + `size-limit` budget check | fail = red |
-| `e2e` | Playwright against `vite preview` of a fresh build (§12), split across four parallel shards; does not wait for `build` | fail = red |
-| `deploy` | `actions/upload-pages-artifact` + `actions/deploy-pages`; needs all above; `main` only | — |
+| `build` | One machine, one install: ESLint (incl. storage/import restrictions §6.1, §9.3); `tsc -b` (strict); `validate-content` + `check-links` (goDeeper URLs reachable, World 5 `verifiedOn` freshness, no `unconfirmed` sources in published levels, `factCheck` gate for release); Vitest (engine, graders, storage migrations, content invariants); then `vite build` with `base=/GenAI-quest/` + `size-limit` budget check. Each check reports even if an earlier one fails | fail = red |
+| `e2e` | Playwright against `vite preview` of a fresh build (§12), one machine per device (phone, desktop); does not wait for `build` | fail = red |
+| `security` | `npm audit` (high and critical) + SonarCloud scan when its token is set; does not gate the deploy | fail = red |
+| `deploy` | `actions/upload-pages-artifact` + `actions/deploy-pages`; needs `build`, `e2e` and `release-gate`; `main` only | — |
 
 Repo settings the release task must verify once Pages is enabled: Pages source = GitHub Actions; artifact root contains `index.html`, `404.html`, `sw.js`, `manifest.webmanifest`. Link-check runs against content files (not the whole web) with retries, and treats a dead goDeeper link as a content bug to fix by replacing the source, not by weakening the check.
 

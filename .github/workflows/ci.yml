@@ -32,8 +32,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint:
-    name: Lint
+  build:
+    name: Checks, build + size budget
+    # Every fast check shares one machine and one install. Each check runs
+    # even when an earlier one fails, so one run reports every problem; the
+    # build and the Pages artifact need all of them green.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,70 +44,34 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - id: install
+        run: npm ci
       # ESLint incl. the storage / model import restrictions (§6.1, §9.3).
-      - run: npm run lint
-
-  typecheck:
-    name: Typecheck
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-
-  content:
-    name: Content validation
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run lint
+      - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck
       # JSON Schema + cross-file rules (scripts/validate-content.mjs, §5.4)…
-      - run: npm run validate
-        if: github.event_name != 'release'
+      - name: Validate content
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && github.event_name != 'release' }}
+        run: npm run validate
       # Release path (code-review H-2): in release mode the fact-check
       # gate (§5.2) and the M1-13 fault-kind gates are ERRORS, not
       # warnings — content whose factCheck is still pending can never
-      # deploy. The deploy job reaches this job through build → e2e,
-      # so a red release gate stops the ship. (Same gate locally:
-      # GENAI_QUEST_RELEASE=1 npm run validate.)
+      # deploy. The deploy job needs this job, so a red release gate stops
+      # the ship. (Same gate locally: GENAI_QUEST_RELEASE=1 npm run validate.)
       - name: Validate content (release mode — fact-check gate)
-        if: github.event_name == 'release'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && github.event_name == 'release' }}
         run: npm run validate -- --release
       # …and goDeeper/prices link + freshness checks (scripts/check-links.mjs).
-      - run: npm run check-links
-
-  unit:
-    name: Unit tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run test
-
-  build:
-    name: Build + size budget
-    needs: [lint, typecheck, content, unit]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - name: Check links
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run check-links
+      - name: Unit tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test
       # vite build with base /GenAI-quest/ (vite.config.ts)
       - run: npm run build
       # size-limit performance budget gate (§9.3): entry JS ≤ 200 KB gz.
@@ -119,14 +86,14 @@ jobs:
           path: dist
 
   e2e:
-    name: Playwright smoke (${{ matrix.shard }}/4)
+    name: Playwright smoke (${{ matrix.project }})
     # Playwright builds and serves the site itself (playwright.config.ts), so
     # this does not wait for the build job. Deploy still needs both.
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        project: [phone, desktop]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -138,7 +105,7 @@ jobs:
       # Playwright runs against `vite preview` of the built artifact
       # (§12): playwright.config.ts's webServer builds and previews
       # itself, so no separate build step is needed here.
-      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
+      - run: npm run test:e2e -- --project=${{ matrix.project }}
 
   release-gate:
     name: Release gate (push deploy check)
@@ -192,11 +159,14 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
-  audit:
-    name: Dependency audit (SCA gate)
+  security:
+    name: Dependency audit + SonarCloud
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history for the SonarCloud scan.
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -205,19 +175,12 @@ jobs:
       # SCA gate (Black Duck-class check, free tooling): fail the build on
       # any high or critical vulnerability in the dependency tree.
       - run: npm audit --audit-level=high
-
-  sonar:
-    name: SonarCloud scan
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
       # Graceful skip: until Jagadeesh links the repo at sonarcloud.io and
-      # adds the SONAR_TOKEN secret (docs/security-tooling.md), this job is
-      # a no-op and never fails CI.
+      # adds the SONAR_TOKEN secret (docs/security-tooling.md), the scan is
+      # skipped and never fails CI.
       - name: Check for SONAR_TOKEN
         id: sonar-check
+        if: ${{ !cancelled() }}
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
@@ -228,7 +191,7 @@ jobs:
             echo "::notice::SONAR_TOKEN not set — skipping SonarCloud scan (see docs/security-tooling.md)."
           fi
       - name: SonarCloud scan
-        if: steps.sonar-check.outputs.enabled == 'true'
+        if: ${{ !cancelled() && steps.sonar-check.outputs.enabled == 'true' }}
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
