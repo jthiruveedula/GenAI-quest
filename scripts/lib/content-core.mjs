@@ -33,19 +33,6 @@ try {
 const SCHEMA_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "schemas");
 
 export const WORLD_IDS = ["world-01", "world-02", "world-03", "world-04", "world-05", "world-06"];
-export const LAB_TYPES = [
-  "tokenizer",
-  "sampling-visualizer",
-  "embedding-map",
-  "chunking-retrieval",
-  "attention-heatmap",
-  "agent-stepper",
-  "injection-game",
-  "cost-calculator",
-  "prompt-builder",
-  "pipeline-debug",
-  "generic-quiz",
-];
 /**
  * Hint cost tables, mirrored from src/engine/hints.ts (`hintCosts(isBoss)`):
  * levels sell exactly 3 tiers, bosses exactly 4. Panel R2 (Game Designer
