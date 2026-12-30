@@ -15,12 +15,12 @@ describe("set-match grader", () => {
     expect(r.score01).toBe(1);
   });
 
-  it("partial credit fails when minRecall defaults to 1, with detail", () => {
+  it("partial credit fails when minRecall defaults to 1, with counts", () => {
     const r = grade(faults, ["no-reranker", "chunk-too-large"]);
     expect(r.pass).toBe(false);
     expect(r.score01).toBeCloseTo(2 / 3);
     expect(r.feedback[0].key).toBe("set-match.incomplete");
-    expect(r.feedback[0].message).toContain("stale-index");
+    expect(r.feedback[0].message).toBe("Found 2 of 3. You need 3.");
   });
 
   it("honours an explicit minRecall below 1", () => {
@@ -62,44 +62,46 @@ describe("set-match grader", () => {
     expect(r.pass).toBe(true);
   });
 
-  it("labelled feedback shows labels, not raw ids, for missing items", () => {
+  it("failure feedback never names an expected or submitted item", () => {
     const labelled: SetMatchSpec = {
       ...faults,
       labels: {
         "no-reranker": "No re-ranker in the pipeline",
         "chunk-too-large": "Chunks too large",
         "stale-index": "Stale index",
+        "imagined-fault": "Imagined fault",
       },
     };
-    const r = grade(labelled, ["no-reranker", "chunk-too-large"]);
-    expect(r.pass).toBe(false);
-    expect(r.feedback[0].key).toBe("set-match.incomplete");
-    expect(r.feedback[0].message).toContain("Stale index");
-    expect(r.feedback[0].message).not.toContain("stale-index");
+    const r = grade(labelled, ["no-reranker", "imagined-fault"]);
+    expect(r.feedback.map((f) => f.key)).toEqual([
+      "set-match.incomplete",
+      "set-match.extras-not-allowed",
+    ]);
+    for (const { message } of r.feedback) {
+      for (const [id, label] of Object.entries(labelled.labels ?? {})) {
+        expect(message).not.toContain(id);
+        expect(message).not.toContain(label);
+      }
+    }
+    expect(r.feedback[1].message).toBe("1 selection does not hold up.");
+    expect(grade(faults, ["a", "b"]).feedback[1].message).toBe("2 selections do not hold up.");
   });
 
-  it("labelled feedback shows labels for unexpected extras too", () => {
-    const labelled: SetMatchSpec = {
-      ...faults,
-      labels: { "imagined-fault": "Imagined fault" },
+  it("states how many were found and how many minRecall needs", () => {
+    const five: SetMatchSpec = {
+      kind: "set-match",
+      expected: ["a", "b", "c", "d", "e"],
+      allowExtras: false,
+      minRecall: 0.8,
     };
-    const r = grade(labelled, ["no-reranker", "chunk-too-large", "stale-index", "imagined-fault"]);
-    expect(r.pass).toBe(false);
-    const fb = r.feedback.find((f) => f.key === "set-match.extras-not-allowed");
-    expect(fb?.message).toContain("Imagined fault");
-    expect(fb?.message).not.toContain("imagined-fault");
-  });
-
-  it("unlabelled items fall back to raw ids in feedback", () => {
-    const partial: SetMatchSpec = { ...faults, labels: { "stale-index": "Stale index" } };
-    const r = grade(partial, ["no-reranker"]);
-    expect(r.pass).toBe(false);
-    // Labelled item uses its label; the unlabelled one keeps its id.
-    expect(r.feedback[0].message).toContain("Stale index");
-    expect(r.feedback[0].message).toContain("chunk-too-large");
-    // And with no labels at all, ids are used verbatim (existing behaviour).
-    const plain = grade(faults, ["no-reranker"]);
-    expect(plain.feedback[0].message).toContain("stale-index");
+    const { message } = grade(five, ["a", "b"]).feedback[0];
+    expect(message).toBe("Found 2 of 5. You need 4.");
+    expect(message).not.toContain("find them all");
+    // Unset minRecall means every item is needed.
+    expect(grade(faults, ["no-reranker"]).feedback[0].message).toBe("Found 1 of 3. You need 3.");
+    // Float error must not round the threshold up past the real one.
+    const ten = { ...five, expected: "abcdefghij".split(""), minRecall: 0.7 };
+    expect(grade(ten, []).feedback[0].message).toBe("Found 0 of 10. You need 7.");
   });
 
   it("wrong-type submission fails without throwing", () => {
