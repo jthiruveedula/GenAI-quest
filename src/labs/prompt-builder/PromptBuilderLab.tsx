@@ -161,10 +161,10 @@ function ExemplarBench({ lab, onStateChange }: LabProps) {
         </label>
       ))}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
-        <button type="button" style={LAB_BUTTON_STYLE} onClick={() => setZeroRun(true)}>
+        <button type="button" className="lab-button" style={LAB_BUTTON_STYLE} onClick={() => setZeroRun(true)}>
           Run zero-shot (empty rail)
         </button>
-        <button type="button" style={LAB_BUTTON_STYLE} disabled={!allPinned} onClick={() => setFewRun(true)}>
+        <button type="button" className="lab-button" style={LAB_BUTTON_STYLE} disabled={!allPinned} onClick={() => setFewRun(true)}>
           Run few-shot (rail pinned)
         </button>
       </div>
@@ -232,7 +232,7 @@ function SpecBench({ lab, onStateChange }: LabProps) {
         {cfg.article}
       </blockquote>
       <Readout label="Vague prompt" value={`“${cfg.vaguePrompt}”`} />
-      <button type="button" style={LAB_BUTTON_STYLE} onClick={() => setRanVague(true)}>
+      <button type="button" className="lab-button" style={LAB_BUTTON_STYLE} onClick={() => setRanVague(true)}>
         Run the vague prompt twice
       </button>
       {ranVague && (
@@ -341,10 +341,10 @@ function ReasoningBench({ lab, onStateChange }: LabProps) {
         </fieldset>
       ))}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <button type="button" style={LAB_BUTTON_STYLE} disabled={!allMarked} onClick={() => setChecked(true)}>
+        <button type="button" className="lab-button" style={LAB_BUTTON_STYLE} disabled={!allMarked} onClick={() => setChecked(true)}>
           Check the audit
         </button>
-        <button type="button" style={LAB_BUTTON_STYLE} disabled={!auditRight} onClick={() => setRepaired(true)}>
+        <button type="button" className="lab-button" style={LAB_BUTTON_STYLE} disabled={!auditRight} onClick={() => setRepaired(true)}>
           Repair the broken step
         </button>
       </div>
@@ -387,7 +387,7 @@ function VoteBench({ lab, onStateChange }: LabProps) {
   return (
     <div>
       <BenchNote>{cfg.problem}</BenchNote>
-      <button type="button" style={LAB_BUTTON_STYLE} onClick={() => setSampled(true)}>
+      <button type="button" className="lab-button" style={LAB_BUTTON_STYLE} onClick={() => setSampled(true)}>
         Sample the 5 paths
       </button>
       {sampled && (
@@ -443,11 +443,12 @@ function SchemaBench({ lab, onStateChange }: LabProps) {
         {JSON.stringify(current, null, 2)}
       </pre>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <button type="button" style={LAB_BUTTON_STYLE} onClick={() => setValidated(true)}>
+        <button type="button" className="lab-button" style={LAB_BUTTON_STYLE} onClick={() => setValidated(true)}>
           Run the validator
         </button>
         <button
           type="button"
+          className="lab-button"
           style={LAB_BUTTON_STYLE}
           disabled={!validated || errors.length === 0}
           onClick={() => setRepaired(true)}
@@ -540,11 +541,12 @@ function ChainBench({ lab, onStateChange }: LabProps) {
               <span style={{ flex: 1, fontSize: "0.8125rem" }}>
                 <strong>{s.label}</strong> — eats {s.consumes}; produces {s.produces} ({s.tokens} tokens)
               </span>
-              <button type="button" style={LAB_BUTTON_STYLE} disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${s.label} earlier`}>
+              <button type="button" className="lab-button" style={LAB_BUTTON_STYLE} disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${s.label} earlier`}>
                 ↑ Up
               </button>
               <button
                 type="button"
+                className="lab-button"
                 style={LAB_BUTTON_STYLE}
                 disabled={i === order.length - 1}
                 onClick={() => move(i, 1)}
@@ -556,7 +558,7 @@ function ChainBench({ lab, onStateChange }: LabProps) {
           );
         })}
       </ol>
-      <button type="button" style={LAB_BUTTON_STYLE} onClick={() => setRan(true)}>
+      <button type="button" className="lab-button" style={LAB_BUTTON_STYLE} onClick={() => setRan(true)}>
         Run the chain
       </button>
       {ran && (
@@ -628,10 +630,10 @@ function ExperimentBench({ lab, onStateChange }: LabProps) {
         </tbody>
       </table>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
-        <button type="button" style={LAB_BUTTON_STYLE} onClick={() => setChangeLogOpen((v) => !v)}>
+        <button type="button" className="lab-button" style={LAB_BUTTON_STYLE} onClick={() => setChangeLogOpen((v) => !v)}>
           {changeLogOpen ? "Close" : "Open"} B's change log
         </button>
-        <button type="button" style={LAB_BUTTON_STYLE} onClick={() => setDrawerOpen((v) => !v)}>
+        <button type="button" className="lab-button" style={LAB_BUTTON_STYLE} onClick={() => setDrawerOpen((v) => !v)}>
           {drawerOpen ? "Close" : "Open"} the failure drawer
         </button>
       </div>

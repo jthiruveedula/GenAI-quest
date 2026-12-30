@@ -170,7 +170,7 @@ function FinderComparison({ lab, onStateChange }: LabProps) {
           </div>
         ))}
       </fieldset>
-      <button type="button" style={LAB_BUTTON_STYLE} onClick={() => setRevealed(true)}>
+      <button type="button" className="lab-button" style={LAB_BUTTON_STYLE} onClick={() => setRevealed(true)}>
         Reveal the finders' verdicts
       </button>
       {revealed && <Readout label="Your calls" value={`${correctCount} of ${cfg.challengeQueries.length} right`} />}
@@ -370,13 +370,14 @@ function RagPipeline({ lab, onStateChange }: LabProps) {
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
         <button
           type="button"
+          className="lab-button"
           style={LAB_BUTTON_STYLE}
           disabled={cursor >= stages.length - 1}
           onClick={() => setCursor((c) => Math.min(stages.length - 1, c + 1))}
         >
           Advance one station
         </button>
-        <button type="button" style={LAB_BUTTON_STYLE} onClick={run}>
+        <button type="button" className="lab-button" style={LAB_BUTTON_STYLE} onClick={run}>
           Run the whole pipeline
         </button>
       </div>
@@ -453,7 +454,7 @@ function RerankBench({ lab, onStateChange }: LabProps) {
         {reranked && <RankedList title="After the Lens" top={cfg.after.top5} showRelevance />}
       </div>
       <Readout label="precision@5 before" value={precisionBefore.toFixed(2)} />
-      <button type="button" style={LAB_BUTTON_STYLE} onClick={() => setReranked(true)}>
+      <button type="button" className="lab-button" style={LAB_BUTTON_STYLE} onClick={() => setReranked(true)}>
         Run the Lens (rerank)
       </button>
       {reranked && (
@@ -551,6 +552,7 @@ function EntailmentCheck({ lab, onStateChange }: LabProps) {
       ))}
       <button
         type="button"
+        className="lab-button"
         style={LAB_BUTTON_STYLE}
         disabled={!cfg.claims.every((c) => verdicts[c.id] !== null)}
         onClick={() => setChecked(true)}

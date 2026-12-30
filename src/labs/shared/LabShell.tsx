@@ -134,6 +134,7 @@ export function CandidateReadout({
               key={e.token}
               style={{
                 display: "flex",
+                flexWrap: "wrap",
                 alignItems: "center",
                 gap: 8,
                 fontFamily: "var(--font-mono)",
@@ -153,8 +154,8 @@ export function CandidateReadout({
                 }}
               />
               <span>{pct}%</span>
-              {e === top && <span style={{ fontSize: "0.75rem" }}>· the model’s top call</span>}
-              {isCall && <span style={{ fontSize: "0.75rem" }}>· your call</span>}
+              {e === top && <span style={{ fontSize: "0.75rem", whiteSpace: "nowrap" }}>· the model’s top call</span>}
+              {isCall && <span style={{ fontSize: "0.75rem", whiteSpace: "nowrap" }}>· your call</span>}
             </li>
           );
         })}
@@ -263,7 +264,7 @@ export function PredictionGate({
             )}
             {saved !== null && (
               <p style={{ margin: "8px 0 0" }}>
-                <button type="button" onClick={startRepredict} style={LAB_BUTTON_STYLE}>
+                <button type="button" onClick={startRepredict} className="lab-button" style={LAB_BUTTON_STYLE}>
                   Commit a new call
                 </button>{" "}
                 <span style={{ fontSize: "0.75rem" }}>
@@ -304,7 +305,7 @@ export function PredictionGate({
                 {unit ? ` ${unit}` : ""}
               </label>
             )}{" "}
-            <button type="button" onClick={commit} disabled={!ready} style={LAB_BUTTON_STYLE}>
+            <button type="button" onClick={commit} disabled={!ready} className="lab-button" style={LAB_BUTTON_STYLE}>
               Commit your call
             </button>
             <p style={{ fontSize: "0.75rem", margin: "8px 0 0" }}>

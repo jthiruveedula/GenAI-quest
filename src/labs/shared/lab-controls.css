@@ -1,5 +1,5 @@
 /**
- * Lab range-input sizing — Accessibility review M-5.
+ * Lab control styles. Range-input sizing — Accessibility review M-5.
  *
  * Native <input type="range"> thumbs are ~16 px in some browsers, well
  * under the app's 44 px target convention, and the thumb pseudo-elements
@@ -51,4 +51,24 @@
   border-radius: 50%;
   background: var(--surface);
   border: 2px solid var(--ink);
+}
+
+/*
+ * Lab buttons. The CSS reset strips native button chrome, which left lab
+ * actions reading as bare text. Cursor and the disabled state live here
+ * because inline styles cannot express :disabled; disabled differs by
+ * border style and cursor, not by colour alone. Size stays in
+ * LAB_BUTTON_STYLE (controls.ts).
+ */
+.lab-button {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-instrument);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.lab-button:disabled {
+  border-style: dashed;
+  color: var(--ink-muted);
+  cursor: not-allowed;
 }

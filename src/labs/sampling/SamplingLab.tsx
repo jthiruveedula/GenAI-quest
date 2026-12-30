@@ -437,13 +437,14 @@ export default function SamplingLab({
       </div>
 
       <div style={{ margin: "12px 0" }}>
-        <button type="button" onClick={doDraw} style={LAB_BUTTON_STYLE}>
+        <button type="button" onClick={doDraw} className="lab-button" style={LAB_BUTTON_STYLE}>
           Draw one token (seeded)
         </button>{" "}
         <button
           type="button"
           onClick={() => setDraws([])}
           disabled={draws.length === 0}
+          className="lab-button"
           style={LAB_BUTTON_STYLE}
         >
           Reset draws

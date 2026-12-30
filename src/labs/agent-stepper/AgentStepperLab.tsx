@@ -167,6 +167,7 @@ function LoopTrace({ lab, onStateChange }: LabProps) {
       <div style={{ display: "flex", gap: 8 }}>
         <button
           type="button"
+          className="lab-button"
           style={LAB_BUTTON_STYLE}
           disabled={shown <= 1}
           onClick={() => setShown((v) => Math.max(1, v - 1))}
@@ -175,6 +176,7 @@ function LoopTrace({ lab, onStateChange }: LabProps) {
         </button>
         <button
           type="button"
+          className="lab-button"
           style={LAB_BUTTON_STYLE}
           disabled={shown >= steps.length}
           onClick={() => setShown((v) => Math.min(steps.length, v + 1))}
@@ -289,7 +291,7 @@ function ReactTrace({ lab, onStateChange }: LabProps) {
         value={flagged}
         onChange={setFlagged}
       />
-      <button type="button" style={LAB_BUTTON_STYLE} disabled={audited} onClick={() => setAudited(true)}>
+      <button type="button" className="lab-button" style={LAB_BUTTON_STYLE} disabled={audited} onClick={() => setAudited(true)}>
         {audited ? "Trace audited ✓" : "Mark the trace audited"}
       </button>
     </div>
