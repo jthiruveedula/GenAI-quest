@@ -31,7 +31,7 @@ export function Footer() {
                   <span>
                     <span className="gq-gazetteer__name">{world.territoryName ?? world.title}</span>
                     <span className="gq-gazetteer__meta">
-                      {world.order} · {world.title}
+                      {`${world.order}\u00a0· ${world.title}`}
                     </span>
                   </span>
                 </ViewTransitionLink>

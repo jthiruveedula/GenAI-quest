@@ -120,8 +120,9 @@
 .gq-art[data-fogged] { opacity: 0.55; }
 
 /* ---------------------------------------------------------------------------
- * Masthead. Phones: brand + ring + theme, then a four-column nav, and it
- * scrolls away. From 700px: one sticky row. --header-h (tokens.css) tracks it.
+ * Masthead. Phones: brand + ring + theme, a status line, then a four-column
+ * nav, and it scrolls away. From 700px: sticky, the status line under the row.
+ * From 1120px: one row. --header-h (tokens.css) tracks it.
  * ------------------------------------------------------------------------- */
 .gq-mast { position: relative; z-index: 40; background: var(--bg); }
 .gq-mast__row {
@@ -130,7 +131,7 @@
   align-items: center;
   max-width: var(--w-page);
   margin-inline: auto;
-  padding: 0.5rem 1rem 0;
+  padding: 0.25rem 1rem 0;
 }
 .gq-mast__brand {
   display: flex;
@@ -166,7 +167,7 @@
   align-items: center;
   justify-content: center;
   min-width: 2.75rem;
-  height: 2.875rem;
+  height: 2.75rem;
   border-block: 3px solid transparent;
   font-size: 0.875rem;
   white-space: nowrap;
@@ -178,7 +179,19 @@
   font-weight: 600;
   border-bottom-color: var(--brand);
 }
-.gq-mast__tools { order: 2; display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+.gq-mast__tools { display: flex; align-items: center; gap: 1rem; }
+.gq-mast__status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  column-gap: 0.75rem;
+}
+.gq-mast__words {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--ink-muted);
+}
 .gq-mast__rank {
   display: flex;
   align-items: center;
@@ -227,12 +240,14 @@
   display: grid;
   place-items: center;
   font-family: var(--font-display);
-  font-size: 0.75rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--brand);
 }
 .gq-ring__seal::before { content: attr(data-initials); }
-/* Words the narrower rows drop from view but keep for assistive tech. */
+/* Too narrow for the words beside the ring: tools dissolve into the row and
+ * the status line takes a full line of its own. The ring link keeps its words
+ * for assistive tech. */
 @media (max-width: 1119.98px) {
   .gq-mast__ranktext {
     position: absolute;
@@ -242,21 +257,26 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-}
-@media (max-width: 1023.98px) {
-  .gq-mast__log {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .gq-mast__tools { display: contents; }
+  .gq-mast__rank { order: 1; margin-left: auto; }
+  .gq-mast__theme { order: 1; margin-left: 0.5rem; }
+  .gq-mast__status { order: 2; flex-basis: 100%; min-height: 1.125rem; line-height: 1.125rem; }
+  .gq-mast__status .gq-mast__log {
+    flex-direction: row;
+    gap: 0.625rem;
+    margin-left: auto;
+    font-size: 0.6875rem;
+    line-height: inherit;
   }
+}
+@media (max-width: 699.98px) {
+  .gq-mast__wordrank { display: none; }
 }
 @media (min-width: 700px) {
   .gq-mast { position: sticky; top: 0; }
   .gq-mast__row {
     flex-wrap: nowrap;
-    gap: 1.5rem;
+    column-gap: 1rem;
     height: 4.5rem;
     padding: 0 1.5rem;
   }
@@ -264,11 +284,19 @@
   .gq-mast__nav { order: 0; flex-basis: auto; }
   .gq-mast__nav ul { display: flex; gap: 1.25rem; }
   .gq-mast__nav a { height: 4.5rem; font-size: 0.9375rem; }
-  .gq-mast__tools { order: 0; gap: 1rem; }
+}
+@media (min-width: 700px) and (max-width: 1119.98px) {
+  .gq-mast__row { flex-wrap: wrap; height: auto; }
+  .gq-mast__theme { margin-left: 0; }
+  .gq-mast__status { min-height: 1.5rem; line-height: 1.5rem; }
+  .gq-mast__words,
+  .gq-mast__status .gq-mast__log { font-size: var(--text-micro); }
 }
 @media (min-width: 1120px) {
-  .gq-mast__row { gap: 2rem; }
+  .gq-mast__row { column-gap: 2rem; }
   .gq-mast__nav ul { gap: 1.75rem; }
+  .gq-mast__tools { margin-left: auto; }
+  .gq-mast__words { display: none; }
   .gq-mast__rank {
     padding-right: 1rem;
     border-right: 1px solid var(--border);
@@ -342,9 +370,13 @@
 }
 .gq-gazetteer a:hover .gq-gazetteer__name { text-decoration: underline; text-underline-offset: 4px; }
 @media (min-width: 700px) {
-  .gq-foot__grid { grid-template-columns: 15rem minmax(0, 1fr); gap: 3rem; padding: 2.5rem 1.5rem; }
+  .gq-foot__grid { padding: 2.5rem 1.5rem; }
   .gq-gazetteer { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 2rem; }
   .gq-gazetteer a { gap: 0.75rem; min-height: 3.75rem; }
+}
+/* The folio column only fits beside three territory columns from 1024px. */
+@media (min-width: 1024px) {
+  .gq-foot__grid { grid-template-columns: 15rem minmax(0, 1fr); gap: 3rem; }
 }
 
 /* ---------------------------------------------------------------------------

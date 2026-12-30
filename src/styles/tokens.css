@@ -138,9 +138,13 @@
 
 /* --header-h: the height the sticky masthead occupies, for sticky offsets
  * below it. Phones: the masthead scrolls away, so it occupies nothing. From
- * 700px: the 4.5rem row plus the 10px neatline (Header, styles/index.css). */
+ * 700px: the 4.5rem row, the 1.5rem status line (below 1120px only) and the
+ * 10px neatline (Header, styles/index.css). */
 :root { --header-h: 0px; }
 @media (min-width: 700px) {
+  :root { --header-h: calc(6rem + 10px); }
+}
+@media (min-width: 1120px) {
   :root { --header-h: calc(4.5rem + 10px); }
 }
 

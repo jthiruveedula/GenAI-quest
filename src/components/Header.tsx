@@ -112,10 +112,7 @@ export function Header() {
                   }}
                   className="gq-ring__seal"
                   aria-hidden="true"
-                  data-initials={rank.name
-                    .split(" ")
-                    .map((w) => w[0])
-                    .join("")}
+                  data-initials={rank.name[0]}
                 />
               </LazyMotion>
             </XpBar>
@@ -125,20 +122,28 @@ export function Header() {
             </span>
           </ViewTransitionLink>
 
-          <div
-            className="gq-mast__log"
-            role="img"
-            aria-label={`Streak: ${streak.current} ${streak.current === 1 ? "day" : "days"}, longest ${streak.longest}, ${streak.freezesBanked} freezes banked`}
-          >
-            <span aria-hidden="true">Log</span>
-            <span>
-              {streak.current} day{streak.current === 1 ? "" : "s"}
+          {/* Below 1120px the words leave the ring link for this line (the
+              link keeps them for assistive tech, so the copy is hidden). */}
+          <div className="gq-mast__status">
+            <span className="gq-mast__words" aria-hidden="true">
+              <span className="gq-mast__wordrank">{rank.name} · </span>
+              {rankMeta}
             </span>
-            {streak.freezesBanked > 0 && (
-              <span title="Weather days (streak freezes) banked — earned, never sold">
-                {streak.freezesBanked} weather day{streak.freezesBanked === 1 ? "" : "s"}
+            <div
+              className="gq-mast__log"
+              role="img"
+              aria-label={`Streak: ${streak.current} ${streak.current === 1 ? "day" : "days"}, longest ${streak.longest}, ${streak.freezesBanked} freezes banked`}
+            >
+              <span aria-hidden="true">Log</span>
+              <span>
+                {streak.current} day{streak.current === 1 ? "" : "s"}
               </span>
-            )}
+              {streak.freezesBanked > 0 && (
+                <span title="Weather days (streak freezes) banked — earned, never sold">
+                  {streak.freezesBanked} weather day{streak.freezesBanked === 1 ? "" : "s"}
+                </span>
+              )}
+            </div>
           </div>
 
           <button
